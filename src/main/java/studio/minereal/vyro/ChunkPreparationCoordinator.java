@@ -219,6 +219,11 @@ public final class ChunkPreparationCoordinator {
     }
 
     public static List<String> statusLines() {
+        long profileAgeNanos = lastProfile == null
+            ? -1L : Math.max(0L, System.nanoTime() - lastProfile.capturedAtNanos());
+        String profileAge = profileAgeNanos < 0L
+            ? "no sample"
+            : String.format(java.util.Locale.ROOT, "%.1f s", profileAgeNanos / 1_000_000_000.0);
         return List.of(
             "Chunk lifecycle index: tracking " + LOADED_KEYS.size()
                 + "/" + MAX_TRACKED_CHUNKS + " recently loaded client chunks",
@@ -237,6 +242,8 @@ public final class ChunkPreparationCoordinator {
                     + lastProfile.randomBlockTickSections() + "/" + lastProfile.randomFluidTickSections()),
             "Priority scan: candidates " + priorityCandidatesScanned + " | deadline stops " + deadlineScanStops
                 + " | last " + (lastPriorityScanNanos / 1_000_000.0) + " ms | max " + (maxPriorityScanNanos / 1_000_000.0) + " ms",
+            "Last profile sample age: " + profileAge
+                + " | point-in-time only; no automatic refresh or block-update invalidation.",
             "Metadata and distance priority only; no chunk requests, mesh building, or renderer changes."
         );
     }
