@@ -93,6 +93,9 @@ public final class VnaeAiRuntime implements AutoCloseable {
             return true;
         } catch (RuntimeException rejected) {
             inferenceInFlight.set(false);
+            if (closed) {
+                synchronized (this) { unloadModel(); }
+            }
             return false;
         }
     }
@@ -146,7 +149,11 @@ public final class VnaeAiRuntime implements AutoCloseable {
     public synchronized void close() {
         if (closed) return;
         closed = true;
-        worker.shutdownNow();
+        // Drain a task that was accepted immediately before close(). A queued task
+        // must reach its finally block so the model is released and the in-flight
+        // flag cannot remain stuck forever. Native providers must implement bounded
+        // inference and observe interruption where supported.
+        worker.shutdown();
         if (!inferenceInFlight.get()) unloadModel();
     }
 }
