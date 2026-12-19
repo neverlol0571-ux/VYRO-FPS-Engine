@@ -3,7 +3,7 @@ package studio.minereal.vyro;
 /**
  * Explicit, opt-in JNI packaging/runtime probe.
  *
- * This class is never loaded during normal client startup. Protocol v1 proves
+ * This class is never loaded during normal client startup. Protocol v2 proves
  * that MojoLauncher's native-library search path resolves VYRO's JNI library.
  * It also checks whether the ONNX Runtime C ABI can be opened. That check does
  * not create a session or run a model; capability bit 0 therefore stays clear.
