@@ -75,7 +75,12 @@ public final class VyroFpsEngine implements ClientModInitializer {
         LOGGER.info("VYRO FPS Engine {} starting (client-only)", getVersion());
         refreshModInventory();
         logPlatformProfile();
-        // HUD overlays are opt-in: avoid adding render calls to mobile clients by default.
+        // No-draw sampler: it returns immediately unless VNAE is explicitly enabled.
+        HudElementRegistry.attachElementAfter(
+            VanillaHudElements.HOTBAR,
+            Identifier.of(MOD_ID, "vnae_sampler"),
+            (context, tickCounter) -> VnaeController.recordFrame(System.nanoTime())
+        );
         registerCommands();
         LOGGER.info("VYRO FPS Engine initialized. Diagnostics are read-only; graphics settings are untouched.");
     }
@@ -168,6 +173,32 @@ public final class VyroFpsEngine implements ClientModInitializer {
     private static void registerCommands() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(ClientCommandManager.literal("vyrofps")
+                .then(ClientCommandManager.literal("ai")
+                    .then(ClientCommandManager.literal("on")
+                        .executes(context -> {
+                            VnaeController.setEnabled(true);
+                            context.getSource().sendFeedback(Text.literal("VNAE: ON | adaptive controller warming up"));
+                            return 1;
+                        }))
+                    .then(ClientCommandManager.literal("off")
+                        .executes(context -> {
+                            VnaeController.setEnabled(false);
+                            context.getSource().sendFeedback(Text.literal("VNAE: OFF"));
+                            return 1;
+                        }))
+                    .then(ClientCommandManager.literal("status")
+                        .executes(context -> {
+                            for (String line : VnaeController.statusLines()) {
+                                context.getSource().sendFeedback(Text.literal(line));
+                            }
+                            return 1;
+                        }))
+                    .executes(context -> {
+                        for (String line : VnaeController.statusLines()) {
+                            context.getSource().sendFeedback(Text.literal(line));
+                        }
+                        return 1;
+                    }))
                 .then(ClientCommandManager.literal("status")
                     .executes(context -> {
                         sendStatus(context.getSource()::sendFeedback);

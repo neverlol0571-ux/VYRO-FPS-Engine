@@ -91,3 +91,29 @@ VYRO FPS Engine is an independent community project and is not affiliated with M
 ## Mobile-safe defaults (0.2.1 hotfix)
 
 The HUD overlays and all periodic chunk/entity/frame sampling are disabled by default. This is intentional: the first 0.2.0 build added client-thread background chunk profiling and extra HUD drawing, which can cost CPU time and cause frame-time spikes on mobile devices. The mod currently provides command-driven diagnostics and compatibility inventory; it does not claim to increase FPS until measured on target hardware. Re-enable visual overlays only when needed after testing with `/vyrofps hud on` and `/vyrofps fieldhud on` (where registered in a future opt-in build).
+
+
+## VYRO Neural Adaptive Engine (VNAE) — foundation
+
+VNAE is a staged local adaptive-performance subsystem. Its first implementation is a tiny deterministic controller, not a resident language model:
+
+- `/vyrofps ai on|off|status` enables, disables, or reports it. It is OFF by default.
+- A no-draw HUD callback records primitive frame-interval samples only while enabled; it does not capture screenshots or allocate image buffers.
+- A fixed 120-sample ring buffer bounds telemetry. Percentile sorting and heap sampling run at most once per second, not every frame.
+- Four policy tiers (performance, balanced, conservative, critical) throttle only VYRO-owned optional work. Downgrades are immediate; recovery requires eight healthy evaluations to prevent oscillation.
+- Critical frame-time or heap pressure pauses optional VYRO work. The controller never changes vanilla/Sodium settings, chunks, entities, physics, networking, or other mods.
+- The model runtime is not bundled yet. A 1 GiB model budget is a ceiling for a future optional Android-native inference runtime, not a guarantee that an arbitrary GGUF model fits in 1 GiB including KV cache and native buffers. Inference must run off the render thread, at low priority, and be suspended if it harms frame pacing.
+
+### VNAE data and safety contract
+
+Allowed future inputs: aggregate frame-time and heap statistics, client-loaded chunk metadata, coarse visibility metrics exposed by supported APIs, graphics-option values, and mod compatibility inventory. Do not retain screenshots, raw player/entity positions, chat, account identifiers, or network payloads. Do not infer hidden/off-screen player locations. No X-ray/ESP, combat assistance, anti-cheat bypass, entity deletion, or manipulation of authoritative world state.
+
+### Planned stages
+
+1. **Foundation (current):** bounded telemetry, deterministic pressure policy, opt-in switch, tests.
+2. **Safe adaptive settings:** reversible changes only to documented graphics options, with saved originals, hysteresis, per-setting limits, and instant restore.
+3. **Renderer-aware optimization:** supported renderer/Fabric APIs only; no Sodium internals or broad fragile Mixins. Never cull gameplay-relevant entities or alter world simulation.
+4. **Optional local model:** evaluate small quantized models on target ARM64/Adreno hardware. The model proposes profiles; a strict validator and deterministic policy decide whether proposals are safe and affordable. If inference increases frame-time p95, it is suspended.
+5. **Device validation:** compare identical scenes and settings with VNAE OFF/ON in MojoLauncher. No FPS or micro-stutter improvement is claimed until measured on-device.
+
+The configured 4 GiB game heap remains the launcher allocation. The future model's 1 GiB budget must be accounted for separately in process/native memory and Android total-memory pressure; it must never be added blindly to the JVM heap.
