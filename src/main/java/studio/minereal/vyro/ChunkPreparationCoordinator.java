@@ -71,7 +71,7 @@ public final class ChunkPreparationCoordinator {
         observeWorld(world);
         long key = pack(chunk.getPos().x, chunk.getPos().z);
         if (LOADED_KEYS.remove(key)) unloadedEvents++;
-        if (PRIORITIES.get(key) != null) invalidatedEntries++;
+        if (PRIORITIES.containsKey(key)) invalidatedEntries++;
         PRIORITIES.invalidate(key);
         PENDING_KEYS.remove(key);
         PENDING.remove(key);
@@ -89,7 +89,16 @@ public final class ChunkPreparationCoordinator {
             return;
         }
 
-        drainScheduled = BackgroundTaskScheduler.submit(ChunkPreparationCoordinator::runSlice);
+        drainScheduled = BackgroundTaskScheduler.submit(ChunkPreparationCoordinator::runSliceSafely);
+    }
+
+    private static boolean runSliceSafely(long deadlineNanos) throws Exception {
+        try {
+            return runSlice(deadlineNanos);
+        } catch (Exception error) {
+            drainScheduled = false;
+            throw error;
+        }
     }
 
     private static boolean runSlice(long deadlineNanos) {
