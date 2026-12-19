@@ -21,7 +21,10 @@ public final class VnaeOnnxNativeBackend implements AutoCloseable {
         if (VnaeNativeProbe.PROTOCOL_VERSION != 2) {
             throw new IllegalStateException("Unsupported VNAE native bridge protocol");
         }
-        System.loadLibrary("vnae_jni");
+        VnaeNativeProbe.Result probe = VnaeNativeProbe.probe();
+        if (!probe.loaded() || probe.protocolVersion() != 2 || probe.detail().contains("could not be opened")) {
+            throw new IllegalStateException("VNAE native bridge is not ready: " + probe.detail());
+        }
         return new VnaeOnnxNativeBackend(nativeCreateSession(modelBytes));
     }
 
