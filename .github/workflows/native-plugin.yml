@@ -92,6 +92,22 @@ jobs:
           unzip -l "$APK" | grep -E 'lib/arm64-v8a/libvnae_jni.so'
           unzip -p "$APK" AndroidManifest.xml >/dev/null
 
+          # Every native .so supplied by the official upstream AARs must remain
+          # present in the replacement APK; fail rather than silently dropping one.
+          while IFS= read -r aar; do
+            while IFS= read -r entry; do
+              case "$entry" in
+                jni/*/*.so)
+                  packaged="lib/${entry#jni/}"
+                  if ! unzip -Z1 "$APK" | grep -Fxq "$packaged"; then
+                    echo "Missing upstream native library in APK: $packaged"
+                    exit 1
+                  fi
+                  ;;
+              esac
+            done < <(unzip -Z1 "$aar")
+          done < <(find android/native-plugin/app/libs -maxdepth 1 -type f -name '*.aar' -print)
+
           mkdir -p "$RUNNER_TEMP/vnae-native-check"
           unzip -p "$APK" lib/arm64-v8a/libvnae_jni.so > "$RUNNER_TEMP/vnae-native-check/libvnae_jni.so"
           readelf -h "$RUNNER_TEMP/vnae-native-check/libvnae_jni.so" | grep -E 'Machine:.*AArch64'
