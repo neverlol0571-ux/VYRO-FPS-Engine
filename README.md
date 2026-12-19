@@ -29,7 +29,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
   - clears queued work when the client world changes;
   - catches and reports task exceptions; can be paused with a command.
 - Generic access-ordered cache utility with both entry-count and estimated-byte limits, plus eviction accounting.
-- Client chunk lifecycle index using Fabric load/unload events. It tracks only packed chunk coordinates, processes pending already-loaded chunks using current distance and a small movement-direction bonus, in bounded scheduler slices, and invalidates records on unload/world change. It never retains chunk objects or touches rendering.
+- Client chunk lifecycle index using Fabric load/unload events. It tracks only packed chunk coordinates, processes pending already-loaded chunks using current distance and a small movement-direction bonus, in bounded scheduler slices. Priority scans stop at the shared scheduler deadline, and records are invalidated on unload/world change. It never retains chunk objects or touches rendering.
 - Commands:
   - `/vyrofps status` — runtime, heap, client-loop interval and world state.
   - `/vyrofps mods` — loaded mod inventory.
