@@ -69,7 +69,7 @@ public final class BackgroundTaskScheduler {
         long start = System.nanoTime();
         if (VnaeController.isEnabled()) {
             currentBudgetNanos = VnaeController.optionalWorkBudgetNanos(DEFAULT_BUDGET_NANOS);
-            budgetReason = VnaeController.statusLines().get(2);
+            budgetReason = VnaeController.currentReason();
         } else {
             currentBudgetNanos = FrameTelemetry.optionalWorkBudgetNanos(start, DEFAULT_BUDGET_NANOS);
             budgetReason = FrameTelemetry.optionalWorkBudgetReason(start);

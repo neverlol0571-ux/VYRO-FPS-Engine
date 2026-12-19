@@ -31,6 +31,7 @@ public final class VnaeController {
     }
 
     public static boolean isEnabled() { return enabled; }
+    public static String currentReason() { return reason; }
 
     /** Called by a no-draw HUD hook. Steady-state work is one primitive ring-buffer write. */
     public static void recordFrame(long nowNanos) {
