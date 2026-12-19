@@ -1,6 +1,6 @@
 # VNAE native inference bridge contract
 
-**Status:** ARM64 packaging probe passes. The JNI bridge opens `libonnxruntime.so`, checks the pinned public C-API version, and verifies that the API table exposes the core session, tensor, run, and release functions needed by the planned backend. It reads the runtime version string. No OrtApi environment/session, model, tensor, or inference path exists yet; capability bit 0 remains clear.
+**Status:** The earlier ARM64 packaging probe passed before the latest API-table checks. A subsequent strict C++ build caught and exposed an incorrect null-character literal; the source has been corrected and the new native CI run is pending. The Java feature/output contract and unit tests are now implemented. This does not yet provide inference. The JNI bridge opens `libonnxruntime.so`, checks the pinned public C-API version, and verifies that the API table exposes the core session, tensor, run, and release functions needed by the planned backend. It reads the runtime version string. No OrtApi environment/session, model, tensor, or inference path exists yet; capability bit 0 remains clear.
 
 ## Process boundary
 
@@ -35,7 +35,7 @@ Fixed order; normalized before inference:
 | 2 | frame sample count | clamp 0..120, divide by 120 |
 | 3 | pressure tier | enum ordinal divided by maximum valid ordinal |
 
-The vector length is exactly four. Reject NaN, infinity, missing samples, and unknown schema versions. Keep a versioned schema identifier alongside the model manifest; do not silently change feature order.
+The vector length is exactly four. `VnaeAiOnnxContract.encode` rejects missing samples and unknown heap telemetry (`-1`) rather than treating it as healthy memory; it clamps p95 to 250 ms and normalizes the remaining validated fields. Reject NaN, infinity, missing samples, and unknown schema versions. The schema identifier is `1`; keep it alongside the model manifest and do not silently change feature order.
 
 ## Version 1 output classes
 
@@ -48,7 +48,7 @@ The first output float must be an integer-valued class ID:
 | 2 | lower particle density by one step |
 | 3 | lower render distance by one step |
 
-The second output is confidence in 0..1. Reject unknown action IDs, non-finite confidence, and confidence outside the valid range. A valid output is still only advisory: the existing settings allowlist, one-step transaction, and 60-frame verification/rollback remain mandatory.
+The second output is confidence in 0..1. `VnaeAiOnnxContract.decode` rejects malformed output length, non-integer/unknown action IDs, non-finite values, and confidence outside the valid range. It derives a diagnostic reason from the observed pressure, but a valid output is still only advisory: the existing settings allowlist, one-step transaction, and 60-frame verification/rollback remain mandatory.
 
 ## Memory and execution rules
 
@@ -66,7 +66,7 @@ The second output is confidence in 0..1. Reject unknown action IDs, non-finite c
 1. JNI smoke test from the actual Minecraft/Fabric process through Mojo's native-library path, including the runtime-version diagnostic.
 2. ABI test: verify arm64-v8a and fail closed on unsupported ABIs.
 3. Model test: deterministic known input produces a known output from a tiny ONNX model.
-4. Contract tests: malformed feature lengths, NaN/Inf, invalid class IDs, and confidence bounds are rejected.
+4. Java contract tests: feature order/normalization, missing telemetry, malformed output length, NaN/Inf, invalid class IDs, and confidence bounds are covered by `VnaeAiOnnxContractTest`.
 5. Lifecycle test: repeated create/infer/destroy and launcher shutdown do not leak sessions or crash.
 6. Resource test: cold-load time, warm latency, CPU, peak RSS, and memory after unload on the actual device.
 7. Gameplay A/B: same scene and settings with inference off/on; reject the backend if it worsens frame-time p95 or causes stutters.
