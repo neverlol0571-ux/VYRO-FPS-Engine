@@ -27,7 +27,8 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
   - maximum two short task slices per client tick;
   - approximately 1 ms scheduling budget per tick;
   - records actual slice duration, budget overruns, queue high-water mark, failures and rejected submissions;
-  - adapts only VYRO's optional-work budget to recent smoothed HUD frame intervals, pausing optional slices during severe frame spikes and using a conservative fallback when HUD samples are stale;
+  - adapts only VYRO's optional-work budget to recent smoothed HUD frame intervals and fresh heap-pressure samples; severe frame or heap pressure pauses optional slices, while stale samples use a conservative fallback;
+  - includes automated JUnit tests for budget thresholds, stale samples, combined pressure, and bounded-cache eviction/invalidation;
   - clears queued work when the client world changes;
   - catches and reports task exceptions; can be paused with a command.
 - Generic access-ordered cache utility with both entry-count and estimated-byte limits, plus eviction accounting.
