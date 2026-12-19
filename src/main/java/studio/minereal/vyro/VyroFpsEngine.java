@@ -192,7 +192,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
                     .then(ClientCommandManager.literal("on")
                         .executes(context -> {
                             VnaeController.setEnabled(true);
-                            context.getSource().sendFeedback(Text.literal("VNAE: ON | adaptive controller warming up"));
+                            context.getSource().sendFeedback(Text.literal("VNAE controller: ON | neural model: NOT CONNECTED (adaptive rules only)"));
                             return 1;
                         }))
                     .then(ClientCommandManager.literal("off")
@@ -205,7 +205,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
                     .then(ClientCommandManager.literal("apply")
                         .executes(context -> {
                             if (!VnaeController.isEnabled()) {
-                                context.getSource().sendFeedback(Text.literal("VNAE is OFF. Run /vyrofps ai on first."));
+                                context.getSource().sendFeedback(Text.literal("VNAE controller is OFF. Run /vyrofps ai on first. Note: a neural model is not connected in this build."));
                                 return 0;
                             }
                             double p95 = VnaeController.frameP95Ms();
@@ -224,6 +224,12 @@ public final class VyroFpsEngine implements ClientModInitializer {
                             boolean restored = VnaeSettingsRuntime.restore(MinecraftClient.getInstance());
                             context.getSource().sendFeedback(Text.literal("VNAE settings restored: " + restored));
                             return restored ? 1 : 0;
+                        }))
+                    .then(ClientCommandManager.literal("model")
+                        .executes(context -> {
+                            context.getSource().sendFeedback(Text.literal("VNAE neural model: NOT CONNECTED"));
+                            context.getSource().sendFeedback(Text.literal("Runtime interfaces exist, but no ONNX provider, model weights, or Android native bridge are packaged."));
+                            return 0;
                         }))
                     .then(ClientCommandManager.literal("status")
                         .executes(context -> {
