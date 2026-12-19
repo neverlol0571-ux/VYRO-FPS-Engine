@@ -44,6 +44,9 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
 ## Planned engineering milestones
 
 - Renderer-level frame-time monitoring validated with Sodium.
+- Staged client-side world preparation and bounded cache lifecycle.
+- Network/stutter attribution and optional-work recovery.
+- PvP/PvE usability overlays using only locally available, fair-play information.
 - Tick-stall attribution and chunk/world-load diagnostics.
 - More precise compatibility rules based on actual mod versions and runtime evidence.
 - Optional adaptive controller, disabled until measurements and explicit user opt-in.
