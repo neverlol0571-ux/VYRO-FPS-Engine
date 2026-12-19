@@ -30,6 +30,7 @@ Target: Minecraft Java 1.21.11, Fabric, Android/ARM64 launchers (including MojoL
 - Entity density is sampled at most once per second from `ClientWorld.getRegularEntityCount()` and `getPlayers().size()` on the client tick.
 - The sampler records its own execution cost and sample age, does not iterate entities, does not retain entity/world objects, and does not change rendering, visibility, updates, or gameplay.
 - These are load indicators only; they do not measure entity render time or prove that entities caused a frame-time spike. Compare them with frame and world-pass telemetry before attributing a bottleneck.
+- `/vyrofps diagnostics` prints a combined snapshot of runtime/heap, client-loop and main-world-pass timings, rolling HUD frame intervals, entity-load history, and the adaptive scheduler's current state. Each measurement retains its own limitations; the combined report is correlation support, not automatic root-cause attribution.
 - The latest 60 one-second samples are held in fixed primitive ring buffers; the report includes average and maximum entity/player counts and average sampling cost. The window resets when no client world is loaded. It is descriptive telemetry, not an entity-render timer.
 
 ## World preloading and cache design
