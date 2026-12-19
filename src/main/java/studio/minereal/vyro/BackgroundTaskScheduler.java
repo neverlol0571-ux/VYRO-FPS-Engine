@@ -66,7 +66,7 @@ public final class BackgroundTaskScheduler {
                 } else {
                     QUEUE.addLast(task);
                 }
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 failed++;
                 VyroFpsEngine.LOGGER.warn("A VYRO background task failed and was discarded", error);
             }
