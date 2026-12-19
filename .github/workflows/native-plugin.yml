@@ -116,6 +116,9 @@ jobs:
           grep -F 'Java_studio_minereal_vyro_VnaeNativeProbe_nativeProtocolVersion' "$RUNNER_TEMP/vnae-native-check/exports.txt"
           grep -F 'Java_studio_minereal_vyro_VnaeNativeProbe_nativeCapabilities' "$RUNNER_TEMP/vnae-native-check/exports.txt"
           grep -F 'Java_studio_minereal_vyro_VnaeNativeProbe_nativeOnnxRuntimeVersion' "$RUNNER_TEMP/vnae-native-check/exports.txt"
+          grep -F 'Java_studio_minereal_vyro_VnaeOnnxNativeBackend_nativeCreateSession' "$RUNNER_TEMP/vnae-native-check/exports.txt"
+          grep -F 'Java_studio_minereal_vyro_VnaeOnnxNativeBackend_nativeInfer' "$RUNNER_TEMP/vnae-native-check/exports.txt"
+          grep -F 'Java_studio_minereal_vyro_VnaeOnnxNativeBackend_nativeDestroySession' "$RUNNER_TEMP/vnae-native-check/exports.txt"
 
           # Verify the packaged runtime itself is ARM64. The JNI probe opens it
           # dynamically but intentionally does not advertise inference yet.
