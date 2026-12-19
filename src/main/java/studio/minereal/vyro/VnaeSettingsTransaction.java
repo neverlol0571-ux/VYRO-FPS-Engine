@@ -107,7 +107,8 @@ public final class VnaeSettingsTransaction {
      */
     public synchronized boolean restoreAll() {
         boolean success = true;
-        for (Map.Entry<Setting, Integer> entry : originals.entrySet().toArray(Map.Entry[]::new)) {
+        Map<Setting, Integer> restoreSnapshot = new EnumMap<>(originals);
+        for (Map.Entry<Setting, Integer> entry : restoreSnapshot.entrySet()) {
             Setting setting = entry.getKey();
             int original = entry.getValue();
             try {
