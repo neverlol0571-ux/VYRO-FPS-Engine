@@ -21,6 +21,9 @@ public final class BackgroundTaskScheduler {
     private static long failed;
     private static long dropped;
     private static long lastTickWorkNanos;
+    private static long currentBudgetNanos = DEFAULT_BUDGET_NANOS / 2L;
+    private static String budgetReason = "no fresh HUD sample";
+    private static long pausedBudgetTicks;
     private static long lastSliceNanos;
     private static long maxSliceNanos;
     private static long slicesRun;
@@ -60,7 +63,14 @@ public final class BackgroundTaskScheduler {
         }
 
         long start = System.nanoTime();
-        long deadline = start + DEFAULT_BUDGET_NANOS;
+        currentBudgetNanos = FrameTelemetry.optionalWorkBudgetNanos(start, DEFAULT_BUDGET_NANOS);
+        budgetReason = FrameTelemetry.optionalWorkBudgetReason(start);
+        if (currentBudgetNanos <= 0L) {
+            pausedBudgetTicks++;
+            lastTickWorkNanos = 0L;
+            return;
+        }
+        long deadline = start + currentBudgetNanos;
         int slices = 0;
         while (!QUEUE.isEmpty() && slices < MAX_SLICES_PER_TICK
             && System.nanoTime() < deadline) {
@@ -100,7 +110,8 @@ public final class BackgroundTaskScheduler {
             "Scheduler: " + (enabled ? "enabled" : "paused")
                 + " | queued " + QUEUE.size() + "/" + MAX_QUEUED_TASKS,
             "Last tick budget use: " + (lastTickWorkNanos / 1_000_000.0) + " ms"
-                + " | target budget " + (DEFAULT_BUDGET_NANOS / 1_000_000.0) + " ms",
+                + " | active budget " + (currentBudgetNanos / 1_000_000.0) + " ms",
+            "Adaptive budget: " + budgetReason + " | paused ticks " + pausedBudgetTicks,
             "Slices completed " + completed + " | run " + slicesRun + " | failed " + failed + " | rejected " + dropped,
             "Slice time: last " + (lastSliceNanos / 1_000_000.0) + " ms | max " + (maxSliceNanos / 1_000_000.0)
                 + " ms | budget overruns " + budgetOverruns + " | queue high-water " + queueHighWatermark,
