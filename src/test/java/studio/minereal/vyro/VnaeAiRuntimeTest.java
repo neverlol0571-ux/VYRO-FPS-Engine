@@ -2,6 +2,7 @@ package studio.minereal.vyro;
 
 import org.junit.jupiter.api.Test;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -46,6 +47,36 @@ class VnaeAiRuntimeTest {
             assertTrue(proposal.isActionable());
             assertFalse(runtime.requestInference(observation, 2_000_000_000L));
         } finally { runtime.close(); }
+    }
+
+    @Test void closingDuringInferenceReleasesModelAfterWorkerFinishes() throws Exception {
+        VnaeAiRuntime runtime = new VnaeAiRuntime(new VnaeAiMemoryBudget(100));
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicBoolean modelClosed = new AtomicBoolean();
+        VnaeAiModel model = new VnaeAiModel() {
+            @Override public String modelId() { return "blocking-test-model"; }
+            @Override public long residentBytes() { return 50; }
+            @Override public VnaeAiProposal infer(VnaeAiObservation observation) throws Exception {
+                entered.countDown();
+                release.await(2, TimeUnit.SECONDS);
+                return new VnaeAiProposal(VnaeAiProposal.Action.NO_CHANGE, 1.0,
+                    VnaeAiProposal.Reason.INSUFFICIENT_EVIDENCE);
+            }
+            @Override public void close() { modelClosed.set(true); }
+        };
+        assertTrue(runtime.installModel(model));
+        assertTrue(runtime.requestInference(
+            new VnaeAiObservation(20.0, 40.0, 60, VnaePolicy.Tier.CONSERVATIVE),
+            1_000_000_000L));
+        assertTrue(entered.await(1, TimeUnit.SECONDS));
+        runtime.close();
+        assertFalse(modelClosed.get(), "model must not be destroyed while inference is using it");
+        release.countDown();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while (!modelClosed.get() && System.nanoTime() < deadline) Thread.sleep(5);
+        assertTrue(modelClosed.get(), "model must be released after inference exits");
+        assertEquals(0, runtime.reservedModelBytes());
     }
 
     private record FakeModel(long residentBytes, AtomicBoolean closed) implements VnaeAiModel {
