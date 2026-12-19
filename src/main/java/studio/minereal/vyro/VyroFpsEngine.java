@@ -79,7 +79,9 @@ public final class VyroFpsEngine implements ClientModInitializer {
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
             Identifier.of(MOD_ID, "vnae_sampler"),
-            (context, tickCounter) -> VnaeController.recordFrame(System.nanoTime())
+            (context, tickCounter) -> {
+                if (VnaeController.isEnabled()) VnaeController.recordFrame(System.nanoTime());
+            }
         );
         registerCommands();
         LOGGER.info("VYRO FPS Engine initialized. Diagnostics are read-only; graphics settings are untouched.");
