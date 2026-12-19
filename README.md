@@ -19,6 +19,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
 - Client-only Fabric entrypoint.
 - Read-only platform and JVM diagnostics.
 - Rolling 120-sample client-loop interval statistics: last, average, p95 and maximum.
+- Rolling 120-sample CPU-side duration of Fabric's main world-render pass, using `START_MAIN` / `END_MAIN` events.
 - Heap usage with a high-usage warning.
 - Loaded Fabric mod inventory.
 - Read-only compatibility overview for known optimization-mod families.
@@ -28,7 +29,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
   - `/vyrofps compatibility` — detected optimization-mod families and compatibility notes.
   - `/vyrofps report` — combined diagnostic report.
 
-**Measurement limitation:** the current tick callback measures intervals between client tick callbacks. It is not GPU frame time and must not be presented as FPS. Renderer-level timing requires a separate integration validated against Sodium and the target launcher.
+**Measurement limitations:** client tick intervals are not FPS. Main world-pass duration is CPU-side wall time between Fabric render events; it is not GPU execution time, whole-frame time, or displayed FPS. Third-party renderers may alter event behavior, so validate measurements with Sodium and the target launcher before drawing performance conclusions.
 
 ## Compatibility policy
 
