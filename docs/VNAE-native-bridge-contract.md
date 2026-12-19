@@ -1,9 +1,9 @@
 # VNAE native inference bridge contract
 
-**Status:** ARM64 packaging probe passes. ONNX Runtime's Android AAR is now
-included in the native-plugin APK and its ARM64 shared library is verified.
-The JNI bridge still exposes only a protocol handshake; no ONNX session or
-model inference is implemented yet.
+**Status:** ARM64 packaging probe passes. The JNI bridge now has an opt-in
+runtime diagnostic that opens `libonnxruntime.so` and reads its public C-ABI
+version string. This proves library discovery only. No OrtApi session, model,
+tensor, or inference path exists yet; capability bit 0 remains clear.
 
 ## Process boundary
 
@@ -18,7 +18,7 @@ chat, credentials, or network state.
 
 ## Java-facing JNI surface
 
-Planned methods:
+Planned inference methods:
 
 - `nativeCreate(String modelPath, long memoryLimitBytes, int intraOpThreads)`
   returns an opaque non-zero handle or zero on failure.
@@ -27,9 +27,16 @@ Planned methods:
 - `nativeDestroy(long handle)` releases the session and all native
   allocations. It is idempotent for a zero/invalid handle.
 
-The current probe methods `nativeProtocolVersion()` and
-`nativeCapabilities()` remain available. Capability bit 0 MUST remain clear
-until create/infer/destroy succeeds against a known ONNX test model on Android.
+Implemented diagnostics:
+
+- `nativeProtocolVersion()` reports the JNI protocol version.
+- `nativeCapabilities()` currently returns zero.
+- `nativeOnnxRuntimeVersion()` dynamically opens the packaged runtime and
+  reads only `OrtApiBase::GetVersionString`. It does not create an ORT
+  environment/session and is not an inference capability.
+
+Capability bit 0 MUST remain clear until create/infer/destroy succeeds against
+a known ONNX test model on Android.
 
 ## Version 1 feature vector
 
@@ -82,7 +89,7 @@ only advisory: the existing settings allowlist, one-step transaction, and
 ## Required tests before capability advertisement
 
 1. JNI smoke test from the actual Minecraft/Fabric process through Mojo's
-   native-library path.
+   native-library path, including the runtime-version diagnostic.
 2. ABI test: verify arm64-v8a and fail closed on unsupported ABIs.
 3. Model test: deterministic known input produces a known output from a tiny
    ONNX model.
