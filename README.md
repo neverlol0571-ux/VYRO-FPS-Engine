@@ -27,7 +27,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
   - `/vyrofps status` — runtime, heap, client-loop interval and world state.
   - `/vyrofps mods` — loaded mod inventory.
   - `/vyrofps compatibility` — detected optimization-mod families and compatibility notes.
-  - `/vyrofps stutter` — rolling HUD frame-interval, long-frame and heap observations.\n  - `/vyrofps report` — combined diagnostic report.
+  - `/vyrofps stutter` — rolling HUD frame-interval, long-frame and heap observations.\n  - `/vyrofps health` — read-only frame/heap pressure summary with conservative status labels.\n  - `/vyrofps report` — combined diagnostic report.
 
 **Measurement limitations:** client tick intervals are not FPS. Main world-pass duration is CPU-side wall time between Fabric render events; it is not GPU execution time, whole-frame time, or displayed FPS. Third-party renderers may alter event behavior, so validate measurements with Sodium and the target launcher before drawing performance conclusions.
 
