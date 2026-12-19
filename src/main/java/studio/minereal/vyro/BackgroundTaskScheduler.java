@@ -1,0 +1,93 @@
+package studio.minereal.vyro;
+
+import net.minecraft.client.MinecraftClient;
+
+import java.util.ArrayDeque;
+import java.util.List;
+
+/**
+ * Cooperative scheduler for optional VYRO-owned client work.
+ * Tasks must split work into short slices and return false when more work remains.
+ * This scheduler never creates worker threads and never waits for other mods.
+ */
+public final class BackgroundTaskScheduler {
+    private static final int MAX_QUEUED_TASKS = 32;
+    private static final int MAX_SLICES_PER_TICK = 2;
+    private static final long DEFAULT_BUDGET_NANOS = 1_000_000L;
+
+    private static final ArrayDeque<SlicedTask> QUEUE = new ArrayDeque<>();
+    private static Object observedWorld;
+    private static long completed;
+    private static long failed;
+    private static long dropped;
+    private static long lastTickWorkNanos;
+    private static boolean enabled = true;
+
+    private BackgroundTaskScheduler() {}
+
+    @FunctionalInterface
+    public interface SlicedTask {
+        /** @return true when complete; false when another small slice is required. */
+        boolean runSlice(long deadlineNanos) throws Exception;
+    }
+
+    /** Must be called from the Minecraft client thread. */
+    public static boolean submit(SlicedTask task) {
+        if (task == null || !enabled || QUEUE.size() >= MAX_QUEUED_TASKS) {
+            dropped++;
+            return false;
+        }
+        QUEUE.addLast(task);
+        return true;
+    }
+
+    /** Called once per client tick; only VYRO-owned optional work is scheduled here. */
+    public static void tick(MinecraftClient client) {
+        Object currentWorld = client.world;
+        if (currentWorld != observedWorld) {
+            QUEUE.clear();
+            observedWorld = currentWorld;
+        }
+        if (!enabled || QUEUE.isEmpty()) {
+            lastTickWorkNanos = 0L;
+            return;
+        }
+
+        long start = System.nanoTime();
+        long deadline = start + DEFAULT_BUDGET_NANOS;
+        int slices = 0;
+        while (!QUEUE.isEmpty() && slices < MAX_SLICES_PER_TICK
+            && System.nanoTime() < deadline) {
+            SlicedTask task = QUEUE.removeFirst();
+            slices++;
+            try {
+                if (task.runSlice(deadline)) {
+                    completed++;
+                } else {
+                    QUEUE.addLast(task);
+                }
+            } catch (Throwable error) {
+                failed++;
+                VyroFpsEngine.LOGGER.warn("A VYRO background task failed and was discarded", error);
+            }
+        }
+        lastTickWorkNanos = System.nanoTime() - start;
+    }
+
+    public static void setEnabled(boolean value) {
+        enabled = value;
+        if (!value) QUEUE.clear();
+    }
+
+    public static List<String> statusLines() {
+        return List.of(
+            "Scheduler: " + (enabled ? "enabled" : "paused")
+                + " | queued " + QUEUE.size() + "/" + MAX_QUEUED_TASKS,
+            "Last tick budget use: " + (lastTickWorkNanos / 1_000_000.0) + " ms"
+                + " | target budget " + (DEFAULT_BUDGET_NANOS / 1_000_000.0) + " ms",
+            "Slices completed " + completed + " | failed " + failed + " | rejected " + dropped,
+            "Cooperative limit: max " + MAX_SLICES_PER_TICK
+                + " slices/tick; a task must still keep each slice short."
+        );
+    }
+}
