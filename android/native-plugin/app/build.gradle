@@ -50,5 +50,6 @@ dependencies {
     // ONNX Runtime Android AAR alongside it. The Fabric mod still cannot use
     // the Java API directly; the next stage is the JNI C-API bridge.
     implementation fileTree(dir: "libs", include: ["*.aar"])
+    // Pin the verified Maven Central release; avoid floating latest.release.
     implementation "com.microsoft.onnxruntime:onnxruntime-android:1.32.0"
 }
