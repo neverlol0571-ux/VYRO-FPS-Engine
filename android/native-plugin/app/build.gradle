@@ -11,7 +11,8 @@ android {
         // MojoLauncher discovers this exact package ID. This is a replacement
         // build of its native plugin, not a separately installable companion app.
         applicationId "git.mojo.natives"
-        minSdk 21
+        // ONNX Runtime Android 1.32.0 requires Android API 24+.
+        minSdk 24
         targetSdk 36
         versionCode 4
         versionName "1.2-vyro-onnx-runtime-probe"
