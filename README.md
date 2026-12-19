@@ -119,3 +119,8 @@ Allowed future inputs: aggregate frame-time and heap statistics, client-loaded c
 5. **Device validation:** compare identical scenes and settings with VNAE OFF/ON in MojoLauncher. No FPS or micro-stutter improvement is claimed until measured on-device.
 
 The configured 4 GiB game heap remains the launcher allocation. The future model's 1 GiB budget must be accounted for separately in process/native memory and Android total-memory pressure; it must never be added blindly to the JVM heap.
+
+
+### VNAE graphics advisor status
+
+The deterministic graphics advisor now ranks one conservative recommendation from frame-time and heap pressure: cloud quality, particle density, or render distance. It is advisory-only in this stage and does not change settings. The policy has unit tests for pressure thresholds and invalid samples. Automatic application remains gated on a verified Minecraft 1.21.11 settings adapter with save/restore and target-device rollback tests.
