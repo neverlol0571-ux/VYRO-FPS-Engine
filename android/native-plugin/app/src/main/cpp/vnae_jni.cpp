@@ -48,6 +48,8 @@ const RuntimeProbe& GetRuntimeProbe() {
             api->CreateEnv == nullptr ||
             api->CreateSessionOptions == nullptr ||
             api->SetIntraOpNumThreads == nullptr ||
+            api->SetInterOpNumThreads == nullptr ||
+            api->SetSessionExecutionMode == nullptr ||
             api->CreateSessionFromArray == nullptr ||
             api->CreateCpuMemoryInfo == nullptr ||
             api->CreateTensorWithDataAsOrtValue == nullptr ||
@@ -165,6 +167,10 @@ Java_studio_minereal_vyro_VnaeOnnxNativeBackend_nativeCreateSession(
             "CreateSessionOptions")) return 0;
     if (!CheckStatus(env, api, api->SetIntraOpNumThreads(state->options, 1),
             "SetIntraOpNumThreads")) return 0;
+    if (!CheckStatus(env, api, api->SetInterOpNumThreads(state->options, 1),
+            "SetInterOpNumThreads")) return 0;
+    if (!CheckStatus(env, api, api->SetSessionExecutionMode(state->options, ORT_SEQUENTIAL),
+            "SetSessionExecutionMode")) return 0;
     if (!CheckStatus(env, api, api->CreateSessionFromArray(state->env,
             model.data(), model.size(), state->options, &state->session),
             "CreateSessionFromArray")) return 0;
