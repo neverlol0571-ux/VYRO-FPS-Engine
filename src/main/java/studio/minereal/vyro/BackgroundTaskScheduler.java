@@ -79,6 +79,10 @@ public final class BackgroundTaskScheduler {
         if (!value) QUEUE.clear();
     }
 
+    public static boolean isEnabled() {
+        return enabled;
+    }
+
     public static List<String> statusLines() {
         return List.of(
             "Scheduler: " + (enabled ? "enabled" : "paused")
