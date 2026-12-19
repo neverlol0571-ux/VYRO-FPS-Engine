@@ -61,6 +61,26 @@ jobs:
           test "$license_status" -eq 0
           "$SDKMANAGER" "ndk;27.2.12479018" "cmake;3.22.1"
 
+      # Mirror the official MojoLauncher NativesPlugin release pipeline.
+      # These AARs contain the upstream native payload; do not build a replacement
+      # plugin that silently drops it.
+      - name: Download official Mojo native libraries
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          repo: MojoLauncher/NativesBuilder
+          workflow: build.yml
+          workflow_conclusion: success
+          name: libraries-release
+          path: android/native-plugin/app/libs
+
+      - name: Verify upstream native payload
+        shell: bash
+        run: |
+          test -d android/native-plugin/app/libs
+          find android/native-plugin/app/libs -maxdepth 1 -type f -name '*.aar' -print -quit | grep -q .
+          echo "Upstream AAR payload:"
+          find android/native-plugin/app/libs -maxdepth 1 -type f -name '*.aar' -printf '%f %s bytes\\n'
+
       - name: Build ARM64 native-plugin APK
         working-directory: android/native-plugin
         run: gradle :app:assembleRelease --no-daemon --stacktrace
