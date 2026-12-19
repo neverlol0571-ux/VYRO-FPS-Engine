@@ -21,6 +21,11 @@ public final class BackgroundTaskScheduler {
     private static long failed;
     private static long dropped;
     private static long lastTickWorkNanos;
+    private static long lastSliceNanos;
+    private static long maxSliceNanos;
+    private static long slicesRun;
+    private static long budgetOverruns;
+    private static int queueHighWatermark;
     private static boolean enabled = true;
 
     private BackgroundTaskScheduler() {}
@@ -38,6 +43,7 @@ public final class BackgroundTaskScheduler {
             return false;
         }
         QUEUE.addLast(task);
+        queueHighWatermark = Math.max(queueHighWatermark, QUEUE.size());
         return true;
     }
 
@@ -60,6 +66,7 @@ public final class BackgroundTaskScheduler {
             && System.nanoTime() < deadline) {
             SlicedTask task = QUEUE.removeFirst();
             slices++;
+            long sliceStart = System.nanoTime();
             try {
                 if (task.runSlice(deadline)) {
                     completed++;
@@ -69,6 +76,11 @@ public final class BackgroundTaskScheduler {
             } catch (Exception error) {
                 failed++;
                 VyroFpsEngine.LOGGER.warn("A VYRO background task failed and was discarded", error);
+            } finally {
+                lastSliceNanos = System.nanoTime() - sliceStart;
+                maxSliceNanos = Math.max(maxSliceNanos, lastSliceNanos);
+                slicesRun++;
+                if (System.nanoTime() > deadline) budgetOverruns++;
             }
         }
         lastTickWorkNanos = System.nanoTime() - start;
@@ -89,7 +101,9 @@ public final class BackgroundTaskScheduler {
                 + " | queued " + QUEUE.size() + "/" + MAX_QUEUED_TASKS,
             "Last tick budget use: " + (lastTickWorkNanos / 1_000_000.0) + " ms"
                 + " | target budget " + (DEFAULT_BUDGET_NANOS / 1_000_000.0) + " ms",
-            "Slices completed " + completed + " | failed " + failed + " | rejected " + dropped,
+            "Slices completed " + completed + " | run " + slicesRun + " | failed " + failed + " | rejected " + dropped,
+            "Slice time: last " + (lastSliceNanos / 1_000_000.0) + " ms | max " + (maxSliceNanos / 1_000_000.0)
+                + " ms | budget overruns " + budgetOverruns + " | queue high-water " + queueHighWatermark,
             "Cooperative limit: max " + MAX_SLICES_PER_TICK
                 + " slices/tick; a task must still keep each slice short."
         );
