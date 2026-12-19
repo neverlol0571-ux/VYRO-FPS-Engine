@@ -2,7 +2,6 @@ package studio.minereal.vyro;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.chunk.WorldChunk;
 
 import java.util.ArrayDeque;
@@ -82,6 +81,10 @@ public final class ChunkPreparationCoordinator {
     public static void tick(MinecraftClient client) {
         observeWorld(client.world);
 
+        if (!BackgroundTaskScheduler.isEnabled()) {
+            drainScheduled = false;
+            return;
+        }
         if (client.world == null || client.player == null || PENDING.isEmpty() || drainScheduled) {
             return;
         }
