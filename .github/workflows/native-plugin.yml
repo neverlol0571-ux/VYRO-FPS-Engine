@@ -115,9 +115,10 @@ jobs:
           nm -D --defined-only "$RUNNER_TEMP/vnae-native-check/libvnae_jni.so" > "$RUNNER_TEMP/vnae-native-check/exports.txt"
           grep -F 'Java_studio_minereal_vyro_VnaeNativeProbe_nativeProtocolVersion' "$RUNNER_TEMP/vnae-native-check/exports.txt"
           grep -F 'Java_studio_minereal_vyro_VnaeNativeProbe_nativeCapabilities' "$RUNNER_TEMP/vnae-native-check/exports.txt"
+          grep -F 'Java_studio_minereal_vyro_VnaeNativeProbe_nativeOnnxRuntimeVersion' "$RUNNER_TEMP/vnae-native-check/exports.txt"
 
-          # ONNX Runtime must be packaged for the target ARM64 ABI. Do not
-          # advertise the capability until the JNI C-API smoke test is added.
+          # Verify the packaged runtime itself is ARM64. The JNI probe opens it
+          # dynamically but intentionally does not advertise inference yet.
           unzip -p "$APK" lib/arm64-v8a/libonnxruntime.so > "$RUNNER_TEMP/vnae-native-check/libonnxruntime.so"
           readelf -h "$RUNNER_TEMP/vnae-native-check/libonnxruntime.so" | grep -E 'Machine:.*AArch64'
 
