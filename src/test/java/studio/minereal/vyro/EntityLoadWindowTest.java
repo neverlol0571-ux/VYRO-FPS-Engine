@@ -45,8 +45,9 @@ class EntityLoadWindowTest {
         assertEquals(60, summary.samples());
         assertEquals(35.5, summary.averageEntities());
         assertEquals(65, summary.maxEntities());
-        assertEquals(13.0, summary.maxPlayers());
+        assertEquals(7.0, summary.averagePlayers());
         assertEquals(13, summary.maxPlayers());
+        assertEquals(3_550.0, summary.averageCostNanos());
     }
 
     @Test
