@@ -26,7 +26,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
   - bounded queue (32 tasks);
   - maximum two short task slices per client tick;
   - approximately 1 ms scheduling budget per tick;
-  - records actual slice duration, budget overruns, queue high-water mark, failures and rejected submissions;
+  - records actual slice duration, queue wait until first execution, budget overruns, queue high-water mark, failures and rejected submissions;
   - adapts only VYRO's optional-work budget to recent smoothed HUD frame intervals and fresh heap-pressure samples; severe frame or heap pressure pauses optional slices, while stale samples use a conservative fallback;
   - includes automated JUnit tests for budget thresholds, stale samples, combined pressure, and bounded-cache eviction/invalidation;
   - clears queued work when the client world changes;
@@ -40,7 +40,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
   - `/vyrofps stutter` — rolling HUD frame-interval, long-frame and heap observations.
   - `/vyrofps health` — read-only frame/heap pressure summary.
   - `/vyrofps chunks` — bounded index, pending work, cache use, lifecycle counters, and deadline-bounded priority-scan telemetry.
-  - `/vyrofps scheduler` — scheduler queue, adaptive budget mode, actual slice durations, budget overruns, and execution counters.
+  - `/vyrofps scheduler` — scheduler queue, adaptive budget mode, queue wait, actual slice durations, budget overruns, and execution counters.
   - `/vyrofps scheduler on|off` — enable or pause optional VYRO tasks.
   - `/vyrofps report` — combined diagnostic report.
 
