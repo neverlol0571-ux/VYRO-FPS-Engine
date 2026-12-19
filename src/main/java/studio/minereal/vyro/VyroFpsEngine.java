@@ -4,15 +4,21 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -22,7 +28,7 @@ import java.util.function.Consumer;
 
 /**
  * Android-first diagnostics and compatibility inventory.
- * This module is deliberately read-only: it never changes user settings or patches other mods.
+ * Read-only with respect to other mods and graphics settings.
  */
 public final class VyroFpsEngine implements ClientModInitializer {
     public static final String MOD_ID = "vyro_fps_engine";
@@ -44,6 +50,13 @@ public final class VyroFpsEngine implements ClientModInitializer {
     private static long lastWorldPassNanos;
     private static long longestWorldPassNanos;
 
+    private static boolean fpsHudEnabled = true;
+    private static long lastHudFrameNanos;
+    private static long lastHudTextUpdateNanos;
+    private static double smoothedFps;
+    private static Text cachedFpsText = Text.literal("FPS: --");
+    private static int cachedFpsColor = 0xFF55FF55;
+
     private static final List<ModFamily> MOD_FAMILIES = List.of(
         new ModFamily("Rendering pipeline", List.of("sodium", "sodium-extra", "indium", "iris", "trender")),
         new ModFamily("World and chunk processing", List.of("lithium", "c2me", "noisium", "modernfix")),
@@ -62,6 +75,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
         logPlatformProfile();
         registerTickMonitor();
         registerWorldPassMonitor();
+        registerFpsHud();
         registerCommands();
         LOGGER.info("VYRO FPS Engine initialized. Diagnostics are read-only; graphics settings are untouched.");
     }
@@ -82,10 +96,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
         });
     }
 
-    /**
-     * Measures CPU-side wall time between Fabric's main world-pass boundary events.
-     * This is not GPU execution time, whole-frame time, or FPS.
-     */
+    /** Measures CPU-side wall time between Fabric main-world-pass events, not GPU or full-frame time. */
     private static void registerWorldPassMonitor() {
         WorldRenderEvents.START_MAIN.register(context -> worldPassStartNanos = System.nanoTime());
         WorldRenderEvents.END_MAIN.register(context -> {
@@ -99,6 +110,48 @@ public final class VyroFpsEngine implements ClientModInitializer {
             worldPassCursor = (worldPassCursor + 1) % WINDOW_SIZE;
             worldPassCount = Math.min(worldPassCount + 1, WINDOW_SIZE);
         });
+    }
+
+    private static void registerFpsHud() {
+        HudElementRegistry.attachElementAfter(
+            VanillaHudElements.HOTBAR,
+            Identifier.of(MOD_ID, "fps_counter"),
+            VyroFpsEngine::renderFpsHud
+        );
+    }
+
+    private static void renderFpsHud(DrawContext context, RenderTickCounter tickCounter) {
+        if (!fpsHudEnabled) return;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.options.hudHidden || client.player == null) return;
+
+        long now = System.nanoTime();
+        if (lastHudFrameNanos != 0L) {
+            long frameNanos = now - lastHudFrameNanos;
+            if (frameNanos > 0L) {
+                double instantFps = 1_000_000_000.0 / frameNanos;
+                if (Double.isFinite(instantFps) && instantFps > 0.0 && instantFps < 1000.0) {
+                    smoothedFps = smoothedFps == 0.0 ? instantFps : smoothedFps * 0.82 + instantFps * 0.18;
+                }
+            }
+        }
+        lastHudFrameNanos = now;
+
+        if (now - lastHudTextUpdateNanos >= 250_000_000L && smoothedFps > 0.0) {
+            int roundedFps = (int) Math.round(smoothedFps);
+            cachedFpsText = Text.literal("FPS: " + roundedFps);
+            cachedFpsColor = roundedFps >= 50 ? 0xFF55FF55 : roundedFps >= 30 ? 0xFFFFD34E : 0xFFFF5555;
+            lastHudTextUpdateNanos = now;
+        }
+
+        int width = client.getWindow().getScaledWidth();
+        int height = client.getWindow().getScaledHeight();
+        int textWidth = client.textRenderer.getWidth(cachedFpsText);
+        int x = (width - textWidth) / 2;
+        int y = height - 57; // centered horizontally, with a clear gap above the vanilla hotbar
+
+        context.fill(x - 5, y - 3, x + textWidth + 5, y + client.textRenderer.fontHeight + 3, 0x90000000);
+        context.drawTextWithShadow(client.textRenderer, cachedFpsText, x, y, cachedFpsColor);
     }
 
     private static void registerCommands() {
@@ -119,6 +172,24 @@ public final class VyroFpsEngine implements ClientModInitializer {
                         sendCompatibility(context.getSource()::sendFeedback);
                         return 1;
                     }))
+                .then(ClientCommandManager.literal("hud")
+                    .executes(context -> {
+                        fpsHudEnabled = !fpsHudEnabled;
+                        context.getSource().sendFeedback(Text.literal("VYRO FPS HUD: " + (fpsHudEnabled ? "ON" : "OFF")));
+                        return 1;
+                    })
+                    .then(ClientCommandManager.literal("on")
+                        .executes(context -> {
+                            fpsHudEnabled = true;
+                            context.getSource().sendFeedback(Text.literal("VYRO FPS HUD: ON"));
+                            return 1;
+                        }))
+                    .then(ClientCommandManager.literal("off")
+                        .executes(context -> {
+                            fpsHudEnabled = false;
+                            context.getSource().sendFeedback(Text.literal("VYRO FPS HUD: OFF"));
+                            return 1;
+                        })))
                 .then(ClientCommandManager.literal("report")
                     .executes(context -> {
                         sendStatus(context.getSource()::sendFeedback);
@@ -135,8 +206,8 @@ public final class VyroFpsEngine implements ClientModInitializer {
         long usedMiB = (runtime.totalMemory() - runtime.freeMemory()) / 1_048_576L;
         long allocatedMiB = runtime.totalMemory() / 1_048_576L;
         long maxMiB = runtime.maxMemory() / 1_048_576L;
-        TickStats stats = tickStats();
-        TickStats worldStats = worldPassStats();
+        TickStats stats = tickStats(TICK_INTERVALS, sampleCount);
+        TickStats worldStats = tickStats(WORLD_PASS_TIMES, worldPassCount);
         MinecraftClient client = MinecraftClient.getInstance();
 
         output.accept(Text.literal("§6[VYRO FPS Engine] §f" + getVersion()
@@ -157,6 +228,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
             + " | Android runtime: " + isAndroidRuntime()));
         output.accept(Text.literal("World-pass timing is CPU-side event duration, not GPU time, whole-frame time, or displayed FPS."));
         output.accept(Text.literal("Client-loop timing is not FPS."));
+        output.accept(Text.literal("VYRO FPS HUD: " + (fpsHudEnabled ? "ON" : "OFF")));
         output.accept(Text.literal("VYRO does not change render distance, simulation distance, resolution, or mod settings."));
     }
 
@@ -180,18 +252,13 @@ public final class VyroFpsEngine implements ClientModInitializer {
         output.accept(Text.literal("§6[VYRO] Compatibility overview"));
         int matchedFamilies = 0;
         for (ModFamily family : MOD_FAMILIES) {
-            List<String> present = family.modIds.stream()
-                .filter(LOADED_MOD_IDS::contains)
-                .sorted()
-                .toList();
+            List<String> present = family.modIds.stream().filter(LOADED_MOD_IDS::contains).sorted().toList();
             if (!present.isEmpty()) {
                 matchedFamilies++;
                 output.accept(Text.literal("§a" + family.name + "§f: " + String.join(", ", present)));
             }
         }
-        if (matchedFamilies == 0) {
-            output.accept(Text.literal("No known optimization families were detected."));
-        }
+        if (matchedFamilies == 0) output.accept(Text.literal("No known optimization families were detected."));
         output.accept(Text.literal("Informational only: shared categories do not prove a conflict."));
         output.accept(Text.literal("VYRO does not disable, patch, replace, or duplicate detected mods."));
         if (LOADED_MOD_IDS.contains("aoba") && LOADED_MOD_IDS.contains("sodium")) {
@@ -204,22 +271,17 @@ public final class VyroFpsEngine implements ClientModInitializer {
 
     private static void refreshModInventory() {
         LOADED_MOD_IDS.clear();
-        for (ModContainer mod : FabricLoader.getInstance().getAllMods()) {
-            LOADED_MOD_IDS.add(mod.getMetadata().getId());
-        }
+        for (ModContainer mod : FabricLoader.getInstance().getAllMods()) LOADED_MOD_IDS.add(mod.getMetadata().getId());
     }
 
-    private static TickStats tickStats() {
-        if (sampleCount == 0) return new TickStats(0.0, 0.0);
-        long[] copy = new long[sampleCount];
+    private static TickStats tickStats(long[] values, int count) {
+        if (count == 0) return new TickStats(0.0, 0.0);
+        long[] copy = Arrays.copyOf(values, count);
         long sum = 0L;
-        for (int i = 0; i < sampleCount; i++) {
-            copy[i] = TICK_INTERVALS[i];
-            sum += copy[i];
-        }
-        java.util.Arrays.sort(copy);
+        for (long value : copy) sum += value;
+        Arrays.sort(copy);
         int p95Index = Math.min(copy.length - 1, (int) Math.ceil(copy.length * 0.95) - 1);
-        return new TickStats(roundMs(sum / (double) sampleCount), roundMs(copy[p95Index] / 1_000_000.0));
+        return new TickStats(roundMs(sum / (double) count), roundMs(copy[p95Index] / 1_000_000.0));
     }
 
     private static double roundMs(double nanos) {
@@ -232,13 +294,10 @@ public final class VyroFpsEngine implements ClientModInitializer {
 
     private static void logPlatformProfile() {
         Runtime runtime = Runtime.getRuntime();
-        LOGGER.info("Runtime: Java {}, VM {}", System.getProperty("java.version"),
-            System.getProperty("java.vm.name"));
+        LOGGER.info("Runtime: Java {}, VM {}", System.getProperty("java.version"), System.getProperty("java.vm.name"));
         LOGGER.info("OS: {} / {}; architecture: {}; processors reported: {}",
-            System.getProperty("os.name"), System.getProperty("os.version"),
-            System.getProperty("os.arch"), runtime.availableProcessors());
-        LOGGER.info("JVM heap: max={} MiB, total={} MiB",
-            runtime.maxMemory() / 1_048_576L, runtime.totalMemory() / 1_048_576L);
+            System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"), runtime.availableProcessors());
+        LOGGER.info("JVM heap: max={} MiB, total={} MiB", runtime.maxMemory() / 1_048_576L, runtime.totalMemory() / 1_048_576L);
         LOGGER.info("Android environment detected: {}", isAndroidRuntime());
         LOGGER.info("Loaded Fabric mods: {}", LOADED_MOD_IDS.size());
     }
@@ -247,8 +306,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
         String vm = System.getProperty("java.vm.name", "").toLowerCase(Locale.ROOT);
         String runtime = System.getProperty("java.runtime.name", "").toLowerCase(Locale.ROOT);
         String vendor = System.getProperty("java.vm.vendor", "").toLowerCase(Locale.ROOT);
-        return vm.contains("dalvik") || vm.contains("art")
-            || runtime.contains("android") || vendor.contains("android");
+        return vm.contains("dalvik") || vm.contains("art") || runtime.contains("android") || vendor.contains("android");
     }
 
     private static String platformName() {
