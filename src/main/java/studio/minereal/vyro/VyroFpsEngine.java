@@ -4,6 +4,9 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -55,6 +58,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
     private static long lastHudTextUpdateNanos;
     private static double smoothedFps;
     private static Text cachedFpsText = Text.literal("FPS: --");
+    private static int cachedFpsTextWidth;
     private static int cachedFpsColor = 0xFF55FF55;
 
     private static final List<ModFamily> MOD_FAMILIES = List.of(
@@ -73,11 +77,33 @@ public final class VyroFpsEngine implements ClientModInitializer {
         LOGGER.info("VYRO FPS Engine {} starting (client-only)", getVersion());
         refreshModInventory();
         logPlatformProfile();
-        registerTickMonitor();
-        registerWorldPassMonitor();
-        registerFpsHud();
+        // No-draw sampler: it returns immediately unless VNAE is explicitly enabled.
+        HudElementRegistry.attachElementAfter(
+            VanillaHudElements.HOTBAR,
+            Identifier.of(MOD_ID, "vnae_sampler"),
+            (context, tickCounter) -> {
+                if (VnaeController.isEnabled()) {
+                    VnaeController.recordFrame(System.nanoTime());
+                    var verification = VnaeSettingsRuntime.onFrameSample();
+                    if (verification == VnaeSettingsTransaction.Verification.KEPT
+                        || verification == VnaeSettingsTransaction.Verification.ROLLED_BACK) {
+                        LOGGER.info("VNAE settings verification completed: {}", verification);
+                    }
+                }
+            }
+        );
+        ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> {
+            if (world == null) VnaeSettingsRuntime.restore(client);
+        });
+        ClientLifecycleEvents.CLIENT_STOPPING.register(VnaeSettingsRuntime::restore);
         registerCommands();
         LOGGER.info("VYRO FPS Engine initialized. Diagnostics are read-only; graphics settings are untouched.");
+    }
+
+    /** Tracks client chunk lifecycle without retaining chunk objects or touching renderer state. */
+    private static void registerChunkLifecycleMonitor() {
+        ClientChunkEvents.CHUNK_LOAD.register(ChunkPreparationCoordinator::onChunkLoad);
+        ClientChunkEvents.CHUNK_UNLOAD.register(ChunkPreparationCoordinator::onChunkUnload);
     }
 
     private static void registerTickMonitor() {
@@ -93,6 +119,9 @@ public final class VyroFpsEngine implements ClientModInitializer {
             }
             lastTickNanos = now;
             totalTicks++;
+            EntityTelemetry.tick(client, now);
+            BackgroundTaskScheduler.tick(client);
+            ChunkPreparationCoordinator.tick(client);
         });
     }
 
@@ -135,18 +164,20 @@ public final class VyroFpsEngine implements ClientModInitializer {
                 }
             }
         }
+        FrameTelemetry.recordFrame(now);
         lastHudFrameNanos = now;
 
         if (now - lastHudTextUpdateNanos >= 250_000_000L && smoothedFps > 0.0) {
             int roundedFps = (int) Math.round(smoothedFps);
             cachedFpsText = Text.literal("FPS: " + roundedFps);
+            cachedFpsTextWidth = client.textRenderer.getWidth(cachedFpsText);
             cachedFpsColor = roundedFps >= 50 ? 0xFF55FF55 : roundedFps >= 30 ? 0xFFFFD34E : 0xFFFF5555;
             lastHudTextUpdateNanos = now;
         }
 
         int width = client.getWindow().getScaledWidth();
         int height = client.getWindow().getScaledHeight();
-        int textWidth = client.textRenderer.getWidth(cachedFpsText);
+        int textWidth = cachedFpsTextWidth;
         int x = (width - textWidth) / 2;
         int y = height - 57; // centered horizontally, with a clear gap above the vanilla hotbar
 
@@ -157,6 +188,62 @@ public final class VyroFpsEngine implements ClientModInitializer {
     private static void registerCommands() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(ClientCommandManager.literal("vyrofps")
+                .then(ClientCommandManager.literal("ai")
+                    .then(ClientCommandManager.literal("on")
+                        .executes(context -> {
+                            VnaeController.setEnabled(true);
+                            context.getSource().sendFeedback(Text.literal("VNAE controller: ON | neural model: NOT CONNECTED (adaptive rules only)"));
+                            return 1;
+                        }))
+                    .then(ClientCommandManager.literal("off")
+                        .executes(context -> {
+                            boolean restored = VnaeSettingsRuntime.restore(MinecraftClient.getInstance());
+                            VnaeController.setEnabled(false);
+                            context.getSource().sendFeedback(Text.literal("VNAE: OFF | settings restored: " + restored));
+                            return 1;
+                        }))
+                    .then(ClientCommandManager.literal("apply")
+                        .executes(context -> {
+                            if (!VnaeController.isEnabled()) {
+                                context.getSource().sendFeedback(Text.literal("VNAE controller is OFF. Run /vyrofps ai on first. Note: a neural model is not connected in this build."));
+                                return 0;
+                            }
+                            double p95 = VnaeController.frameP95Ms();
+                            if (!Double.isFinite(p95)) {
+                                context.getSource().sendFeedback(Text.literal("VNAE is still collecting frame samples. Wait a little, then retry."));
+                                return 0;
+                            }
+                            var result = VnaeSettingsRuntime.applySuggested(
+                                MinecraftClient.getInstance(), p95, VnaeController.heapPercent());
+                            context.getSource().sendFeedback(Text.literal("VNAE graphics adjustment: " + result
+                                + " | one reversible step at most; automatic check after 60 frames; use /vyrofps ai restore to undo."));
+                            return result == VnaeSettingsTransaction.Result.APPLIED ? 1 : 0;
+                        }))
+                    .then(ClientCommandManager.literal("restore")
+                        .executes(context -> {
+                            boolean restored = VnaeSettingsRuntime.restore(MinecraftClient.getInstance());
+                            context.getSource().sendFeedback(Text.literal("VNAE settings restored: " + restored));
+                            return restored ? 1 : 0;
+                        }))
+                    .then(ClientCommandManager.literal("model")
+                        .executes(context -> {
+                            context.getSource().sendFeedback(Text.literal("VNAE neural model: NOT CONNECTED"));
+                            context.getSource().sendFeedback(Text.literal("Runtime interfaces exist, but no ONNX provider, model weights, or Android native bridge are packaged."));
+                            return 0;
+                        }))
+                    .then(ClientCommandManager.literal("status")
+                        .executes(context -> {
+                            for (String line : VnaeController.statusLines()) {
+                                context.getSource().sendFeedback(Text.literal(line));
+                            }
+                            return 1;
+                        }))
+                    .executes(context -> {
+                        for (String line : VnaeController.statusLines()) {
+                            context.getSource().sendFeedback(Text.literal(line));
+                        }
+                        return 1;
+                    }))
                 .then(ClientCommandManager.literal("status")
                     .executes(context -> {
                         sendStatus(context.getSource()::sendFeedback);
@@ -190,6 +277,88 @@ public final class VyroFpsEngine implements ClientModInitializer {
                             context.getSource().sendFeedback(Text.literal("VYRO FPS HUD: OFF"));
                             return 1;
                         })))
+                .then(ClientCommandManager.literal("fieldhud")
+                    .then(ClientCommandManager.literal("on")
+                        .executes(context -> {
+                            FieldReadinessOverlay.setEnabled(true);
+                            context.getSource().sendFeedback(Text.literal("VYRO module: ON"));
+                            return 1;
+                        }))
+                    .then(ClientCommandManager.literal("off")
+                        .executes(context -> {
+                            FieldReadinessOverlay.setEnabled(false);
+                            context.getSource().sendFeedback(Text.literal("VYRO module: OFF"));
+                            return 1;
+                        }))
+                    .executes(context -> {
+                        FieldReadinessOverlay.toggle();
+                        context.getSource().sendFeedback(Text.literal("VYRO module: " + (FieldReadinessOverlay.isEnabled() ? "ON" : "OFF")));
+                        return 1;
+                    }))
+                .then(ClientCommandManager.literal("chunks")
+                    .executes(context -> {
+                        context.getSource().sendFeedback(Text.literal("§6[VYRO] Client chunk preparation index"));
+                        for (String line : ChunkPreparationCoordinator.statusLines()) {
+                            context.getSource().sendFeedback(Text.literal(line));
+                        }
+                        return 1;
+                    }))
+                .then(ClientCommandManager.literal("scheduler")
+                    .executes(context -> {
+                        for (String line : BackgroundTaskScheduler.statusLines()) {
+                            context.getSource().sendFeedback(Text.literal(line));
+                        }
+                        return 1;
+                    })
+                    .then(ClientCommandManager.literal("on")
+                        .executes(context -> {
+                            BackgroundTaskScheduler.setEnabled(true);
+                            context.getSource().sendFeedback(Text.literal("VYRO background scheduler: ON"));
+                            return 1;
+                        }))
+                    .then(ClientCommandManager.literal("off")
+                        .executes(context -> {
+                            BackgroundTaskScheduler.setEnabled(false);
+                            context.getSource().sendFeedback(Text.literal("VYRO background scheduler: OFF"));
+                            return 1;
+                        })))
+                .then(ClientCommandManager.literal("entities")
+                    .executes(context -> {
+                        context.getSource().sendFeedback(Text.literal("§6[VYRO] Entity load snapshot"));
+                        for (String line : EntityTelemetry.statusLines()) {
+                            context.getSource().sendFeedback(Text.literal(line));
+                        }
+                        return 1;
+                    }))
+                .then(ClientCommandManager.literal("health")
+                    .executes(context -> {
+                        context.getSource().sendFeedback(Text.literal("§6[VYRO] Performance health snapshot"));
+                        for (String line : FrameTelemetry.healthLines()) {
+                            context.getSource().sendFeedback(Text.literal(line));
+                        }
+                        return 1;
+                    }))
+                .then(ClientCommandManager.literal("stutter")
+                    .executes(context -> {
+                        context.getSource().sendFeedback(Text.literal("§6[VYRO] Frame telemetry"));
+                        for (String line : FrameTelemetry.snapshotLines()) {
+                            context.getSource().sendFeedback(Text.literal(line));
+                        }
+                        return 1;
+                    }))
+                .then(ClientCommandManager.literal("diagnostics")
+                    .executes(context -> {
+                        Consumer<Text> output = context.getSource()::sendFeedback;
+                        output.accept(Text.literal("§6[VYRO] Combined performance diagnostics"));
+                        sendStatus(output);
+                        output.accept(Text.literal("§e--- Frame and heap ---"));
+                        for (String line : FrameTelemetry.snapshotLines()) output.accept(Text.literal(line));
+                        output.accept(Text.literal("§e--- Entity load ---"));
+                        for (String line : EntityTelemetry.statusLines()) output.accept(Text.literal(line));
+                        output.accept(Text.literal("§e--- Adaptive scheduler ---"));
+                        for (String line : BackgroundTaskScheduler.statusLines()) output.accept(Text.literal(line));
+                        return 1;
+                    }))
                 .then(ClientCommandManager.literal("report")
                     .executes(context -> {
                         sendStatus(context.getSource()::sendFeedback);
@@ -315,7 +484,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
 
     private static String getVersion() {
         String version = VyroFpsEngine.class.getPackage().getImplementationVersion();
-        return version == null ? "0.1.0-dev" : version;
+        return version == null ? "0.2.0-dev" : version;
     }
 
     private record TickStats(double averageMs, double p95Ms) {}
