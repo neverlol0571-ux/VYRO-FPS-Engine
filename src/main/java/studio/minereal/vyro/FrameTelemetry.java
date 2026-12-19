@@ -2,13 +2,11 @@ package studio.minereal.vyro;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * Low-overhead client frame-interval telemetry.
- *
- * Samples are collected from VYRO's HUD render callback. They are useful for
- * spotting long frame intervals, but are not a substitute for GPU timers or
- * an external frame-time profiler. No game settings are changed.
+ * Bounded, allocation-free frame sampling with on-demand report formatting.
+ * Measurements are taken only while the normal VYRO HUD is visible.
  */
 public final class FrameTelemetry {
     private static final int CAPACITY = 240;
@@ -16,17 +14,12 @@ public final class FrameTelemetry {
     private static int cursor;
     private static int count;
     private static long previousFrameNanos;
-    private static long framesOver50ms;
-    private static long framesOver100ms;
-    private static long longestFrameNanos;
-    private static long lastStutterNanos;
     private static long lastHeapSampleNanos;
     private static long lastHeapUsedBytes;
     private static long lastHeapMaxBytes;
 
     private FrameTelemetry() {}
 
-    /** Called once per visible VYRO HUD frame on the render thread. */
     public static void recordFrame(long nowNanos) {
         if (previousFrameNanos != 0L) {
             long interval = nowNanos - previousFrameNanos;
@@ -34,20 +27,11 @@ public final class FrameTelemetry {
                 FRAME_INTERVALS[cursor] = interval;
                 cursor = (cursor + 1) % CAPACITY;
                 count = Math.min(count + 1, CAPACITY);
-                longestFrameNanos = Math.max(longestFrameNanos, interval);
-                if (interval >= 100_000_000L) {
-                    framesOver100ms++;
-                    framesOver50ms++;
-                    lastStutterNanos = nowNanos;
-                } else if (interval >= 50_000_000L) {
-                    framesOver50ms++;
-                    lastStutterNanos = nowNanos;
-                }
             }
         }
         previousFrameNanos = nowNanos;
 
-        if (nowNanos - lastHeapSampleNanos >= 1_000_000_000L) {
+        if (lastHeapSampleNanos == 0L || nowNanos - lastHeapSampleNanos >= 1_000_000_000L) {
             Runtime runtime = Runtime.getRuntime();
             lastHeapUsedBytes = runtime.totalMemory() - runtime.freeMemory();
             lastHeapMaxBytes = runtime.maxMemory();
@@ -55,32 +39,71 @@ public final class FrameTelemetry {
         }
     }
 
-    /** Snapshot formatting occurs only when the user requests the command. */
     public static List<String> snapshotLines() {
         if (count == 0) {
             return List.of("§7No frame samples yet. Keep the VYRO HUD visible for a few seconds.");
         }
-
-        long[] sorted = Arrays.copyOf(FRAME_INTERVALS, count);
-        Arrays.sort(sorted);
-        long sum = 0L;
-        for (long sample : sorted) sum += sample;
-        double averageMs = sum / (double) count / 1_000_000.0;
-        double p95Ms = sorted[Math.min(count - 1, (int) Math.ceil(count * 0.95) - 1)] / 1_000_000.0;
-        double maxMs = longestFrameNanos / 1_000_000.0;
-        double heapUsedMiB = lastHeapUsedBytes / 1_048_576.0;
-        double heapMaxMiB = lastHeapMaxBytes / 1_048_576.0;
-
+        Stats stats = calculate();
         return List.of(
-            String.format(java.util.Locale.ROOT,
-                "Samples: %d | avg %.1f ms | p95 %.1f ms | max %.1f ms",
-                count, averageMs, p95Ms, maxMs),
-            "Long frames: >=50ms " + framesOver50ms + " | >=100ms " + framesOver100ms,
-            lastStutterNanos == 0L ? "Last long frame: none recorded"
-                : "Last long frame timestamp: " + (lastStutterNanos / 1_000_000L) + " ms monotonic",
-            lastHeapMaxBytes == 0L ? "Heap sample: unavailable"
-                : String.format(java.util.Locale.ROOT, "Heap sample: %.0f / %.0f MiB", heapUsedMiB, heapMaxMiB),
-            "Note: HUD frame intervals are client-side observations, not GPU timings."
+            String.format(Locale.ROOT, "Samples: %d/%d | avg %.1f ms | p50 %.1f ms | p95 %.1f ms | max %.1f ms",
+                count, CAPACITY, stats.averageMs, stats.p50Ms, stats.p95Ms, stats.maxMs),
+            "Long frames in rolling window: >=50ms " + stats.over50 + " | >=100ms " + stats.over100,
+            heapLine(),
+            "Frame intervals are client HUD observations, not GPU timings or exact presentation timestamps."
         );
     }
+
+    public static List<String> healthLines() {
+        if (count == 0) {
+            return List.of("§7Waiting for visible HUD frame samples.");
+        }
+        Stats stats = calculate();
+        String frameHealth = stats.p95Ms >= 100.0 ? "§cSEVERE FRAME SPIKES"
+            : stats.p95Ms >= 50.0 ? "§eFRAME SPIKES DETECTED"
+            : stats.p95Ms >= 33.4 ? "§eABOVE 30 FPS FRAME BUDGET"
+            : "§aFRAME INTERVALS LOOK STEADY";
+        String heapHealth = lastHeapMaxBytes <= 0L ? "§7HEAP UNKNOWN"
+            : lastHeapUsedBytes * 100L / lastHeapMaxBytes >= 90L ? "§cHEAP PRESSURE HIGH"
+            : lastHeapUsedBytes * 100L / lastHeapMaxBytes >= 75L ? "§eHEAP PRESSURE ELEVATED"
+            : "§aHEAP PRESSURE NORMAL";
+        return List.of(
+            frameHealth,
+            String.format(Locale.ROOT, "Frame p95 %.1f ms | avg %.1f ms | long frames %d",
+                stats.p95Ms, stats.averageMs, stats.over50),
+            heapHealth + " | " + heapLine(),
+            "No graphics, memory, or mod settings were changed."
+        );
+    }
+
+    private static String heapLine() {
+        if (lastHeapMaxBytes <= 0L) return "Heap sample: unavailable";
+        return String.format(Locale.ROOT, "Heap: %.0f / %.0f MiB (%.0f%%)",
+            lastHeapUsedBytes / 1_048_576.0, lastHeapMaxBytes / 1_048_576.0,
+            lastHeapUsedBytes * 100.0 / lastHeapMaxBytes);
+    }
+
+    private static Stats calculate() {
+        long[] sorted = new long[count];
+        long sum = 0L;
+        long max = 0L;
+        int over50 = 0;
+        int over100 = 0;
+        for (int i = 0; i < count; i++) {
+            long value = FRAME_INTERVALS[i];
+            sorted[i] = value;
+            sum += value;
+            max = Math.max(max, value);
+            if (value >= 50_000_000L) over50++;
+            if (value >= 100_000_000L) over100++;
+        }
+        Arrays.sort(sorted);
+        int p50 = Math.min(count - 1, (int) Math.ceil(count * 0.50) - 1);
+        int p95 = Math.min(count - 1, (int) Math.ceil(count * 0.95) - 1);
+        return new Stats(sum / (double) count / 1_000_000.0,
+            sorted[p50] / 1_000_000.0, sorted[p95] / 1_000_000.0,
+            max / 1_000_000.0, over50, over100);
+    }
+
+    private record Stats(double averageMs, double p50Ms, double p95Ms,
+                         double maxMs, int over50, int over100) {}
 }
