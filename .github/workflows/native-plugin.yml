@@ -97,8 +97,14 @@ jobs:
           AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/com.microsoft.onnxruntime/onnxruntime-android/1.32.0" -type f -name '*.aar' -print -quit)"
           test -n "$AAR"
           unzip -q "$AAR" 'headers/*' -d "$TMP/include"
-          unzip -p "$AAR" jni/x86_64/libonnxruntime.so > "$TMP/ort/libonnxruntime.so"
-          test -s "$TMP/ort/libonnxruntime.so"
+          curl -fL --retry 3 \
+            "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-linux-x64-1.32.0.tgz" \
+            -o "$TMP/onnxruntime-linux-x64.tgz"
+          mkdir -p "$TMP/ort-dist"
+          tar -xzf "$TMP/onnxruntime-linux-x64.tgz" -C "$TMP/ort-dist"
+          ORT_LIB="$(find "$TMP/ort-dist" -type f -name libonnxruntime.so -print -quit)"
+          test -n "$ORT_LIB"
+          cp "$ORT_LIB" "$TMP/ort/libonnxruntime.so"
 
           g++ -shared -fPIC -std=c++17 -Wall -Wextra -Werror \
             -I"$TMP/include/headers" \
