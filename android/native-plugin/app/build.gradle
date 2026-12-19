@@ -19,6 +19,7 @@ android {
         externalNativeBuild {
             cmake {
                 cppFlags "-std=c++17 -fvisibility=hidden"
+                arguments "-DONNXRUNTIME_INCLUDE_DIR=${buildDir}/generated/onnxruntime/headers"
             }
         }
     }
@@ -53,4 +54,47 @@ dependencies {
     implementation fileTree(dir: "libs", include: ["*.aar"])
     // Pin the verified Maven Central release; avoid floating latest.release.
     implementation "com.microsoft.onnxruntime:onnxruntime-android:1.32.0"
+}
+
+
+// The official Android AAR carries the matching public C API headers. Extract
+// them before CMake configuration so the native bridge always compiles against
+// the exact pinned runtime version rather than a hand-copied ABI declaration.
+def onnxRuntimeHeadersDir = file("$buildDir/generated/onnxruntime/headers")
+tasks.register("extractOnnxRuntimeHeaders") {
+    inputs.files(configurations.named("releaseCompileClasspath"))
+    outputs.dir(onnxRuntimeHeadersDir)
+    doLast {
+        def runtimeAar = configurations.getByName("releaseCompileClasspath").files.find {
+            it.name.startsWith("onnxruntime-android-1.32.0") && it.name.endsWith(".aar")
+        }
+        if (runtimeAar == null) {
+            throw new GradleException("Pinned ONNX Runtime Android 1.32.0 AAR was not resolved")
+        }
+        def zip = new java.util.zip.ZipFile(runtimeAar)
+        try {
+            def entries = zip.entries().toList().findAll {
+                !it.directory && it.name.startsWith("headers/")
+            }
+            if (!entries.any { it.name == "headers/onnxruntime_c_api.h" }) {
+                throw new GradleException("ONNX Runtime AAR does not contain headers/onnxruntime_c_api.h")
+            }
+            entries.each { entry ->
+                def relative = entry.name.substring("headers/".length())
+                def destination = new File(onnxRuntimeHeadersDir, relative)
+                destination.parentFile.mkdirs()
+                zip.getInputStream(entry).withCloseable { input ->
+                    destination.withOutputStream { output -> output << input }
+                }
+            }
+        } finally {
+            zip.close()
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name.startsWith("configureCMake") || name.startsWith("buildCMake")) {
+        dependsOn("extractOnnxRuntimeHeaders")
+    }
 }
