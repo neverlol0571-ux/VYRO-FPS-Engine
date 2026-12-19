@@ -56,6 +56,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
     private static long lastHudTextUpdateNanos;
     private static double smoothedFps;
     private static Text cachedFpsText = Text.literal("FPS: --");
+    private static int cachedFpsTextWidth;
     private static int cachedFpsColor = 0xFF55FF55;
 
     private static final List<ModFamily> MOD_FAMILIES = List.of(
@@ -152,13 +153,14 @@ public final class VyroFpsEngine implements ClientModInitializer {
         if (now - lastHudTextUpdateNanos >= 250_000_000L && smoothedFps > 0.0) {
             int roundedFps = (int) Math.round(smoothedFps);
             cachedFpsText = Text.literal("FPS: " + roundedFps);
+            cachedFpsTextWidth = client.textRenderer.getWidth(cachedFpsText);
             cachedFpsColor = roundedFps >= 50 ? 0xFF55FF55 : roundedFps >= 30 ? 0xFFFFD34E : 0xFFFF5555;
             lastHudTextUpdateNanos = now;
         }
 
         int width = client.getWindow().getScaledWidth();
         int height = client.getWindow().getScaledHeight();
-        int textWidth = client.textRenderer.getWidth(cachedFpsText);
+        int textWidth = cachedFpsTextWidth;
         int x = (width - textWidth) / 2;
         int y = height - 57; // centered horizontally, with a clear gap above the vanilla hotbar
 
