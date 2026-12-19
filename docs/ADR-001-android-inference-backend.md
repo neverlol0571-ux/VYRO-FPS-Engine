@@ -29,6 +29,18 @@ The current public MojoLauncher `v3_openjdk` source contains a native-plugin mec
 
 This confirms a plausible route for native `.so` availability through a companion native plugin APK, but it does not yet solve delivery of ONNX Runtime's Java API classes into the Minecraft process. The plugin's native directory is not automatically a Java classpath entry. Do not claim that ONNX Runtime can already be loaded by VYRO.
 
+### Verified native-plugin packaging contract
+
+The official public `MojoLauncher/NativesPlugin` project provides a concrete packaging template. Its Android application uses:
+
+- `namespace 'git.mojo.natives'` and `applicationId "git.mojo.natives"`;
+- `android:hasCode="false"` and `android:extractNativeLibs="true"` in the manifest;
+- an Android application module that packages ABI-specific native libraries from its APK.
+
+**Important installation constraint:** MojoLauncher discovers the native plugin by the exact application ID `git.mojo.natives`. A VYRO-specific APK using that same ID cannot be installed side-by-side with the official NativesPlugin APK; Android treats them as the same application. The safe implementation route is therefore a controlled fork/build of the official plugin, preserving its existing native libraries and adding VYRO's ARM64 bridge. It must not be presented as an independent companion app that can coexist with the upstream plugin.
+
+Before distributing such an APK, compare the upstream plugin's current native-library set and packaging workflow, preserve its functionality, and clearly identify that installing the VYRO-enabled build replaces the currently installed native plugin. Do not ask users to replace it until the complete VYRO bridge has passed launcher smoke tests.
+
 ### Preferred prototype route: JNI bridge, not ONNX Java API
 
 The launcher source confirms that the native-plugin directory is appended to the Java native search path. It does not expose plugin APK classes to Fabric's mod classloader. Therefore the first packaging spike should avoid depending on ONNX Runtime's Java API entirely:
