@@ -9,7 +9,7 @@ package studio.minereal.vyro;
  * not create a session or run a model; capability bit 0 therefore stays clear.
  */
 public final class VnaeNativeProbe {
-    public static final int PROTOCOL_VERSION = 1;
+    public static final int PROTOCOL_VERSION = 2;
     public static final int CAPABILITY_ONNX_RUNTIME = 1;
 
     private VnaeNativeProbe() {}
@@ -37,7 +37,7 @@ public final class VnaeNativeProbe {
                     "JNI loaded; ONNX Runtime C ABI could not be opened; inference unavailable");
             }
             return new Result(true, version, capabilities,
-                "ONNX Runtime " + runtimeVersion + " loaded; model inference is not implemented yet");
+                "ONNX Runtime " + runtimeVersion + " loaded; session API is packaged; deterministic model validation is still pending");
         } catch (LinkageError failure) {
             return new Result(false, 0, 0,
                 failure.getClass().getSimpleName() + ": " + failure.getMessage());
