@@ -210,6 +210,14 @@ public final class VyroFpsEngine implements ClientModInitializer {
                         context.getSource().sendFeedback(Text.literal("VYRO module: " + (FieldReadinessOverlay.isEnabled() ? "ON" : "OFF")));
                         return 1;
                     }))
+                .then(ClientCommandManager.literal("health")
+                    .executes(context -> {
+                        context.getSource().sendFeedback(Text.literal("§6[VYRO] Performance health snapshot"));
+                        for (String line : FrameTelemetry.healthLines()) {
+                            context.getSource().sendFeedback(Text.literal(line));
+                        }
+                        return 1;
+                    }))
                 .then(ClientCommandManager.literal("stutter")
                     .executes(context -> {
                         context.getSource().sendFeedback(Text.literal("§6[VYRO] Frame telemetry"));
