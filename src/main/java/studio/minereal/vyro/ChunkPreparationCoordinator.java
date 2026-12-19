@@ -102,10 +102,15 @@ public final class ChunkPreparationCoordinator {
         int processed = 0;
         int playerChunkX = client.player.getChunkPos().x;
         int playerChunkZ = client.player.getChunkPos().z;
+        double velocityX = client.player.getVelocity().x;
+        double velocityZ = client.player.getVelocity().z;
+        double speed = Math.sqrt(velocityX * velocityX + velocityZ * velocityZ);
+        double directionX = speed > 0.02 ? velocityX / speed : 0.0;
+        double directionZ = speed > 0.02 ? velocityZ / speed : 0.0;
 
         while (!PENDING.isEmpty() && processed < MAX_CHUNKS_PER_SLICE
             && System.nanoTime() < deadlineNanos) {
-            Long selected = takeNearest(playerChunkX, playerChunkZ);
+            Long selected = takeNearest(playerChunkX, playerChunkZ, directionX, directionZ);
             if (selected == null) break;
             long key = selected;
             PENDING_KEYS.remove(key);
@@ -130,15 +135,19 @@ public final class ChunkPreparationCoordinator {
     }
 
     /** Selects the closest pending, already-loaded chunk using the player's current position. */
-    private static Long takeNearest(int playerChunkX, int playerChunkZ) {
+    private static Long takeNearest(int playerChunkX, int playerChunkZ,
+                                    double directionX, double directionZ) {
         Long bestKey = null;
-        long bestDistance = Long.MAX_VALUE;
+        double bestScore = Double.MAX_VALUE;
         for (Long key : PENDING) {
             long dx = (long) unpackX(key) - playerChunkX;
             long dz = (long) unpackZ(key) - playerChunkZ;
-            long distance = dx * dx + dz * dz;
-            if (distance < bestDistance) {
-                bestDistance = distance;
+            long distanceSquared = dx * dx + dz * dz;
+            double forwardProjection = dx * directionX + dz * directionZ;
+            double forwardBonus = Math.max(0.0, forwardProjection) * 1.5;
+            double score = distanceSquared - forwardBonus;
+            if (score < bestScore) {
+                bestScore = score;
                 bestKey = key;
             }
         }
