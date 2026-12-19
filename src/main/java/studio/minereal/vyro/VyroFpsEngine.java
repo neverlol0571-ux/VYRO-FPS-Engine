@@ -136,6 +136,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
                 }
             }
         }
+        FrameTelemetry.recordFrame(now);
         lastHudFrameNanos = now;
 
         if (now - lastHudTextUpdateNanos >= 250_000_000L && smoothedFps > 0.0) {
@@ -207,6 +208,14 @@ public final class VyroFpsEngine implements ClientModInitializer {
                     .executes(context -> {
                         FieldReadinessOverlay.toggle();
                         context.getSource().sendFeedback(Text.literal("VYRO module: " + (FieldReadinessOverlay.isEnabled() ? "ON" : "OFF")));
+                        return 1;
+                    }))
+                .then(ClientCommandManager.literal("stutter")
+                    .executes(context -> {
+                        context.getSource().sendFeedback(Text.literal("§6[VYRO] Frame telemetry"));
+                        for (String line : FrameTelemetry.snapshotLines()) {
+                            context.getSource().sendFeedback(Text.literal(line));
+                        }
                         return 1;
                     }))
                 .then(ClientCommandManager.literal("report")
@@ -334,7 +343,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
 
     private static String getVersion() {
         String version = VyroFpsEngine.class.getPackage().getImplementationVersion();
-        return version == null ? "0.1.0-dev" : version;
+        return version == null ? "0.2.0-dev" : version;
     }
 
     private record TickStats(double averageMs, double p95Ms) {}
