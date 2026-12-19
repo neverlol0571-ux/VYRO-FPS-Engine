@@ -1,0 +1,67 @@
+name: Native Plugin Packaging Probe
+
+on:
+  push:
+    branches: [ main, 'feature/**' ]
+    paths:
+      - 'android/native-plugin/**'
+      - 'src/main/java/studio/minereal/vyro/VnaeNativeProbe.java'
+      - '.github/workflows/native-plugin.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'android/native-plugin/**'
+      - 'src/main/java/studio/minereal/vyro/VnaeNativeProbe.java'
+      - '.github/workflows/native-plugin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vyro-native-probe-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package-arm64-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.13'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK and CMake
+        run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Build ARM64 native-plugin APK
+        working-directory: android/native-plugin
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Verify packaged ABI and JNI library
+        run: |
+          APK="android/native-plugin/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -f "$APK"
+          unzip -l "$APK" | grep -E 'lib/arm64-v8a/libvnae_jni.so'
+          unzip -p "$APK" AndroidManifest.xml >/dev/null
+
+      - name: Upload smoke-test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: vyro-mojo-native-plugin-probe-arm64
+          path: android/native-plugin/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 7
