@@ -19,7 +19,9 @@ Target: Minecraft Java 1.21.11, Fabric, Android/ARM64 launchers (including MojoL
 - Pending work is discarded when the client world reference changes, and the scheduler can be paused independently.
 - Derived VYRO data may use the access-ordered weighted cache, which enforces both entry-count and estimated-byte ceilings and evicts least-recently-used entries.
 - Cache weights are estimates supplied by the caller, not exact JVM heap measurements. The cache must not hold authoritative world state, native/GPU resources, or objects whose lifecycle cannot be invalidated safely.
-- Current implementation provides these reusable foundations only; no chunk work is scheduled and the cache is not yet wired to Minecraft chunk data.
+- The client chunk lifecycle coordinator now records packed coordinates from Fabric load/unload events, bounds tracked and pending entries, and computes distance-priority metadata in scheduler slices.
+- The coordinator never retains `WorldChunk` references, requests chunks, reads block states, builds meshes, or creates GPU resources. Its cache contains only small derived metadata.
+- The current stage is lifecycle/indexing groundwork, not actual chunk mesh prebuilding or a direct FPS optimization.
 
 ## World preloading and cache design
 
