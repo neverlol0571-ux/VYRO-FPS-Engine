@@ -20,10 +20,27 @@ public final class VnaeSettingsRuntime {
             case NO_CHANGE -> null;
         };
         if (setting == null) return VnaeSettingsTransaction.Result.NO_CHANGE;
-        return transaction(client).applyOneStep(setting, frameP95Ms);
+        VnaeSettingsTransaction.Result result = transaction(client).applyOneStep(setting, frameP95Ms);
+        if (result == VnaeSettingsTransaction.Result.APPLIED) {
+            VnaeController.startVerificationWindow();
+        }
+        return result;
+    }
+
+    /** Called from the lightweight sampler; verification completes after 60 fresh frame intervals. */
+    public static VnaeSettingsTransaction.Verification onFrameSample() {
+        if (transaction == null || !transaction.hasPendingChange()) {
+            return VnaeSettingsTransaction.Verification.NO_PENDING_CHANGE;
+        }
+        double measuredP95Ms = VnaeController.verificationP95Ms();
+        if (!Double.isFinite(measuredP95Ms)) return VnaeSettingsTransaction.Verification.PENDING;
+        VnaeSettingsTransaction.Verification result = transaction.verify(measuredP95Ms);
+        VnaeController.cancelVerificationWindow();
+        return result;
     }
 
     public static boolean restore(MinecraftClient client) {
+        VnaeController.cancelVerificationWindow();
         if (client == null || !client.isOnThread()) return false;
         if (transaction == null) return true;
         boolean restored = transaction.restoreAll();

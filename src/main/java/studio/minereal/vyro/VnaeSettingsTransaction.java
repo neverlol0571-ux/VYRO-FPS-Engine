@@ -43,7 +43,7 @@ public final class VnaeSettingsTransaction {
     }
 
     public enum Result { APPLIED, NO_CHANGE, BUSY, INVALID_SAMPLE, ACCESS_FAILED }
-    public enum Verification { KEPT, ROLLED_BACK, NO_PENDING_CHANGE }
+    public enum Verification { PENDING, KEPT, ROLLED_BACK, NO_PENDING_CHANGE }
 
     private static final double MAX_REGRESSION_RATIO = 1.05;
     private static final double MAX_REGRESSION_ABSOLUTE_MS = 1.0;

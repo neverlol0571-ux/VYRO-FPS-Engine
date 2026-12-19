@@ -82,7 +82,14 @@ public final class VyroFpsEngine implements ClientModInitializer {
             VanillaHudElements.HOTBAR,
             Identifier.of(MOD_ID, "vnae_sampler"),
             (context, tickCounter) -> {
-                if (VnaeController.isEnabled()) VnaeController.recordFrame(System.nanoTime());
+                if (VnaeController.isEnabled()) {
+                    VnaeController.recordFrame(System.nanoTime());
+                    var verification = VnaeSettingsRuntime.onFrameSample();
+                    if (verification == VnaeSettingsTransaction.Verification.KEPT
+                        || verification == VnaeSettingsTransaction.Verification.ROLLED_BACK) {
+                        LOGGER.info("VNAE settings verification completed: {}", verification);
+                    }
+                }
             }
         );
         ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> {
@@ -209,7 +216,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
                             var result = VnaeSettingsRuntime.applySuggested(
                                 MinecraftClient.getInstance(), p95, VnaeController.heapPercent());
                             context.getSource().sendFeedback(Text.literal("VNAE graphics adjustment: " + result
-                                + " | one reversible step at most; use /vyrofps ai restore to undo."));
+                                + " | one reversible step at most; automatic check after 60 frames; use /vyrofps ai restore to undo."));
                             return result == VnaeSettingsTransaction.Result.APPLIED ? 1 : 0;
                         }))
                     .then(ClientCommandManager.literal("restore")
