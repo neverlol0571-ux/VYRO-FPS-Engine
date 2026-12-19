@@ -2,6 +2,8 @@ package studio.minereal.vyro;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.ChunkStatus;
 import net.minecraft.world.chunk.WorldChunk;
 
 import java.util.ArrayDeque;
@@ -30,6 +32,9 @@ public final class ChunkPreparationCoordinator {
         new BoundedMemoryCache<>(1024, 1024L * CACHE_WEIGHT_PER_ENTRY,
             ignored -> CACHE_WEIGHT_PER_ENTRY);
 
+    private static final BoundedMemoryCache<Long, ChunkSectionProfile> SECTION_PROFILES =
+        new BoundedMemoryCache<>(512, 16L * 1024L, ignored -> 32L);
+
     private static Object observedWorld;
     private static boolean drainScheduled;
     private static long loadedEvents;
@@ -41,6 +46,9 @@ public final class ChunkPreparationCoordinator {
     private static long deadlineScanStops;
     private static long lastPriorityScanNanos;
     private static long maxPriorityScanNanos;
+    private static long profileCaptures;
+    private static long profileMisses;
+    private static ChunkSectionProfile lastProfile;
 
     private ChunkPreparationCoordinator() {}
 
@@ -55,6 +63,7 @@ public final class ChunkPreparationCoordinator {
             Long oldest = LOADED_KEYS.iterator().next();
             LOADED_KEYS.remove(oldest);
             PRIORITIES.invalidate(oldest);
+            SECTION_PROFILES.invalidate(oldest);
             PENDING_KEYS.remove(oldest);
             PENDING.remove(oldest);
             droppedEvents++;
@@ -77,6 +86,7 @@ public final class ChunkPreparationCoordinator {
         if (LOADED_KEYS.remove(key)) unloadedEvents++;
         if (PRIORITIES.containsKey(key)) invalidatedEntries++;
         PRIORITIES.invalidate(key);
+        SECTION_PROFILES.invalidate(key);
         PENDING_KEYS.remove(key);
         PENDING.remove(key);
     }
@@ -140,6 +150,17 @@ public final class ChunkPreparationCoordinator {
             if (PRIORITIES.put(key, new ChunkPriority(distanceSquared))) {
                 indexedChunks++;
             }
+
+            Chunk chunk = client.world.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
+            if (chunk != null) {
+                ChunkSectionProfile profile = ChunkSectionProfile.capture(chunk, System.nanoTime());
+                if (SECTION_PROFILES.put(key, profile)) {
+                    profileCaptures++;
+                    lastProfile = profile;
+                }
+            } else {
+                profileMisses++;
+            }
         }
 
         boolean complete = PENDING.isEmpty();
@@ -192,6 +213,8 @@ public final class ChunkPreparationCoordinator {
         PENDING.clear();
         PENDING_KEYS.clear();
         PRIORITIES.clear();
+        SECTION_PROFILES.clear();
+        lastProfile = null;
         drainScheduled = false;
     }
 
@@ -207,6 +230,11 @@ public final class ChunkPreparationCoordinator {
             "Events: load " + loadedEvents + " | unload " + unloadedEvents
                 + " | indexed " + indexedChunks + " | dropped/capped " + droppedEvents
                 + " | invalidated " + invalidatedEntries,
+            "Section profiles: " + SECTION_PROFILES.size() + "/512 | captures " + profileCaptures
+                + " | unavailable chunks " + profileMisses
+                + (lastProfile == null ? " | no profile sample yet" : " | last: " + lastProfile.nonEmptySections()
+                    + "/" + lastProfile.sectionCount() + " non-empty sections, random block/fluid tick sections "
+                    + lastProfile.randomBlockTickSections() + "/" + lastProfile.randomFluidTickSections()),
             "Priority scan: candidates " + priorityCandidatesScanned + " | deadline stops " + deadlineScanStops
                 + " | last " + (lastPriorityScanNanos / 1_000_000.0) + " ms | max " + (maxPriorityScanNanos / 1_000_000.0) + " ms",
             "Metadata and distance priority only; no chunk requests, mesh building, or renderer changes."
