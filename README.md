@@ -18,6 +18,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
 
 - Client-only Fabric entrypoint and read-only platform/JVM diagnostics.
 - Rolling client-loop interval and HUD frame-interval telemetry.
+- Low-frequency entity-load telemetry using the target ClientWorld aggregate count APIs (sampled once per second; reports sample cost and age; no entity iteration or retention).
 - CPU-side duration sampling for Fabric's main world-render pass.
 - Heap usage snapshots and conservative pressure labels.
 - Loaded Fabric mod inventory and read-only compatibility overview.
@@ -39,6 +40,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
   - `/vyrofps compatibility` — detected optimization-mod families and compatibility notes.
   - `/vyrofps stutter` — rolling HUD frame-interval, long-frame and heap observations.
   - `/vyrofps health` — read-only frame/heap pressure summary.
+  - `/vyrofps entities` — aggregate regular-entity/player counts and telemetry sample cost/age.
   - `/vyrofps chunks` — bounded index, pending work, cache use, lifecycle counters, section-profile samples, and deadline-bounded priority-scan telemetry.
   - `/vyrofps scheduler` — scheduler queue, adaptive budget mode, queue wait, actual slice durations, budget overruns, and execution counters.
   - `/vyrofps scheduler on|off` — enable or pause optional VYRO tasks.

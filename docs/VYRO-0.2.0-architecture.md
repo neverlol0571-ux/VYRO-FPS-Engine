@@ -25,6 +25,12 @@ Target: Minecraft Java 1.21.11, Fabric, Android/ARM64 launchers (including MojoL
 - The coordinator never retains `WorldChunk` or `ChunkSection` references, requests chunks, reads individual block states, builds meshes, or creates GPU resources. Its caches contain only small derived metadata and immutable scalar profiles. Priority-scan candidate counts, scan duration, and deadline stops are recorded to make the bounded-work behavior observable.
 - The current stage is lifecycle/indexing groundwork, not actual chunk mesh prebuilding or a direct FPS optimization.
 
+## Entity-load diagnostics
+
+- Entity density is sampled at most once per second from `ClientWorld.getRegularEntityCount()` and `getPlayers().size()` on the client tick.
+- The sampler records its own execution cost and sample age, does not iterate entities, does not retain entity/world objects, and does not change rendering, visibility, updates, or gameplay.
+- These are load indicators only; they do not measure entity render time or prove that entities caused a frame-time spike. Compare them with frame and world-pass telemetry before attributing a bottleneck.
+
 ## World preloading and cache design
 
 A client cannot preload an entire multiplayer map unless the server actually sends those chunks. VYRO must not request chunks outside normal server/client rules or fabricate missing world data.

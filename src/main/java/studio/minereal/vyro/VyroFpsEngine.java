@@ -103,6 +103,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
             }
             lastTickNanos = now;
             totalTicks++;
+            EntityTelemetry.tick(client, now);
             BackgroundTaskScheduler.tick(client);
             ChunkPreparationCoordinator.tick(client);
         });
@@ -249,6 +250,14 @@ public final class VyroFpsEngine implements ClientModInitializer {
                             context.getSource().sendFeedback(Text.literal("VYRO background scheduler: OFF"));
                             return 1;
                         })))
+                .then(ClientCommandManager.literal("entities")
+                    .executes(context -> {
+                        context.getSource().sendFeedback(Text.literal("§6[VYRO] Entity load snapshot"));
+                        for (String line : EntityTelemetry.statusLines()) {
+                            context.getSource().sendFeedback(Text.literal(line));
+                        }
+                        return 1;
+                    }))
                 .then(ClientCommandManager.literal("health")
                     .executes(context -> {
                         context.getSource().sendFeedback(Text.literal("§6[VYRO] Performance health snapshot"));
