@@ -60,14 +60,28 @@ Implement a staged, bounded pipeline:
 
 Crosshair customization and touch-control layout are intentionally excluded: the launcher already provides the relevant controls, and VYRO should not duplicate them.
 
+
+
+### Additional performance and usability systems (27–33)
+27. Fast World Join — prioritize safe client initialization and already-received nearby chunk preparation; never bypass server delivery rules.
+28. Shader & Resource Pack Profiler — identify expensive resource-pack and shader paths using available measurements; report uncertainty and never rewrite packs.
+29. Render Distance Intelligence — analyze observed frame-time and chunk pressure, then recommend settings without changing them.
+30. Micro-Stutter Predictor — correlate recent frame-time spikes, memory pressure, and chunk preparation to warn about likely stutter.
+31. Animation Optimizer — reduce redundant client-side animation calculations only when entities are outside relevant visibility ranges; never stop entity/gameplay updates.
+32. Network Latency Monitor — distinguish measured client ping and available network symptoms from local rendering delays; do not claim packet-loss data unless measured.
+33. Performance Recovery — temporarily throttle only optional VYRO-owned background work after a sustained performance drop, with hysteresis and automatic recovery.
+
+### Private owner bonus
+An additional optional client-side quality-of-life module is being developed separately. It must remain fair-play compliant, use only information already available to the local client, be configurable, and never automate gameplay or expose hidden server state. Its detailed presentation is intentionally omitted from this public plan.
+
 ## Delivery order
 
-- Phase A: diagnostics and measurement correctness; compatibility detection; feature flags; profiling harness.
-- Phase B: bounded cache, scheduling, stutter diagnostics, resource lifecycle, frame pacing.
+- Phase A: diagnostics and measurement correctness; compatibility detection; feature flags; profiling harness; network and stutter telemetry.
+- Phase B: bounded cache, scheduling, stutter diagnostics/prediction, resource lifecycle, frame pacing, fast-join prioritization, and optional-task recovery.
 - Phase C: visibility/entity/chunk improvements only after confirming renderer ownership and avoiding duplicate Sodium/culling functionality.
 - Phase D: optional visual quality and particle budgets.
-- Phase E: PvP HUD, effect tracker, and inventory convenience.
-- Phase F: device validation on the target Android launcher with repeatable scenarios and before/after frame-time captures.
+- Phase E: PvP HUD, effect tracker, inventory convenience, network clarity, and the private fair-play bonus.
+- Phase F: device validation on the target Android launcher with repeatable PvP/PvE scenarios and before/after frame-time captures.
 
 ## Acceptance criteria
 
