@@ -13,10 +13,8 @@ android {
         applicationId "git.mojo.natives"
         minSdk 21
         targetSdk 36
-        versionCode 3
-        versionName "1.1-vyro-probe"
-        ndk {
-        }
+        versionCode 4
+        versionName "1.2-vyro-onnx-runtime-probe"
         externalNativeBuild {
             cmake {
                 cppFlags "-std=c++17 -fvisibility=hidden"
@@ -48,7 +46,9 @@ android {
 }
 
 dependencies {
-    // Match the official Mojo NativesPlugin payload: preserve the upstream
-    // AAR libraries downloaded from MojoLauncher/NativesBuilder in CI.
+    // Preserve the official Mojo native payload and package the official
+    // ONNX Runtime Android AAR alongside it. The Fabric mod still cannot use
+    // the Java API directly; the next stage is the JNI C-API bridge.
     implementation fileTree(dir: "libs", include: ["*.aar"])
+    implementation "com.microsoft.onnxruntime:onnxruntime-android:1.32.0"
 }
