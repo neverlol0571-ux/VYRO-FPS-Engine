@@ -119,7 +119,7 @@ public final class ChunkPreparationCoordinator {
 
         while (!PENDING.isEmpty() && processed < MAX_CHUNKS_PER_SLICE
             && System.nanoTime() < deadlineNanos) {
-            Long selected = takeNearest(playerChunkX, playerChunkZ, directionX, directionZ);
+            Long selected = takeNearest(playerChunkX, playerChunkZ, directionX, directionZ, deadlineNanos);
             if (selected == null) break;
             long key = selected;
             PENDING_KEYS.remove(key);
@@ -143,12 +143,14 @@ public final class ChunkPreparationCoordinator {
         return complete;
     }
 
-    /** Selects the closest pending, already-loaded chunk using the player's current position. */
+    /** Selects the best candidate scanned before the shared scheduler deadline. */
     private static Long takeNearest(int playerChunkX, int playerChunkZ,
-                                    double directionX, double directionZ) {
+                                    double directionX, double directionZ,
+                                    long deadlineNanos) {
         Long bestKey = null;
         double bestScore = Double.MAX_VALUE;
         for (Long key : PENDING) {
+            if (System.nanoTime() >= deadlineNanos) break;
             long dx = (long) unpackX(key) - playerChunkX;
             long dz = (long) unpackZ(key) - playerChunkZ;
             long distanceSquared = dx * dx + dz * dz;
