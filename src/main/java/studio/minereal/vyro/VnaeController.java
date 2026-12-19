@@ -99,7 +99,8 @@ public final class VnaeController {
             frame + " | " + heap + " | samples " + count + "/" + CAPACITY,
             "Policy: " + reason,
             "AI model: not loaded; deterministic controller is active.",
-            "Only VYRO-owned optional work is throttled. Game and third-party settings remain untouched."
+            "Advisor: " + VnaeSettingsAdvisor.describe(VnaeSettingsAdvisor.recommend(p95FrameMs, heapMaxBytes <= 0L ? -1.0 : heapUsedBytes * 100.0 / heapMaxBytes)),
+            "Recommendations only; Minecraft and third-party settings are not changed."
         );
     }
 }
