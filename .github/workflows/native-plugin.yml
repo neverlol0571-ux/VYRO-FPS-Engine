@@ -72,6 +72,13 @@ jobs:
           unzip -l "$APK" | grep -E 'lib/arm64-v8a/libvnae_jni.so'
           unzip -p "$APK" AndroidManifest.xml >/dev/null
 
+          mkdir -p "$RUNNER_TEMP/vnae-native-check"
+          unzip -p "$APK" lib/arm64-v8a/libvnae_jni.so > "$RUNNER_TEMP/vnae-native-check/libvnae_jni.so"
+          readelf -h "$RUNNER_TEMP/vnae-native-check/libvnae_jni.so" | grep -E 'Machine:.*AArch64'
+          nm -D --defined-only "$RUNNER_TEMP/vnae-native-check/libvnae_jni.so" > "$RUNNER_TEMP/vnae-native-check/exports.txt"
+          grep -F 'Java_studio_minereal_vyro_VnaeNativeProbe_nativeProtocolVersion' "$RUNNER_TEMP/vnae-native-check/exports.txt"
+          grep -F 'Java_studio_minereal_vyro_VnaeNativeProbe_nativeCapabilities' "$RUNNER_TEMP/vnae-native-check/exports.txt"
+
       - name: Upload smoke-test APK
         uses: actions/upload-artifact@v4
         with:
