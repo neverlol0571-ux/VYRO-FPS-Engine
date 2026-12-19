@@ -18,15 +18,13 @@ fork of the upstream plugin and preserve its existing native libraries.
 - Official Mojo upstream AAR native libraries remain present in the APK.
 - The official ONNX Runtime Android AAR is packaged, including
   `libonnxruntime.so` for ARM64.
-- The JNI bridge exports a protocol handshake.
+- The JNI bridge exports a protocol handshake and an ONNX Runtime version
+  diagnostic using the public C ABI.
 - The Fabric-side `VnaeNativeProbe` loads it only when explicitly called.
 
-**Important:** this proves packaging only. The Fabric mod cannot directly use
-the Android AAR's Java API from its own classloader. The next implementation
-step is a JNI C-API bridge that loads ONNX Runtime from the plugin's native
-library path, creates a session, runs a known tiny model, and destroys it.
-Until that test passes, the ONNX capability bit remains disabled and VNAE
-must not load a model.
+**Important:** this still does not run inference. The JNI diagnostic only opens
+the runtime library and reads its version string. No model or ONNX session is
+created, so the capability bit stays disabled and VNAE must not load a model.
 
 ## Build
 
@@ -42,8 +40,8 @@ the actual launcher and verified to preserve every upstream native library.
 
 ## Next gate
 
-1. Add the JNI ONNX Runtime C-API bridge without changing Mojo's discovery
-   contract.
-2. Run a known tiny ONNX model in the native plugin process.
+1. Add a JNI ONNX Runtime C-API session and tensor path without changing
+   Mojo's discovery contract.
+2. Run a known tiny ONNX model and verify deterministic output.
 3. Verify repeat create/infer/destroy, error handling, and bounded memory.
 4. Only then set the ONNX capability bit and expose a provider to VNAE.
