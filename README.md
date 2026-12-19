@@ -41,6 +41,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
   - `/vyrofps stutter` — rolling HUD frame-interval, long-frame and heap observations.
   - `/vyrofps health` — read-only frame/heap pressure summary.
   - `/vyrofps entities` — current entity/player counts plus 60-sample averages/maxima and sampling cost.
+  - `/vyrofps diagnostics` — combined runtime, heap, client-loop, world-pass, frame, entity-load, and scheduler snapshot.
   - `/vyrofps chunks` — bounded index, pending work, cache use, lifecycle counters, section-profile samples, and deadline-bounded priority-scan telemetry.
   - `/vyrofps scheduler` — scheduler queue, adaptive budget mode, queue wait, actual slice durations, budget overruns, and execution counters.
   - `/vyrofps scheduler on|off` — enable or pause optional VYRO tasks.
