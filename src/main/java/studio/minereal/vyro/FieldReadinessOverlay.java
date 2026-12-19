@@ -17,7 +17,7 @@ import net.minecraft.util.Identifier;
  */
 public final class FieldReadinessOverlay {
     private static final String MOD_ID = "vyro_fps_engine";
-    private static boolean enabled = true;
+    private static boolean enabled = false;
     private static long lastRenderNanos;
     private static int cachedPing = -1;
     private static int cachedHealthHalfHearts = -1;

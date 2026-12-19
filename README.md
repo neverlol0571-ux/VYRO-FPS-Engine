@@ -86,3 +86,8 @@ MIT. See [LICENSE](LICENSE).
 ---
 
 VYRO FPS Engine is an independent community project and is not affiliated with Mojang or Microsoft.
+
+
+## Mobile-safe defaults (0.2.1 hotfix)
+
+The HUD overlays and all periodic chunk/entity/frame sampling are disabled by default. This is intentional: the first 0.2.0 build added client-thread background chunk profiling and extra HUD drawing, which can cost CPU time and cause frame-time spikes on mobile devices. The mod currently provides command-driven diagnostics and compatibility inventory; it does not claim to increase FPS until measured on target hardware. Re-enable visual overlays only when needed after testing with `/vyrofps hud on` and `/vyrofps fieldhud on` (where registered in a future opt-in build).

@@ -75,11 +75,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
         LOGGER.info("VYRO FPS Engine {} starting (client-only)", getVersion());
         refreshModInventory();
         logPlatformProfile();
-        registerChunkLifecycleMonitor();
-        registerTickMonitor();
-        registerWorldPassMonitor();
-        registerFpsHud();
-        FieldReadinessOverlay.initialize();
+        // HUD overlays are opt-in: avoid adding render calls to mobile clients by default.
         registerCommands();
         LOGGER.info("VYRO FPS Engine initialized. Diagnostics are read-only; graphics settings are untouched.");
     }
