@@ -12,6 +12,7 @@ import java.util.Locale;
  */
 public final class EntityTelemetry {
     private static final long SAMPLE_INTERVAL_NANOS = 1_000_000_000L;
+    private static final EntityLoadWindow WINDOW = new EntityLoadWindow();
 
     private static long lastSampleNanos;
     private static long lastSampleCostNanos;
@@ -39,6 +40,7 @@ public final class EntityTelemetry {
         lastSampleCostNanos = Math.max(0L, System.nanoTime() - start);
         lastSampleNanos = nowNanos;
         sampleAvailable = true;
+        WINDOW.add(regularEntityCount, playerCount, lastSampleCostNanos);
     }
 
     private static void clear() {
@@ -47,6 +49,7 @@ public final class EntityTelemetry {
         regularEntityCount = 0;
         playerCount = 0;
         sampleAvailable = false;
+        WINDOW.clear();
     }
 
     public static List<String> statusLines() {
@@ -54,10 +57,15 @@ public final class EntityTelemetry {
             return List.of("No entity sample yet; join a world and wait up to one second.");
         }
         long ageNanos = Math.max(0L, System.nanoTime() - lastSampleNanos);
+        EntityLoadWindow.Summary summary = WINDOW.snapshot();
         return List.of(
-            "Regular entities: " + regularEntityCount + " | client-world players: " + playerCount,
-            String.format(Locale.ROOT, "Sample age: %.2f s | sample cost: %.3f ms",
-                ageNanos / 1_000_000_000.0, lastSampleCostNanos / 1_000_000.0),
+            "Now: " + regularEntityCount + " regular entities | " + playerCount + " players",
+            String.format(Locale.ROOT, "Last 60 samples: %d | entities avg %.1f / max %d | players avg %.1f / max %d",
+                summary.samples(), summary.averageEntities(), summary.maxEntities(),
+                summary.averagePlayers(), summary.maxPlayers()),
+            String.format(Locale.ROOT, "Sample age: %.2f s | latest cost %.3f ms | avg cost %.3f ms",
+                ageNanos / 1_000_000_000.0, lastSampleCostNanos / 1_000_000.0,
+                summary.averageCostNanos() / 1_000_000.0),
             "Read-only aggregate counts; no entity iteration, entity retention, culling, or gameplay changes."
         );
     }
