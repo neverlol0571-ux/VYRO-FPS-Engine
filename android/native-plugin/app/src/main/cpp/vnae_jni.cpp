@@ -1,4 +1,5 @@
 #include <jni.h>
+#include <onnxruntime_c_api.h>
 
 #include <dlfcn.h>
 
@@ -11,7 +12,7 @@ constexpr jint kBridgeProtocolVersion = 1;
 // the ONNX Runtime shared library must never advertise model inference.
 constexpr jint kCapabilities = 0;
 
-using OrtGetApiBaseFn = const void* (*)();
+using OrtGetApiBaseFn = const OrtApiBase* (ORT_API_CALL*)();
 
 struct RuntimeProbe {
     void* library = nullptr;
@@ -32,16 +33,17 @@ const RuntimeProbe& GetRuntimeProbe() {
             dlsym(probe.library, "OrtGetApiBase"));
         if (get_api_base == nullptr) return;
 
-        // OrtApiBase is a stable two-function public C-ABI structure. Read
-        // only GetVersionString here; no OrtApi/session ABI is guessed.
-        struct OrtApiBasePrefix {
-            const void* (*get_api)(unsigned int);
-            const char* (*get_version_string)();
-        };
-        const auto* base = static_cast<const OrtApiBasePrefix*>(get_api_base());
-        if (base == nullptr || base->get_version_string == nullptr) return;
+        // Use the exact pinned public header extracted from the ONNX Runtime
+        // Android AAR. Do not mirror OrtApiBase layout or calling conventions.
+        const OrtApiBase* base = get_api_base();
+        if (base == nullptr || base->GetApi == nullptr ||
+            base->GetVersionString == nullptr) return;
 
-        const char* version = base->get_version_string();
+        // Verify that the runtime supports the API version used by this build
+        // before reporting it as available.
+        if (base->GetApi(ORT_API_VERSION) == nullptr) return;
+
+        const char* version = base->GetVersionString();
         if (version == nullptr || version[0] == '\0') return;
         probe.version = version;
         probe.available = true;
