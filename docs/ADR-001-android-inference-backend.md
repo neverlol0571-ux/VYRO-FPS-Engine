@@ -29,15 +29,27 @@ The current public MojoLauncher `v3_openjdk` source contains a native-plugin mec
 
 This confirms a plausible route for native `.so` availability through a companion native plugin APK, but it does not yet solve delivery of ONNX Runtime's Java API classes into the Minecraft process. The plugin's native directory is not automatically a Java classpath entry. Do not claim that ONNX Runtime can already be loaded by VYRO.
 
+### Preferred prototype route: JNI bridge, not ONNX Java API
+
+The launcher source confirms that the native-plugin directory is appended to the Java native search path. It does not expose plugin APK classes to Fabric's mod classloader. Therefore the first packaging spike should avoid depending on ONNX Runtime's Java API entirely:
+
+- Keep a small Java adapter class inside the Fabric mod. It declares a narrow native interface and implements the provider-neutral VnaeAiModel contract.
+- Build a companion ARM64 plugin APK with git.mojo.natives as its application ID. Its native library directory contains a VYRO JNI bridge and the ONNX Runtime native implementation.
+- The JNI bridge calls the ONNX Runtime C API directly. Prefer a statically linked ONNX Runtime build if supported by the Android NDK configuration; this can avoid relying on Android resolving a separate libonnxruntime.so dependency. If using a shared library, explicitly test its transitive dependency loading in MojoLauncher rather than assuming java.library.path alone is sufficient.
+- The Java adapter calls System.loadLibrary("vnae_jni") only after a capability check, then creates/destroys a native session and passes only bounded numeric input/output arrays. No Minecraft objects cross JNI.
+- Keep the native ABI restricted to arm64-v8a for the first device spike. Fail closed on unsupported ABI, missing plugin, missing library, model mismatch, or native initialization failure. The mod must continue working with VNAE AI unavailable.
+
+This route avoids requiring ONNX Runtime Java classes in the mod classloader. It is still a hypothesis until the JNI library loads and completes a real inference inside the target launcher.
+
 ### Required packaging spike
 
-1. Build a minimal ARM64 companion plugin APK exposing only the ONNX Runtime native libraries in its `nativeLibraryDir`.
-2. Verify MojoLauncher discovers the plugin under the exact `git.mojo.natives` contract and that its Java process receives the expected native search path.
-3. Separately prove how the ONNX Java API classes become visible to the Minecraft mod classloader. Options to evaluate: a tiny Java bridge bundled/shaded into the mod with a compatible ONNX API JAR, or a local-only companion service. Do not assume either works until tested.
-4. Load a tiny ONNX model and measure actual native RSS, inference latency, and shutdown on the target launcher.
+1. Build a minimal ARM64 companion plugin APK with the exact package ID git.mojo.natives; confirm Android installs it and MojoLauncher discovers it.
+2. Place a tiny JNI test library in the plugin's nativeLibraryDir. From a test Fabric mod class, call System.loadLibrary and a trivial JNI method. Confirm the library is actually loaded by the Minecraft process.
+3. Build the JNI bridge against the ONNX Runtime C API. Test both static-link and shared-library packaging as needed; verify all transitive native dependencies load in Android's linker namespace.
+4. Load a tiny known ONNX model, run deterministic inference, validate the output, then destroy the session and unload cleanly.
+5. Measure cold-load time, warm inference latency, CPU use, native RSS, and shutdown on the actual launcher/device.
 
-Do not extract arbitrary native binaries from the mod JAR and call `System.load` as an assumed solution. Android linker namespaces, app-private paths, transitive libraries, plugin installation and launcher classloaders must be validated first.
-
+Do not assume the launcher extracts arbitrary native binaries from a Fabric mod JAR. Do not claim that NativesExtractor.extractFromAar() is a general-purpose mod-JAR loader: its inspected call site handles the launcher's declared native game dependencies. Also do not treat successful System.loadLibrary as proof that ONNX Runtime or its transitive libraries are usable; the complete inference test is the gate.
 ## Model and memory contract
 
 - Model inputs are a compact immutable snapshot: frame p95/average, sample count, heap pressure, VNAE work-budget tier, and explicitly available graphics-option values.
