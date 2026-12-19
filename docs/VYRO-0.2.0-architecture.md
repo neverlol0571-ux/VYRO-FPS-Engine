@@ -26,7 +26,7 @@ Implement a staged, bounded pipeline:
 7. Never block the render thread waiting for a cache entry. If data is not ready, use the normal renderer path.
 8. Respect vanilla render distance and server-provided chunk availability.
 
-## Planned systems (28)
+## Planned systems (26)
 
 ### Performance and diagnostics (1–23)
 1. Smart Visibility — frustum/occlusion work only where not already provided by the renderer or installed culling mods.
@@ -53,12 +53,12 @@ Implement a staged, bounded pipeline:
 22. Smart Resource Streaming — use supported resource lifecycle hooks and avoid render-thread stalls.
 23. Adaptive Cache & Memory — dynamically cap VYRO-owned caches based on conservative memory budgets.
 
-### Optional PvP usability tools (24–28)
+### Optional PvP usability tools (24–26)
 24. PvP HUD — configurable display of ordinary client stats (FPS, ping when available, health/armor).
 25. Quick Inventory — configurable convenience UI and hotbar presentation; no automated item use.
-26. Crosshair Customizer — appearance and placement only.
-27. Effect Tracker — display potion/status effects already visible to the client.
-28. Touch Control Optimizer — configurable touch layout and sensitivity presentation where launcher/input APIs permit.
+26. Effect Tracker — display potion/status effects already visible to the client.
+
+Crosshair customization and touch-control layout are intentionally excluded: the launcher already provides the relevant controls, and VYRO should not duplicate them.
 
 ## Delivery order
 
@@ -66,7 +66,7 @@ Implement a staged, bounded pipeline:
 - Phase B: bounded cache, scheduling, stutter diagnostics, resource lifecycle, frame pacing.
 - Phase C: visibility/entity/chunk improvements only after confirming renderer ownership and avoiding duplicate Sodium/culling functionality.
 - Phase D: optional visual quality and particle budgets.
-- Phase E: PvP HUD, crosshair, effect tracker, inventory convenience, touch layout.
+- Phase E: PvP HUD, effect tracker, and inventory convenience.
 - Phase F: device validation on the target Android launcher with repeatable scenarios and before/after frame-time captures.
 
 ## Acceptance criteria
