@@ -102,7 +102,9 @@ public final class ChunkPreparationCoordinator {
 
         while (!PENDING.isEmpty() && processed < MAX_CHUNKS_PER_SLICE
             && System.nanoTime() < deadlineNanos) {
-            long key = PENDING.removeFirst();
+            Long selected = takeNearest(playerChunkX, playerChunkZ);
+            if (selected == null) break;
+            long key = selected;
             PENDING_KEYS.remove(key);
             processed++;
 
@@ -122,6 +124,23 @@ public final class ChunkPreparationCoordinator {
         boolean complete = PENDING.isEmpty();
         if (complete) drainScheduled = false;
         return complete;
+    }
+
+    /** Selects the closest pending, already-loaded chunk using the player's current position. */
+    private static Long takeNearest(int playerChunkX, int playerChunkZ) {
+        Long bestKey = null;
+        long bestDistance = Long.MAX_VALUE;
+        for (Long key : PENDING) {
+            long dx = (long) unpackX(key) - playerChunkX;
+            long dz = (long) unpackZ(key) - playerChunkZ;
+            long distance = dx * dx + dz * dz;
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                bestKey = key;
+            }
+        }
+        if (bestKey != null) PENDING.remove(bestKey);
+        return bestKey;
     }
 
     private static void observeWorld(Object currentWorld) {
