@@ -51,23 +51,13 @@ public final class FrameTelemetry {
      * HUD frame interval and is ignored when stale; it is not a GPU or presentation timestamp.
      */
     public static long optionalWorkBudgetNanos(long nowNanos, long baselineBudgetNanos) {
-        if (lastFrameSampleNanos == 0L || nowNanos - lastFrameSampleNanos > 2_000_000_000L) {
-            return baselineBudgetNanos / 2L;
-        }
-        if (smoothedFrameIntervalNanos >= 50_000_000L) return 0L;
-        if (smoothedFrameIntervalNanos >= 33_400_000L) return baselineBudgetNanos / 4L;
-        if (smoothedFrameIntervalNanos >= 25_000_000L) return baselineBudgetNanos / 2L;
-        return baselineBudgetNanos;
+        return AdaptiveWorkBudget.decide(nowNanos, lastFrameSampleNanos, smoothedFrameIntervalNanos,
+            lastHeapSampleNanos, lastHeapUsedBytes, lastHeapMaxBytes, baselineBudgetNanos).budgetNanos();
     }
 
     public static String optionalWorkBudgetReason(long nowNanos) {
-        if (lastFrameSampleNanos == 0L || nowNanos - lastFrameSampleNanos > 2_000_000_000L) {
-            return "no fresh HUD sample";
-        }
-        if (smoothedFrameIntervalNanos >= 50_000_000L) return "paused: frame interval >= 50 ms";
-        if (smoothedFrameIntervalNanos >= 33_400_000L) return "reduced: frame interval >= 33.4 ms";
-        if (smoothedFrameIntervalNanos >= 25_000_000L) return "conservative: frame interval >= 25 ms";
-        return "baseline: recent frame intervals steady";
+        return AdaptiveWorkBudget.decide(nowNanos, lastFrameSampleNanos, smoothedFrameIntervalNanos,
+            lastHeapSampleNanos, lastHeapUsedBytes, lastHeapMaxBytes, 1_000_000L).reason();
     }
 
     public static List<String> snapshotLines() {
