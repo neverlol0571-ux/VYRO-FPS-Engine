@@ -42,7 +42,8 @@ public final class ChunkPreparationCoordinator {
     private ChunkPreparationCoordinator() {}
 
     public static void onChunkLoad(ClientWorld world, WorldChunk chunk) {
-        if (world == null || chunk == null) return;
+        if (world == null || chunk == null || MinecraftClient.getInstance().world != world) return;
+        observeWorld(world);
         long key = pack(chunk.getPos().x, chunk.getPos().z);
         if (!LOADED_KEYS.add(key)) return;
         loadedEvents++;
@@ -67,7 +68,8 @@ public final class ChunkPreparationCoordinator {
     }
 
     public static void onChunkUnload(ClientWorld world, WorldChunk chunk) {
-        if (world == null || chunk == null) return;
+        if (world == null || chunk == null || MinecraftClient.getInstance().world != world) return;
+        observeWorld(world);
         long key = pack(chunk.getPos().x, chunk.getPos().z);
         if (LOADED_KEYS.remove(key)) unloadedEvents++;
         if (PRIORITIES.get(key) != null) invalidatedEntries++;
@@ -78,11 +80,7 @@ public final class ChunkPreparationCoordinator {
 
     /** Called on the client thread after the scheduler tick. */
     public static void tick(MinecraftClient client) {
-        Object currentWorld = client.world;
-        if (currentWorld != observedWorld) {
-            clearWorldState();
-            observedWorld = currentWorld;
-        }
+        observeWorld(client.world);
 
         if (client.world == null || client.player == null || PENDING.isEmpty() || drainScheduled) {
             return;
@@ -124,6 +122,13 @@ public final class ChunkPreparationCoordinator {
         boolean complete = PENDING.isEmpty();
         if (complete) drainScheduled = false;
         return complete;
+    }
+
+    private static void observeWorld(Object currentWorld) {
+        if (currentWorld != observedWorld) {
+            clearWorldState();
+            observedWorld = currentWorld;
+        }
     }
 
     private static void clearWorldState() {
