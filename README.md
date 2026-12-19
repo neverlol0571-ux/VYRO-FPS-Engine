@@ -18,7 +18,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
 
 - Client-only Fabric entrypoint.
 - Read-only platform and JVM diagnostics.
-- Rolling 120-sample client-loop interval statistics: last, average, p95 and maximum.
+- Rolling 120-sample client-loop interval statistics: last, average, p95 and maximum.\n- Rolling 240-sample HUD frame-interval telemetry with p95, maximum, long-frame counters and periodic heap snapshots.
 - Rolling 120-sample CPU-side duration of Fabric's main world-render pass, using `START_MAIN` / `END_MAIN` events.
 - Heap usage with a high-usage warning.
 - Loaded Fabric mod inventory.
@@ -27,7 +27,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
   - `/vyrofps status` — runtime, heap, client-loop interval and world state.
   - `/vyrofps mods` — loaded mod inventory.
   - `/vyrofps compatibility` — detected optimization-mod families and compatibility notes.
-  - `/vyrofps report` — combined diagnostic report.
+  - `/vyrofps stutter` — rolling HUD frame-interval, long-frame and heap observations.\n  - `/vyrofps report` — combined diagnostic report.
 
 **Measurement limitations:** client tick intervals are not FPS. Main world-pass duration is CPU-side wall time between Fabric render events; it is not GPU execution time, whole-frame time, or displayed FPS. Third-party renderers may alter event behavior, so validate measurements with Sodium and the target launcher before drawing performance conclusions.
 
@@ -43,7 +43,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
 
 ## Planned engineering milestones
 
-- Renderer-level frame-time monitoring validated with Sodium.
+- Renderer-level frame-time monitoring validated with Sodium. Current HUD sampling is an initial client-side proxy, not a GPU timer or full-frame profiler.
 - Staged client-side world preparation and bounded cache lifecycle.
 - Network/stutter attribution and optional-work recovery.
 - PvP/PvE usability overlays using only locally available, fair-play information.
