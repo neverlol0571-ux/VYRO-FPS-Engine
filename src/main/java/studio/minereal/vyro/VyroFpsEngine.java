@@ -13,12 +13,15 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.function.Consumer;
 
 /**
- * Android-first, read-only diagnostics. No rendering mixins and no automatic
- * graphics changes: measurements are reported before any tuning is considered.
+ * Android-first diagnostics and compatibility inventory.
+ * This module is deliberately read-only: it never changes user settings or patches other mods.
  */
 public final class VyroFpsEngine implements ClientModInitializer {
     public static final String MOD_ID = "vyro_fps_engine";
@@ -26,6 +29,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
 
     private static final int WINDOW_SIZE = 120;
     private static final long[] TICK_INTERVALS = new long[WINDOW_SIZE];
+    private static final Set<String> LOADED_MOD_IDS = new HashSet<>();
     private static int sampleCursor;
     private static int sampleCount;
     private static long totalTicks;
@@ -33,9 +37,21 @@ public final class VyroFpsEngine implements ClientModInitializer {
     private static long lastTickIntervalNanos;
     private static long longestTickIntervalNanos;
 
+    private static final List<ModFamily> MOD_FAMILIES = List.of(
+        new ModFamily("Rendering pipeline", List.of("sodium", "sodium-extra", "indium", "iris", "trender")),
+        new ModFamily("World and chunk processing", List.of("lithium", "c2me", "noisium", "modernfix")),
+        new ModFamily("Memory management", List.of("ferritecore", "modernfix")),
+        new ModFamily("Entity and block visibility", List.of("entityculling", "moreculling", "aoba")),
+        new ModFamily("Rendering overhead", List.of("immediatelyfast", "badoptimizations")),
+        new ModFamily("Network", List.of("krypton")),
+        new ModFamily("Background performance", List.of("dynamic_fps")),
+        new ModFamily("Item entity merging", List.of("clumps"))
+    );
+
     @Override
     public void onInitializeClient() {
         LOGGER.info("VYRO FPS Engine {} starting (client-only)", getVersion());
+        refreshModInventory();
         logPlatformProfile();
         registerTickMonitor();
         registerCommands();
@@ -71,9 +87,15 @@ public final class VyroFpsEngine implements ClientModInitializer {
                         sendModInventory(context.getSource()::sendFeedback);
                         return 1;
                     }))
+                .then(ClientCommandManager.literal("compatibility")
+                    .executes(context -> {
+                        sendCompatibility(context.getSource()::sendFeedback);
+                        return 1;
+                    }))
                 .then(ClientCommandManager.literal("report")
                     .executes(context -> {
                         sendStatus(context.getSource()::sendFeedback);
+                        sendCompatibility(context.getSource()::sendFeedback);
                         sendModInventory(context.getSource()::sendFeedback);
                         return 1;
                     }))
@@ -81,7 +103,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
         );
     }
 
-    private static void sendStatus(java.util.function.Consumer<Text> output) {
+    private static void sendStatus(Consumer<Text> output) {
         Runtime runtime = Runtime.getRuntime();
         long usedMiB = (runtime.totalMemory() - runtime.freeMemory()) / 1_048_576L;
         long allocatedMiB = runtime.totalMemory() / 1_048_576L;
@@ -100,25 +122,59 @@ public final class VyroFpsEngine implements ClientModInitializer {
             + " ms | samples " + sampleCount + " | ticks " + totalTicks));
         output.accept(Text.literal("World: " + (client.world == null ? "not loaded" : "loaded")
             + " | Player: " + (client.player == null ? "not present" : "present")));
-        output.accept(Text.literal("Loaded Fabric mods: " + FabricLoader.getInstance().getAllMods().size()
+        output.accept(Text.literal("Loaded Fabric mods: " + LOADED_MOD_IDS.size()
             + " | Android runtime: " + isAndroidRuntime()));
-        output.accept(Text.literal("Note: this build observes only. It does not change render distance, simulation distance, resolution, or mod settings."));
+        output.accept(Text.literal("This is client-loop timing, not GPU frame time or displayed FPS."));
+        output.accept(Text.literal("VYRO does not change render distance, simulation distance, resolution, or mod settings."));
     }
 
-    private static void sendModInventory(java.util.function.Consumer<Text> output) {
+    private static void sendModInventory(Consumer<Text> output) {
         List<String> names = new ArrayList<>();
         for (ModContainer mod : FabricLoader.getInstance().getAllMods()) {
             String name = mod.getMetadata().getName();
             String id = mod.getMetadata().getId();
             names.add(name == null || name.isBlank() ? id : name + " (" + id + ")");
         }
-        names.sort(Comparator.comparing(String::toLowerCase));
+        names.sort(Comparator.comparing(value -> value.toLowerCase(Locale.ROOT)));
         output.accept(Text.literal("§6[VYRO] Loaded mods (" + names.size() + "):"));
         for (int i = 0; i < names.size(); i += 4) {
             output.accept(Text.literal(String.join(", ", names.subList(i, Math.min(i + 4, names.size())))));
         }
         if (names.isEmpty()) output.accept(Text.literal("No Fabric mods were reported."));
-        output.accept(Text.literal("Compatibility inventory is informational; no mod is patched or disabled."));
+    }
+
+    private static void sendCompatibility(Consumer<Text> output) {
+        refreshModInventory();
+        output.accept(Text.literal("§6[VYRO] Compatibility overview"));
+        int matchedFamilies = 0;
+        for (ModFamily family : MOD_FAMILIES) {
+            List<String> present = family.modIds.stream()
+                .filter(LOADED_MOD_IDS::contains)
+                .sorted()
+                .toList();
+            if (!present.isEmpty()) {
+                matchedFamilies++;
+                output.accept(Text.literal("§a" + family.name + "§f: " + String.join(", ", present)));
+            }
+        }
+        if (matchedFamilies == 0) {
+            output.accept(Text.literal("No known optimization families were detected."));
+        }
+        output.accept(Text.literal("Informational only: shared categories do not prove a conflict."));
+        output.accept(Text.literal("VYRO does not disable, patch, replace, or duplicate detected mods."));
+        if (LOADED_MOD_IDS.contains("aoba") && LOADED_MOD_IDS.contains("sodium")) {
+            output.accept(Text.literal("§eAoba + Sodium detected. Check their own versions and logs for compatibility warnings."));
+        }
+        if (LOADED_MOD_IDS.contains("sodium")) {
+            output.accept(Text.literal("Sodium detected: VYRO leaves its renderer and configuration untouched."));
+        }
+    }
+
+    private static void refreshModInventory() {
+        LOADED_MOD_IDS.clear();
+        for (ModContainer mod : FabricLoader.getInstance().getAllMods()) {
+            LOADED_MOD_IDS.add(mod.getMetadata().getId());
+        }
     }
 
     private static TickStats tickStats() {
@@ -152,7 +208,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
         LOGGER.info("JVM heap: max={} MiB, total={} MiB",
             runtime.maxMemory() / 1_048_576L, runtime.totalMemory() / 1_048_576L);
         LOGGER.info("Android environment detected: {}", isAndroidRuntime());
-        LOGGER.info("Loaded Fabric mods: {}", FabricLoader.getInstance().getAllMods().size());
+        LOGGER.info("Loaded Fabric mods: {}", LOADED_MOD_IDS.size());
     }
 
     private static boolean isAndroidRuntime() {
@@ -173,4 +229,5 @@ public final class VyroFpsEngine implements ClientModInitializer {
     }
 
     private record TickStats(double averageMs, double p95Ms) {}
+    private record ModFamily(String name, List<String> modIds) {}
 }
