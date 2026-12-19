@@ -96,6 +96,10 @@ The first controller uses p95 frame interval and heap pressure:
 
 A downgrade is immediate. Recovery requires eight consecutive healthy one-second evaluations. This hysteresis prevents oscillation. The controller does not change vanilla or third-party behavior.
 
+## Graphics advisor rollout
+
+The first graphics advisor is recommendation-only. It proposes at most one reversible visual adjustment per evaluation: cloud quality, particle density, then render distance as pressure becomes more severe. It does not write options or change third-party mod configuration. Automatic application requires verifying the exact 1.21.11 option API, snapshot/restore, user-defined visual-quality limits, and repeated device tests. A future adapter must change one setting, wait for a measurement window, and revert if p95 worsens.
+
 ## Failure and fallback
 
 - Model unavailable: deterministic controller continues.
