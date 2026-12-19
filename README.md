@@ -124,3 +124,8 @@ The configured 4 GiB game heap remains the launcher allocation. The future model
 ### VNAE graphics advisor status
 
 The deterministic graphics advisor now ranks one conservative recommendation from frame-time and heap pressure: cloud quality, particle density, or render distance. It is advisory-only in this stage and does not change settings. The policy has unit tests for pressure thresholds and invalid samples. Automatic application remains gated on a verified Minecraft 1.21.11 settings adapter with save/restore and target-device rollback tests.
+
+
+### Reversible settings transaction groundwork
+
+VNAE now has a unit-tested transaction boundary for one-step changes to an explicit visual-settings allowlist. It requires a comparable post-change frame-p95 window, rolls back invalid or regressing changes, and retains original values for restoration. The Minecraft 1.21.11 options adapter is not wired yet; automatic setting changes remain disabled until that adapter is verified on-device. See [VNAE settings transactions](docs/VNAE-settings-transactions.md).
