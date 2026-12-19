@@ -28,18 +28,20 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
   - approximately 1 ms scheduling budget per tick;
   - clears queued work when the client world changes;
   - catches and reports task exceptions; can be paused with a command.
-- Generic access-ordered cache utility with both entry-count and estimated-byte limits, plus eviction accounting. It is not yet connected to world/chunk data.
+- Generic access-ordered cache utility with both entry-count and estimated-byte limits, plus eviction accounting.
+- Client chunk lifecycle index using Fabric load/unload events. It tracks only packed chunk coordinates, prioritizes already-loaded chunks by distance from the local player in bounded scheduler slices, and invalidates records on unload/world change. It never retains chunk objects or touches rendering.
 - Commands:
   - `/vyrofps status` — runtime, heap, client-loop interval and world state.
   - `/vyrofps mods` — loaded mod inventory.
   - `/vyrofps compatibility` — detected optimization-mod families and compatibility notes.
   - `/vyrofps stutter` — rolling HUD frame-interval, long-frame and heap observations.
   - `/vyrofps health` — read-only frame/heap pressure summary.
+  - `/vyrofps chunks` — bounded index, pending work, cache use, and lifecycle counters.
   - `/vyrofps scheduler` — scheduler queue and execution counters.
   - `/vyrofps scheduler on|off` — enable or pause optional VYRO tasks.
   - `/vyrofps report` — combined diagnostic report.
 
-**Important:** the scheduler and cache are foundations, not proof of an FPS gain. No chunk-preparation tasks are currently registered, and the cache is not used for Minecraft world data yet.
+**Important:** chunk indexing is metadata-only groundwork, not chunk mesh preparation or a direct FPS optimization. It does not request chunks, preload unseen terrain, or replace Sodium's renderer.
 
 ## Measurement limitations
 
