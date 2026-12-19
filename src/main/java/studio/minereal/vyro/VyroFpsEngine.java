@@ -274,6 +274,19 @@ public final class VyroFpsEngine implements ClientModInitializer {
                         }
                         return 1;
                     }))
+                .then(ClientCommandManager.literal("diagnostics")
+                    .executes(context -> {
+                        Consumer<Text> output = context.getSource()::sendFeedback;
+                        output.accept(Text.literal("§6[VYRO] Combined performance diagnostics"));
+                        sendStatus(output);
+                        output.accept(Text.literal("§e--- Frame and heap ---"));
+                        for (String line : FrameTelemetry.snapshotLines()) output.accept(Text.literal(line));
+                        output.accept(Text.literal("§e--- Entity load ---"));
+                        for (String line : EntityTelemetry.statusLines()) output.accept(Text.literal(line));
+                        output.accept(Text.literal("§e--- Adaptive scheduler ---"));
+                        for (String line : BackgroundTaskScheduler.statusLines()) output.accept(Text.literal(line));
+                        return 1;
+                    }))
                 .then(ClientCommandManager.literal("report")
                     .executes(context -> {
                         sendStatus(context.getSource()::sendFeedback);
