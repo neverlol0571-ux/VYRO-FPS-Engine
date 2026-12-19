@@ -21,13 +21,10 @@ public final class VnaeSettingsRuntime {
         };
         if (setting == null) return VnaeSettingsTransaction.Result.NO_CHANGE;
         VnaeSettingsTransaction.Result result = transaction(client).applyOneStep(setting, frameP95Ms);
-        if (result == VnaeSettingsTransaction.Result.APPLIED) {
-            VnaeController.startVerificationWindow();
-        }
+        if (result == VnaeSettingsTransaction.Result.APPLIED) VnaeController.startVerificationWindow();
         return result;
     }
 
-    /** Called from the lightweight sampler; verification completes after 60 fresh frame intervals. */
     public static VnaeSettingsTransaction.Verification onFrameSample() {
         if (transaction == null || !transaction.hasPendingChange()) {
             return VnaeSettingsTransaction.Verification.NO_PENDING_CHANGE;
@@ -35,7 +32,9 @@ public final class VnaeSettingsRuntime {
         double measuredP95Ms = VnaeController.verificationP95Ms();
         if (!Double.isFinite(measuredP95Ms)) return VnaeSettingsTransaction.Verification.PENDING;
         VnaeSettingsTransaction.Verification result = transaction.verify(measuredP95Ms);
-        VnaeController.cancelVerificationWindow();
+        if (result != VnaeSettingsTransaction.Verification.RESTORE_FAILED) {
+            VnaeController.cancelVerificationWindow();
+        }
         return result;
     }
 
@@ -44,7 +43,7 @@ public final class VnaeSettingsRuntime {
         if (client == null || !client.isOnThread()) return false;
         if (transaction == null) return true;
         boolean restored = transaction.restoreAll();
-        transaction = null;
+        if (restored) transaction = null;
         return restored;
     }
 
@@ -53,9 +52,7 @@ public final class VnaeSettingsRuntime {
     }
 
     private static VnaeSettingsTransaction transaction(MinecraftClient client) {
-        if (transaction == null) {
-            transaction = new VnaeSettingsTransaction(new VnaeMinecraftOptionsAccess(client));
-        }
+        if (transaction == null) transaction = new VnaeSettingsTransaction(new VnaeMinecraftOptionsAccess(client));
         return transaction;
     }
 
