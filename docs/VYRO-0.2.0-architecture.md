@@ -15,12 +15,12 @@ Target: Minecraft Java 1.21.11, Fabric, Android/ARM64 launchers (including MojoL
 ## Cooperative background work and memory limits
 
 - Optional VYRO work must be represented as short cooperative slices; a task yields by returning `false` and completes by returning `true`.
-- The client-thread scheduler has a bounded queue, a small per-tick time target, and a hard slice-count limit. Tasks must check their deadline and keep each slice short; a budget cannot preempt a task that ignores it.
+- The client-thread scheduler has a bounded queue, a small per-tick time target, and a hard slice-count limit. Tasks must check their deadline and keep each slice short; a budget cannot preempt a task that ignores it. Runtime diagnostics record actual slice durations, queue high-water mark, failures, rejected submissions, and deadline overruns so the target budget can be checked against observed work.
 - Pending work is discarded when the client world reference changes, and the scheduler can be paused independently.
 - Derived VYRO data may use the access-ordered weighted cache, which enforces both entry-count and estimated-byte ceilings and evicts least-recently-used entries.
 - Cache weights are estimates supplied by the caller, not exact JVM heap measurements. The cache must not hold authoritative world state, native/GPU resources, or objects whose lifecycle cannot be invalidated safely.
 - The client chunk lifecycle coordinator now records packed coordinates from Fabric load/unload events, bounds tracked and pending entries, and processes pending entries using current distance plus a conservative forward-movement bonus, in bounded scheduler slices. The score is recalculated from the player's current position and velocity for each slice, and candidate scanning stops at the shared scheduler deadline.
-- The coordinator never retains `WorldChunk` references, requests chunks, reads block states, builds meshes, or creates GPU resources. Its cache contains only small derived metadata.
+- The coordinator never retains `WorldChunk` references, requests chunks, reads block states, builds meshes, or creates GPU resources. Its cache contains only small derived metadata. Priority-scan candidate counts, scan duration, and deadline stops are recorded to make the bounded-work behavior observable.
 - The current stage is lifecycle/indexing groundwork, not actual chunk mesh prebuilding or a direct FPS optimization.
 
 ## World preloading and cache design
