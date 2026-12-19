@@ -76,6 +76,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
         registerTickMonitor();
         registerWorldPassMonitor();
         registerFpsHud();
+        FieldReadinessOverlay.initialize();
         registerCommands();
         LOGGER.info("VYRO FPS Engine initialized. Diagnostics are read-only; graphics settings are untouched.");
     }
@@ -190,6 +191,24 @@ public final class VyroFpsEngine implements ClientModInitializer {
                             context.getSource().sendFeedback(Text.literal("VYRO FPS HUD: OFF"));
                             return 1;
                         })))
+                .then(ClientCommandManager.literal("fieldhud")
+                    .then(ClientCommandManager.literal("on")
+                        .executes(context -> {
+                            FieldReadinessOverlay.setEnabled(true);
+                            context.getSource().sendFeedback(Text.literal("VYRO module: ON"));
+                            return 1;
+                        }))
+                    .then(ClientCommandManager.literal("off")
+                        .executes(context -> {
+                            FieldReadinessOverlay.setEnabled(false);
+                            context.getSource().sendFeedback(Text.literal("VYRO module: OFF"));
+                            return 1;
+                        }))
+                    .executes(context -> {
+                        FieldReadinessOverlay.toggle();
+                        context.getSource().sendFeedback(Text.literal("VYRO module: " + (FieldReadinessOverlay.isEnabled() ? "ON" : "OFF")));
+                        return 1;
+                    }))
                 .then(ClientCommandManager.literal("report")
                     .executes(context -> {
                         sendStatus(context.getSource()::sendFeedback);
