@@ -8,7 +8,6 @@ import net.minecraft.text.Text;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.lang.management.ManagementFactory;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -24,8 +23,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
 
     private static final AtomicLong CLIENT_TICKS = new AtomicLong();
     private static volatile long lastTickNanos;
-    private static volatile long lastTickDurationNanos;
-    private static volatile long maxTickDurationNanos;
+    private static volatile long lastTickIntervalNanos;
 
     @Override
     public void onInitializeClient() {
@@ -41,10 +39,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
             long now = System.nanoTime();
             if (lastTickNanos != 0L) {
                 long duration = now - lastTickNanos;
-                lastTickDurationNanos = duration;
-                if (duration > maxTickDurationNanos) {
-                    maxTickDurationNanos = duration;
-                }
+                lastTickIntervalNanos = duration;
             }
             lastTickNanos = now;
             CLIENT_TICKS.incrementAndGet();
@@ -59,13 +54,13 @@ public final class VyroFpsEngine implements ClientModInitializer {
                         Runtime runtime = Runtime.getRuntime();
                         long usedMiB = (runtime.totalMemory() - runtime.freeMemory()) / 1_048_576L;
                         long maxMiB = runtime.maxMemory() / 1_048_576L;
-                        long tickMs = lastTickDurationNanos / 1_000_000L;
+                        long tickIntervalMs = lastTickIntervalNanos / 1_000_000L;
                         String platform = platformName();
                         context.getSource().sendFeedback(Text.literal(
                             "VYRO FPS Engine | " + getVersion()
                                 + " | " + platform
                                 + " | Heap: " + usedMiB + "/" + maxMiB + " MiB"
-                                + " | Last client tick: " + tickMs + " ms"
+                                + " | Tick interval: " + tickIntervalMs + " ms"
                                 + " | Samples: " + CLIENT_TICKS.get()
                         ));
                         return 1;
@@ -84,7 +79,6 @@ public final class VyroFpsEngine implements ClientModInitializer {
         LOGGER.info("JVM heap: max={} MiB, total={} MiB",
             runtime.maxMemory() / 1_048_576L, runtime.totalMemory() / 1_048_576L);
         LOGGER.info("Android environment detected: {}", isAndroidRuntime());
-        LOGGER.info("Management bean count: {}", ManagementFactory.getRuntimeMXBean().getName());
     }
 
     private static boolean isAndroidRuntime() {
