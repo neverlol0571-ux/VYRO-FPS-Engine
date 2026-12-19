@@ -70,6 +70,9 @@ class VnaeAiRuntimeTest {
             new VnaeAiObservation(20.0, 40.0, 60, VnaePolicy.Tier.CONSERVATIVE),
             1_000_000_000L));
         assertTrue(entered.await(1, TimeUnit.SECONDS));
+        assertFalse(runtime.installModel(new FakeModel(25, new AtomicBoolean())),
+            "model replacement must not race with an active inference");
+        assertTrue(runtime.isModelLoaded(), "active model must remain installed while inference uses it");
         runtime.close();
         assertFalse(modelClosed.get(), "model must not be destroyed while inference is using it");
         release.countDown();
