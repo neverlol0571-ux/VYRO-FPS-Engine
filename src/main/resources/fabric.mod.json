@@ -3,7 +3,7 @@
   "id": "vyro_fps_engine",
   "version": "${version}",
   "name": "VYRO FPS Engine",
-  "description": "Android-aware performance diagnostics and compatibility layer for Minecraft 1.21.11.",
+  "description": "Android-aware, read-only performance diagnostics and compatibility inventory for Minecraft 1.21.11.",
   "authors": ["MineReal_Studio"],
   "contact": {
     "sources": "https://github.com/neverlol0571-ux/VYRO-FPS-Engine"
