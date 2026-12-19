@@ -12,6 +12,15 @@ Target: Minecraft Java 1.21.11, Fabric, Android/ARM64 launchers (including MojoL
 - Every adaptive feature has a kill switch, conservative defaults, bounded memory/CPU budgets, and graceful fallback.
 - A successful CI build is not proof of on-device correctness or FPS gains.
 
+## Cooperative background work and memory limits
+
+- Optional VYRO work must be represented as short cooperative slices; a task yields by returning `false` and completes by returning `true`.
+- The client-thread scheduler has a bounded queue, a small per-tick time target, and a hard slice-count limit. Tasks must check their deadline and keep each slice short; a budget cannot preempt a task that ignores it.
+- Pending work is discarded when the client world reference changes, and the scheduler can be paused independently.
+- Derived VYRO data may use the access-ordered weighted cache, which enforces both entry-count and estimated-byte ceilings and evicts least-recently-used entries.
+- Cache weights are estimates supplied by the caller, not exact JVM heap measurements. The cache must not hold authoritative world state, native/GPU resources, or objects whose lifecycle cannot be invalidated safely.
+- Current implementation provides these reusable foundations only; no chunk work is scheduled and the cache is not yet wired to Minecraft chunk data.
+
 ## World preloading and cache design
 
 A client cannot preload an entire multiplayer map unless the server actually sends those chunks. VYRO must not request chunks outside normal server/client rules or fabricate missing world data.
