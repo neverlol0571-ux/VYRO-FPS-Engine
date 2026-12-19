@@ -1,0 +1,152 @@
+package studio.minereal.vyro;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+
+/** Bounded, opt-in inference host. No provider or model ships in the current build. */
+public final class VnaeAiRuntime implements AutoCloseable {
+    public static final long MIN_INFERENCE_INTERVAL_NANOS = 15_000_000_000L;
+    private static final int MAX_CONSECUTIVE_FAILURES = 3;
+
+    private final VnaeAiMemoryBudget memoryBudget;
+    private final ExecutorService worker;
+    private final AtomicBoolean inferenceInFlight = new AtomicBoolean();
+    private final AtomicReference<VnaeAiProposal> latestProposal = new AtomicReference<>();
+
+    private volatile VnaeAiModel model;
+    private long reservedModelBytes;
+    private long lastInferenceNanos;
+    private int consecutiveFailures;
+    private volatile boolean closed;
+
+    public VnaeAiRuntime() { this(new VnaeAiMemoryBudget()); }
+
+    public VnaeAiRuntime(VnaeAiMemoryBudget memoryBudget) {
+        this.memoryBudget = memoryBudget;
+        ThreadFactory factory = task -> {
+            Thread thread = new Thread(task, "VNAE-local-inference");
+            thread.setDaemon(true);
+            thread.setPriority(Thread.MIN_PRIORITY);
+            return thread;
+        };
+        worker = Executors.newSingleThreadExecutor(factory);
+    }
+
+    /** Reserves the provider's upper-bound footprint before loading any weights or runtime buffers. */
+    public synchronized boolean loadModel(VnaeAiModelProvider provider) {
+        if (closed || provider == null || inferenceInFlight.get() || !provider.isSupported()) return false;
+        unloadModel();
+        long estimate = provider.estimatedResidentBytes();
+        if (estimate <= 0L || !memoryBudget.tryReserve(estimate)) return false;
+        VnaeAiModel candidate = null;
+        try {
+            candidate = provider.load();
+            if (candidate == null) throw new IllegalStateException("Provider returned no model");
+            long actual = candidate.residentBytes();
+            if (actual <= 0L || actual > estimate) throw new IllegalStateException("Model exceeded reserved memory estimate");
+            memoryBudget.release(estimate - actual);
+            model = candidate;
+            reservedModelBytes = actual;
+            consecutiveFailures = 0;
+            lastInferenceNanos = 0L;
+            latestProposal.set(null);
+            return true;
+        } catch (Exception failure) {
+            if (candidate != null) closeQuietly(candidate);
+            memoryBudget.release(estimate);
+            return false;
+        }
+    }
+
+    /** Test/integration hook for a model already loaded elsewhere; reserves its reported footprint. */
+    public synchronized boolean installModel(VnaeAiModel candidate) {
+        if (closed || candidate == null || inferenceInFlight.get()) return false;
+        unloadModel();
+        long bytes = candidate.residentBytes();
+        if (bytes <= 0L || !memoryBudget.tryReserve(bytes)) {
+            closeQuietly(candidate);
+            return false;
+        }
+        model = candidate;
+        reservedModelBytes = bytes;
+        consecutiveFailures = 0;
+        lastInferenceNanos = 0L;
+        latestProposal.set(null);
+        return true;
+    }
+
+    /** At most one inference may be queued/running; caller supplies monotonic time. */
+    public boolean requestInference(VnaeAiObservation observation, long nowNanos) {
+        if (closed || observation == null) return false;
+        VnaeAiModel active = model;
+        if (active == null || inferenceInFlight.get()) return false;
+        synchronized (this) {
+            if (lastInferenceNanos != 0L && nowNanos - lastInferenceNanos < MIN_INFERENCE_INTERVAL_NANOS) return false;
+            if (!inferenceInFlight.compareAndSet(false, true)) return false;
+            lastInferenceNanos = nowNanos;
+        }
+        try {
+            worker.execute(() -> runInference(active, observation));
+            return true;
+        } catch (RuntimeException rejected) {
+            inferenceInFlight.set(false);
+            return false;
+        }
+    }
+
+    private void runInference(VnaeAiModel active, VnaeAiObservation observation) {
+        try {
+            VnaeAiProposal proposal = active.infer(observation);
+            if (model == active && !closed && proposal != null) {
+                latestProposal.set(proposal);
+                consecutiveFailures = 0;
+            }
+        } catch (Exception failure) {
+            consecutiveFailures++;
+            if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+                synchronized (this) {
+                    if (model == active) unloadModel();
+                }
+            }
+        } finally {
+            inferenceInFlight.set(false);
+            if (closed) {
+                synchronized (this) { unloadModel(); }
+            }
+        }
+    }
+
+    /** Consume at most one advisory proposal on the Minecraft client thread. */
+    public VnaeAiProposal pollProposal() { return latestProposal.getAndSet(null); }
+    public boolean isModelLoaded() { return model != null; }
+    public boolean isInferenceInFlight() { return inferenceInFlight.get(); }
+    public long reservedModelBytes() { return memoryBudget.reservedBytes(); }
+
+    private void unloadModel() {
+        VnaeAiModel previous = model;
+        model = null;
+        latestProposal.set(null);
+        if (previous != null) closeQuietly(previous);
+        if (reservedModelBytes > 0L) {
+            memoryBudget.release(reservedModelBytes);
+            reservedModelBytes = 0L;
+        }
+    }
+
+    private static void closeQuietly(VnaeAiModel candidate) {
+        try { candidate.close(); } catch (Exception ignored) {
+            // Cleanup must never crash the Minecraft client.
+        }
+    }
+
+    @Override
+    public synchronized void close() {
+        if (closed) return;
+        closed = true;
+        worker.shutdownNow();
+        if (!inferenceInFlight.get()) unloadModel();
+    }
+}

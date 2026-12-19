@@ -104,7 +104,7 @@ VNAE is a staged local adaptive-performance subsystem. Its first implementation 
 - A fixed 120-sample ring buffer bounds telemetry. Percentile sorting and heap sampling run at most once per second, not every frame.
 - Four policy tiers (performance, balanced, conservative, critical) throttle only VYRO-owned optional work. Downgrades are immediate; recovery requires eight healthy evaluations to prevent oscillation.
 - Critical frame-time or heap pressure pauses optional VYRO work. The controller never changes vanilla/Sodium settings, chunks, entities, physics, networking, or other mods.
-- The model runtime is not bundled yet. A 1 GiB model budget is a ceiling for a future optional Android-native inference runtime, not a guarantee that an arbitrary GGUF model fits in 1 GiB including KV cache and native buffers. Inference must run off the render thread, at low priority, and be suspended if it harms frame pacing.
+- The model provider and weights are not bundled yet. A provider-neutral inference host now exists with a 1 GiB accounted-memory ceiling, pre-load reservation, one low-priority worker, one in-flight request, a 15-second cooldown, typed graphics-only proposals, and automatic unload after repeated inference failures. This is runtime infrastructure, not a loaded neural model. See [VNAE model runtime](docs/VNAE-model-runtime.md).
 
 ### VNAE data and safety contract
 
