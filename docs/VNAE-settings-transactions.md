@@ -28,3 +28,10 @@ The client adapter uses the public Yarn-mapped `GameOptions.getCloudRenderMode()
 Application is manual and opt-in: `/vyrofps ai apply` applies at most one setting step chosen from the current frame-p95/heap advisor. `/vyrofps ai restore` restores the values captured before VNAE first touched each setting. Turning VNAE off and unloading the client world also restore the originals. No changes are made by merely enabling VNAE.
 
 The first adapter intentionally excludes Sodium settings and simulation distance. It does not write an options file itself; vanilla remains responsible for normal options persistence. Validate behavior in-game before treating the adapter as production-ready.
+
+
+## Automatic post-change verification
+
+After a setting is changed, VNAE collects 60 new frame intervals in a dedicated fixed-size buffer. It computes a p95 value once the window is complete and compares it with the baseline captured immediately before the option change. A regression beyond max(5% of baseline, 1 ms) triggers rollback to the value immediately preceding that change. A successful verification clears the pending-change lock; original pre-VNAE values remain retained for full restore. Disconnect and shutdown cancel an incomplete window and request restoration.
+
+This is client-side frame-interval sampling, not GPU timing or a controlled A/B benchmark. It can be affected by scene changes, server activity, thermal throttling, and background Android work. Treat it as a conservative guardrail, not proof of improvement.
