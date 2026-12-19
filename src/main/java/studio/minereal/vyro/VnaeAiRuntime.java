@@ -79,15 +79,16 @@ public final class VnaeAiRuntime implements AutoCloseable {
     }
 
     /** At most one inference may be queued/running; caller supplies monotonic time. */
-    public boolean requestInference(VnaeAiObservation observation, long nowNanos) {
+    public synchronized boolean requestInference(VnaeAiObservation observation, long nowNanos) {
+        // Serialize model selection and in-flight publication with load/unload/close.
+        // Otherwise unloadModel() can close the selected model after the local
+        // reference is read but before the task is accepted by the worker.
         if (closed || observation == null) return false;
         VnaeAiModel active = model;
         if (active == null || inferenceInFlight.get()) return false;
-        synchronized (this) {
-            if (lastInferenceNanos != 0L && nowNanos - lastInferenceNanos < MIN_INFERENCE_INTERVAL_NANOS) return false;
-            if (!inferenceInFlight.compareAndSet(false, true)) return false;
-            lastInferenceNanos = nowNanos;
-        }
+        if (lastInferenceNanos != 0L && nowNanos - lastInferenceNanos < MIN_INFERENCE_INTERVAL_NANOS) return false;
+        if (!inferenceInFlight.compareAndSet(false, true)) return false;
+        lastInferenceNanos = nowNanos;
         try {
             worker.execute(() -> runInference(active, observation));
             return true;
