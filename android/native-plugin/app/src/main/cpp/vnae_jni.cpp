@@ -65,7 +65,7 @@ const RuntimeProbe& GetRuntimeProbe() {
             api->ReleaseStatus == nullptr) return;
 
         const char* version = base->GetVersionString();
-        if (version == nullptr || version[0] == '\\0') return;
+        if (version == nullptr || version[0] == '\0') return;
         probe.version = version;
         probe.available = true;
     });
