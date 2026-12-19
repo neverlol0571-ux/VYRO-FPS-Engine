@@ -15,7 +15,7 @@ public final class BackgroundTaskScheduler {
     private static final int MAX_SLICES_PER_TICK = 2;
     private static final long DEFAULT_BUDGET_NANOS = 1_000_000L;
 
-    private static final ArrayDeque<SlicedTask> QUEUE = new ArrayDeque<>();
+    private static final ArrayDeque<QueuedTask> QUEUE = new ArrayDeque<>();
     private static Object observedWorld;
     private static long completed;
     private static long failed;
@@ -29,6 +29,10 @@ public final class BackgroundTaskScheduler {
     private static long slicesRun;
     private static long budgetOverruns;
     private static int queueHighWatermark;
+    private static long lastQueueWaitNanos;
+    private static long maxQueueWaitNanos;
+    private static long totalQueueWaitNanos;
+    private static long queueWaitSamples;
     private static boolean enabled = true;
 
     private BackgroundTaskScheduler() {}
@@ -45,7 +49,7 @@ public final class BackgroundTaskScheduler {
             dropped++;
             return false;
         }
-        QUEUE.addLast(task);
+        QUEUE.addLast(new QueuedTask(task, System.nanoTime()));
         queueHighWatermark = Math.max(queueHighWatermark, QUEUE.size());
         return true;
     }
@@ -74,14 +78,21 @@ public final class BackgroundTaskScheduler {
         int slices = 0;
         while (!QUEUE.isEmpty() && slices < MAX_SLICES_PER_TICK
             && System.nanoTime() < deadline) {
-            SlicedTask task = QUEUE.removeFirst();
+            QueuedTask queued = QUEUE.removeFirst();
             slices++;
             long sliceStart = System.nanoTime();
+            if (queued.firstStartedNanos == 0L) {
+                lastQueueWaitNanos = Math.max(0L, sliceStart - queued.enqueuedNanos);
+                maxQueueWaitNanos = Math.max(maxQueueWaitNanos, lastQueueWaitNanos);
+                totalQueueWaitNanos += lastQueueWaitNanos;
+                queueWaitSamples++;
+                queued.firstStartedNanos = sliceStart;
+            }
             try {
-                if (task.runSlice(deadline)) {
+                if (queued.task.runSlice(deadline)) {
                     completed++;
                 } else {
-                    QUEUE.addLast(task);
+                    QUEUE.addLast(queued);
                 }
             } catch (Exception error) {
                 failed++;
@@ -105,13 +116,13 @@ public final class BackgroundTaskScheduler {
         return enabled;
     }
 
-    public static List<String> statusLines() {
+    private static final class QueuedTask {\n        private final SlicedTask task;\n        private final long enqueuedNanos;\n        private long firstStartedNanos;\n\n        private QueuedTask(SlicedTask task, long enqueuedNanos) {\n            this.task = task;\n            this.enqueuedNanos = enqueuedNanos;\n        }\n    }\n\n    public static List<String> statusLines() {
         return List.of(
             "Scheduler: " + (enabled ? "enabled" : "paused")
                 + " | queued " + QUEUE.size() + "/" + MAX_QUEUED_TASKS,
             "Last tick budget use: " + (lastTickWorkNanos / 1_000_000.0) + " ms"
                 + " | active budget " + (currentBudgetNanos / 1_000_000.0) + " ms",
-            "Adaptive budget: " + budgetReason + " | paused ticks " + pausedBudgetTicks,
+            "Adaptive budget: " + budgetReason + " | paused ticks " + pausedBudgetTicks,\n            "Queue wait to first slice: last " + (lastQueueWaitNanos / 1_000_000.0) + " ms | max "\n                + (maxQueueWaitNanos / 1_000_000.0) + " ms | avg "\n                + (queueWaitSamples == 0L ? 0.0 : totalQueueWaitNanos / (double) queueWaitSamples / 1_000_000.0) + " ms",
             "Slices completed " + completed + " | run " + slicesRun + " | failed " + failed + " | rejected " + dropped,
             "Slice time: last " + (lastSliceNanos / 1_000_000.0) + " ms | max " + (maxSliceNanos / 1_000_000.0)
                 + " ms | budget overruns " + budgetOverruns + " | queue high-water " + queueHighWatermark,
