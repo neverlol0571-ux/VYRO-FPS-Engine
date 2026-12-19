@@ -76,7 +76,7 @@ An additional optional client-side quality-of-life module is being developed sep
 
 ## Delivery order
 
-- Phase A: diagnostics and measurement correctness; compatibility detection; feature flags; profiling harness; network and stutter telemetry.
+- Phase A: diagnostics and measurement correctness; compatibility detection; feature flags; profiling harness; network and stutter telemetry. Initial HUD frame-interval sampling is implemented as a low-overhead baseline; validate it against external measurements and Sodium before using it for tuning.
 - Phase B: bounded cache, scheduling, stutter diagnostics/prediction, resource lifecycle, frame pacing, fast-join prioritization, and optional-task recovery.
 - Phase C: visibility/entity/chunk improvements only after confirming renderer ownership and avoiding duplicate Sodium/culling functionality.
 - Phase D: optional visual quality and particle budgets.
