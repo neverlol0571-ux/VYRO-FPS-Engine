@@ -4,6 +4,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -73,12 +74,19 @@ public final class VyroFpsEngine implements ClientModInitializer {
         LOGGER.info("VYRO FPS Engine {} starting (client-only)", getVersion());
         refreshModInventory();
         logPlatformProfile();
+        registerChunkLifecycleMonitor();
         registerTickMonitor();
         registerWorldPassMonitor();
         registerFpsHud();
         FieldReadinessOverlay.initialize();
         registerCommands();
         LOGGER.info("VYRO FPS Engine initialized. Diagnostics are read-only; graphics settings are untouched.");
+    }
+
+    /** Tracks client chunk lifecycle without retaining chunk objects or touching renderer state. */
+    private static void registerChunkLifecycleMonitor() {
+        ClientChunkEvents.CHUNK_LOAD.register(ChunkPreparationCoordinator::onChunkLoad);
+        ClientChunkEvents.CHUNK_UNLOAD.register(ChunkPreparationCoordinator::onChunkUnload);
     }
 
     private static void registerTickMonitor() {
@@ -95,6 +103,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
             lastTickNanos = now;
             totalTicks++;
             BackgroundTaskScheduler.tick(client);
+            ChunkPreparationCoordinator.tick(client);
         });
     }
 
@@ -209,6 +218,14 @@ public final class VyroFpsEngine implements ClientModInitializer {
                     .executes(context -> {
                         FieldReadinessOverlay.toggle();
                         context.getSource().sendFeedback(Text.literal("VYRO module: " + (FieldReadinessOverlay.isEnabled() ? "ON" : "OFF")));
+                        return 1;
+                    }))
+                .then(ClientCommandManager.literal("chunks")
+                    .executes(context -> {
+                        context.getSource().sendFeedback(Text.literal("§6[VYRO] Client chunk preparation index"));
+                        for (String line : ChunkPreparationCoordinator.statusLines()) {
+                            context.getSource().sendFeedback(Text.literal(line));
+                        }
                         return 1;
                     }))
                 .then(ClientCommandManager.literal("scheduler")
