@@ -116,13 +116,27 @@ public final class BackgroundTaskScheduler {
         return enabled;
     }
 
-    private static final class QueuedTask {\n        private final SlicedTask task;\n        private final long enqueuedNanos;\n        private long firstStartedNanos;\n\n        private QueuedTask(SlicedTask task, long enqueuedNanos) {\n            this.task = task;\n            this.enqueuedNanos = enqueuedNanos;\n        }\n    }\n\n    public static List<String> statusLines() {
+    private static final class QueuedTask {
+        private final SlicedTask task;
+        private final long enqueuedNanos;
+        private long firstStartedNanos;
+
+        private QueuedTask(SlicedTask task, long enqueuedNanos) {
+            this.task = task;
+            this.enqueuedNanos = enqueuedNanos;
+        }
+    }
+
+    public static List<String> statusLines() {
         return List.of(
             "Scheduler: " + (enabled ? "enabled" : "paused")
                 + " | queued " + QUEUE.size() + "/" + MAX_QUEUED_TASKS,
             "Last tick budget use: " + (lastTickWorkNanos / 1_000_000.0) + " ms"
                 + " | active budget " + (currentBudgetNanos / 1_000_000.0) + " ms",
-            "Adaptive budget: " + budgetReason + " | paused ticks " + pausedBudgetTicks,\n            "Queue wait to first slice: last " + (lastQueueWaitNanos / 1_000_000.0) + " ms | max "\n                + (maxQueueWaitNanos / 1_000_000.0) + " ms | avg "\n                + (queueWaitSamples == 0L ? 0.0 : totalQueueWaitNanos / (double) queueWaitSamples / 1_000_000.0) + " ms",
+            "Adaptive budget: " + budgetReason + " | paused ticks " + pausedBudgetTicks,
+            "Queue wait to first slice: last " + (lastQueueWaitNanos / 1_000_000.0) + " ms | max "
+                + (maxQueueWaitNanos / 1_000_000.0) + " ms | avg "
+                + (queueWaitSamples == 0L ? 0.0 : totalQueueWaitNanos / (double) queueWaitSamples / 1_000_000.0) + " ms",
             "Slices completed " + completed + " | run " + slicesRun + " | failed " + failed + " | rejected " + dropped,
             "Slice time: last " + (lastSliceNanos / 1_000_000.0) + " ms | max " + (maxSliceNanos / 1_000_000.0)
                 + " ms | budget overruns " + budgetOverruns + " | queue high-water " + queueHighWatermark,
