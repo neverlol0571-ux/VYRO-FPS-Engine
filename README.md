@@ -129,3 +129,8 @@ The deterministic graphics advisor now ranks one conservative recommendation fro
 ### Reversible settings transaction groundwork
 
 VNAE now has a unit-tested transaction boundary for one-step changes to an explicit visual-settings allowlist. It requires a comparable post-change frame-p95 window, rolls back invalid or regressing changes, and retains original values for restoration. The Minecraft 1.21.11 options adapter is not wired yet; automatic setting changes remain disabled until that adapter is verified on-device. See [VNAE settings transactions](docs/VNAE-settings-transactions.md).
+
+
+### Explicit VNAE graphics adjustment
+
+The first Minecraft 1.21.11 adapter uses the public GameOptions/SimpleOption API for clouds, particles, and view distance. VNAE never changes these settings in the background. After enabling VNAE and allowing its frame-time window to warm up, `/vyrofps ai apply` may apply **one** advisor-selected step. `/vyrofps ai restore` restores the original values; disabling VNAE and unloading the world also restore them. The adapter is client-thread-only and does not access Sodium internals. This is a conservative first integration, not proof of an FPS gain; compare identical scenes on the target device.
