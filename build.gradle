@@ -12,6 +12,8 @@ base {
 
 repositories {
     maven { url = 'https://maven.fabricmc.net/' }
+    // Google-hosted Maven Central mirror reduces transient 429 failures on CI.
+    maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
     mavenCentral()
 }
 
