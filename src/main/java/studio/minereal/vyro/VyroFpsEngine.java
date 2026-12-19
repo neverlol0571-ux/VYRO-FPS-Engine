@@ -4,6 +4,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.client.MinecraftClient;
@@ -29,6 +30,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
 
     private static final int WINDOW_SIZE = 120;
     private static final long[] TICK_INTERVALS = new long[WINDOW_SIZE];
+    private static final long[] WORLD_PASS_TIMES = new long[WINDOW_SIZE];
     private static final Set<String> LOADED_MOD_IDS = new HashSet<>();
     private static int sampleCursor;
     private static int sampleCount;
@@ -36,6 +38,11 @@ public final class VyroFpsEngine implements ClientModInitializer {
     private static long lastTickNanos;
     private static long lastTickIntervalNanos;
     private static long longestTickIntervalNanos;
+    private static int worldPassCursor;
+    private static int worldPassCount;
+    private static long worldPassStartNanos;
+    private static long lastWorldPassNanos;
+    private static long longestWorldPassNanos;
 
     private static final List<ModFamily> MOD_FAMILIES = List.of(
         new ModFamily("Rendering pipeline", List.of("sodium", "sodium-extra", "indium", "iris", "trender")),
@@ -54,6 +61,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
         refreshModInventory();
         logPlatformProfile();
         registerTickMonitor();
+        registerWorldPassMonitor();
         registerCommands();
         LOGGER.info("VYRO FPS Engine initialized. Diagnostics are read-only; graphics settings are untouched.");
     }
@@ -71,6 +79,25 @@ public final class VyroFpsEngine implements ClientModInitializer {
             }
             lastTickNanos = now;
             totalTicks++;
+        });
+    }
+
+    /**
+     * Measures CPU-side wall time between Fabric's main world-pass boundary events.
+     * This is not GPU execution time, whole-frame time, or FPS.
+     */
+    private static void registerWorldPassMonitor() {
+        WorldRenderEvents.START_MAIN.register(context -> worldPassStartNanos = System.nanoTime());
+        WorldRenderEvents.END_MAIN.register(context -> {
+            long start = worldPassStartNanos;
+            if (start == 0L) return;
+            long elapsed = Math.max(0L, System.nanoTime() - start);
+            worldPassStartNanos = 0L;
+            lastWorldPassNanos = elapsed;
+            longestWorldPassNanos = Math.max(longestWorldPassNanos, elapsed);
+            WORLD_PASS_TIMES[worldPassCursor] = elapsed;
+            worldPassCursor = (worldPassCursor + 1) % WINDOW_SIZE;
+            worldPassCount = Math.min(worldPassCount + 1, WINDOW_SIZE);
         });
     }
 
@@ -109,6 +136,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
         long allocatedMiB = runtime.totalMemory() / 1_048_576L;
         long maxMiB = runtime.maxMemory() / 1_048_576L;
         TickStats stats = tickStats();
+        TickStats worldStats = worldPassStats();
         MinecraftClient client = MinecraftClient.getInstance();
 
         output.accept(Text.literal("§6[VYRO FPS Engine] §f" + getVersion()
@@ -120,11 +148,15 @@ public final class VyroFpsEngine implements ClientModInitializer {
             + millis(lastTickIntervalNanos) + " ms | avg " + stats.averageMs
             + " ms | p95 " + stats.p95Ms + " ms | max " + millis(longestTickIntervalNanos)
             + " ms | samples " + sampleCount + " | ticks " + totalTicks));
+        output.accept(Text.literal("World main-pass CPU time: last " + roundMs(lastWorldPassNanos)
+            + " ms | avg " + worldStats.averageMs + " ms | p95 " + worldStats.p95Ms
+            + " ms | max " + roundMs(longestWorldPassNanos) + " ms | samples " + worldPassCount));
         output.accept(Text.literal("World: " + (client.world == null ? "not loaded" : "loaded")
             + " | Player: " + (client.player == null ? "not present" : "present")));
         output.accept(Text.literal("Loaded Fabric mods: " + LOADED_MOD_IDS.size()
             + " | Android runtime: " + isAndroidRuntime()));
-        output.accept(Text.literal("This is client-loop timing, not GPU frame time or displayed FPS."));
+        output.accept(Text.literal("World-pass timing is CPU-side event duration, not GPU time, whole-frame time, or displayed FPS."));
+        output.accept(Text.literal("Client-loop timing is not FPS."));
         output.accept(Text.literal("VYRO does not change render distance, simulation distance, resolution, or mod settings."));
     }
 
