@@ -35,7 +35,10 @@ The official public `MojoLauncher/NativesPlugin` project provides a concrete pac
 
 - `namespace 'git.mojo.natives'` and `applicationId "git.mojo.natives"`;
 - `android:hasCode="false"` and `android:extractNativeLibs="true"` in the manifest;
-- an Android application module that packages ABI-specific native libraries from its APK.
+- `implementation fileTree(dir: 'libs', include: '*.aar')` to package the native AAR payload;
+- a CI workflow that downloads the successful `libraries-release` artifact from `MojoLauncher/NativesBuilder` (`build.yml`) into `app/libs` before building the APK.
+
+The VYRO packaging probe now mirrors this dependency path: it downloads the upstream AAR artifact, includes all ABIs instead of filtering the replacement APK to ARM64 only, and verifies that every `.so` found under each AAR's `jni/<abi>/` path is present in the resulting APK. The probe additionally verifies its own ARM64 JNI library and exported handshake symbols. This is a packaging-preservation check, not yet a full launcher runtime test.
 
 **Important installation constraint:** MojoLauncher discovers the native plugin by the exact application ID `git.mojo.natives`. A VYRO-specific APK using that same ID cannot be installed side-by-side with the official NativesPlugin APK; Android treats them as the same application. The safe implementation route is therefore a controlled fork/build of the official plugin, preserving its existing native libraries and adding VYRO's ARM64 bridge. It must not be presented as an independent companion app that can coexist with the upstream plugin.
 
