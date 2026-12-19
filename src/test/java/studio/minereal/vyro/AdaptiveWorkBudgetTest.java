@@ -41,7 +41,7 @@ class AdaptiveWorkBudgetTest {
     @Test
     void staleFrameUsesConservativeFallback() {
         var result = AdaptiveWorkBudget.decide(NOW, NOW - 3_000_000_000L,
-            10_000_000L, NOW - 100_000_000L, 10L, 100L, BASE);
+            10_000_000L, NOW - 100_000_000L, 80L, 100L, BASE);
         assertEquals(BASE / 2L, result.budgetNanos());
         assertEquals("no fresh HUD sample; reduced: heap >= 80%", result.reason());
     }
