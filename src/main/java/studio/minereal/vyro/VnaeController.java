@@ -31,6 +31,10 @@ public final class VnaeController {
     }
 
     public static boolean isEnabled() { return enabled; }
+    public static double frameP95Ms() { return p95FrameMs; }
+    public static double heapPercent() {
+        return heapMaxBytes <= 0L ? -1.0 : heapUsedBytes * 100.0 / heapMaxBytes;
+    }
     public static String currentReason() { return reason; }
 
     /** Called by a no-draw HUD hook. Steady-state work is one primitive ring-buffer write. */
