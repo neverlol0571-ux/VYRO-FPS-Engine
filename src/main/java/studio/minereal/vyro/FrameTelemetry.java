@@ -14,6 +14,9 @@ public final class FrameTelemetry {
     private static int cursor;
     private static int count;
     private static long previousFrameNanos;
+    private static long latestFrameIntervalNanos;
+    private static long smoothedFrameIntervalNanos;
+    private static long lastFrameSampleNanos;
     private static long lastHeapSampleNanos;
     private static long lastHeapUsedBytes;
     private static long lastHeapMaxBytes;
@@ -25,6 +28,10 @@ public final class FrameTelemetry {
             long interval = nowNanos - previousFrameNanos;
             if (interval > 0L && interval < 5_000_000_000L) {
                 FRAME_INTERVALS[cursor] = interval;
+                latestFrameIntervalNanos = interval;
+                smoothedFrameIntervalNanos = smoothedFrameIntervalNanos == 0L
+                    ? interval : smoothedFrameIntervalNanos + ((interval - smoothedFrameIntervalNanos) >> 3);
+                lastFrameSampleNanos = nowNanos;
                 cursor = (cursor + 1) % CAPACITY;
                 count = Math.min(count + 1, CAPACITY);
             }
@@ -37,6 +44,30 @@ public final class FrameTelemetry {
             lastHeapMaxBytes = runtime.maxMemory();
             lastHeapSampleNanos = nowNanos;
         }
+    }
+
+    /**
+     * Returns a conservative budget for optional VYRO-only work. The signal is a smoothed
+     * HUD frame interval and is ignored when stale; it is not a GPU or presentation timestamp.
+     */
+    public static long optionalWorkBudgetNanos(long nowNanos, long baselineBudgetNanos) {
+        if (lastFrameSampleNanos == 0L || nowNanos - lastFrameSampleNanos > 2_000_000_000L) {
+            return baselineBudgetNanos / 2L;
+        }
+        if (smoothedFrameIntervalNanos >= 50_000_000L) return 0L;
+        if (smoothedFrameIntervalNanos >= 33_400_000L) return baselineBudgetNanos / 4L;
+        if (smoothedFrameIntervalNanos >= 25_000_000L) return baselineBudgetNanos / 2L;
+        return baselineBudgetNanos;
+    }
+
+    public static String optionalWorkBudgetReason(long nowNanos) {
+        if (lastFrameSampleNanos == 0L || nowNanos - lastFrameSampleNanos > 2_000_000_000L) {
+            return "no fresh HUD sample";
+        }
+        if (smoothedFrameIntervalNanos >= 50_000_000L) return "paused: frame interval >= 50 ms";
+        if (smoothedFrameIntervalNanos >= 33_400_000L) return "reduced: frame interval >= 33.4 ms";
+        if (smoothedFrameIntervalNanos >= 25_000_000L) return "conservative: frame interval >= 25 ms";
+        return "baseline: recent frame intervals steady";
     }
 
     public static List<String> snapshotLines() {
