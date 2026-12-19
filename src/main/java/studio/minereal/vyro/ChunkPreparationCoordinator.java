@@ -37,6 +37,10 @@ public final class ChunkPreparationCoordinator {
     private static long indexedChunks;
     private static long droppedEvents;
     private static long invalidatedEntries;
+    private static long priorityCandidatesScanned;
+    private static long deadlineScanStops;
+    private static long lastPriorityScanNanos;
+    private static long maxPriorityScanNanos;
 
     private ChunkPreparationCoordinator() {}
 
@@ -147,10 +151,16 @@ public final class ChunkPreparationCoordinator {
     private static Long takeNearest(int playerChunkX, int playerChunkZ,
                                     double directionX, double directionZ,
                                     long deadlineNanos) {
+        long scanStart = System.nanoTime();
         Long bestKey = null;
         double bestScore = Double.MAX_VALUE;
+        boolean stoppedByDeadline = false;
         for (Long key : PENDING) {
-            if (System.nanoTime() >= deadlineNanos) break;
+            if (System.nanoTime() >= deadlineNanos) {
+                stoppedByDeadline = true;
+                break;
+            }
+            priorityCandidatesScanned++;
             long dx = (long) unpackX(key) - playerChunkX;
             long dz = (long) unpackZ(key) - playerChunkZ;
             long distanceSquared = dx * dx + dz * dz;
@@ -162,6 +172,10 @@ public final class ChunkPreparationCoordinator {
                 bestKey = key;
             }
         }
+        if (System.nanoTime() >= deadlineNanos) stoppedByDeadline = true;
+        if (stoppedByDeadline) deadlineScanStops++;
+        lastPriorityScanNanos = System.nanoTime() - scanStart;
+        maxPriorityScanNanos = Math.max(maxPriorityScanNanos, lastPriorityScanNanos);
         if (bestKey != null) PENDING.remove(bestKey);
         return bestKey;
     }
@@ -193,6 +207,8 @@ public final class ChunkPreparationCoordinator {
             "Events: load " + loadedEvents + " | unload " + unloadedEvents
                 + " | indexed " + indexedChunks + " | dropped/capped " + droppedEvents
                 + " | invalidated " + invalidatedEntries,
+            "Priority scan: candidates " + priorityCandidatesScanned + " | deadline stops " + deadlineScanStops
+                + " | last " + (lastPriorityScanNanos / 1_000_000.0) + " ms | max " + (maxPriorityScanNanos / 1_000_000.0) + " ms",
             "Metadata and distance priority only; no chunk requests, mesh building, or renderer changes."
         );
     }
