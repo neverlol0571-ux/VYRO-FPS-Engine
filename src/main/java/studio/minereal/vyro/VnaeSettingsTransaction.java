@@ -24,6 +24,10 @@ public final class VnaeSettingsTransaction {
             this.maximum = maximum;
         }
 
+        boolean accepts(int value) {
+            return value >= minimum && value <= maximum;
+        }
+
         int clamp(int value) {
             return Math.max(minimum, Math.min(maximum, value));
         }
@@ -64,7 +68,8 @@ public final class VnaeSettingsTransaction {
 
         final int current;
         try {
-            current = setting.clamp(access.read(setting));
+            current = access.read(setting);
+            if (!setting.accepts(current)) return Result.ACCESS_FAILED;
         } catch (RuntimeException exception) {
             return Result.ACCESS_FAILED;
         }
@@ -75,7 +80,7 @@ public final class VnaeSettingsTransaction {
         originals.putIfAbsent(setting, current);
         try {
             access.write(setting, next);
-            int actual = setting.clamp(access.read(setting));
+            int actual = access.read(setting);
             if (actual != next) {
                 access.write(setting, current);
                 return Result.ACCESS_FAILED;
