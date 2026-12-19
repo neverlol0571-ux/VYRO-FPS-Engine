@@ -39,12 +39,12 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
   - `/vyrofps compatibility` — detected optimization-mod families and compatibility notes.
   - `/vyrofps stutter` — rolling HUD frame-interval, long-frame and heap observations.
   - `/vyrofps health` — read-only frame/heap pressure summary.
-  - `/vyrofps chunks` — bounded index, pending work, cache use, lifecycle counters, and deadline-bounded priority-scan telemetry.
+  - `/vyrofps chunks` — bounded index, pending work, cache use, lifecycle counters, section-profile samples, and deadline-bounded priority-scan telemetry.
   - `/vyrofps scheduler` — scheduler queue, adaptive budget mode, queue wait, actual slice durations, budget overruns, and execution counters.
   - `/vyrofps scheduler on|off` — enable or pause optional VYRO tasks.
   - `/vyrofps report` — combined diagnostic report.
 
-**Important:** chunk indexing is metadata-only groundwork, not chunk mesh preparation or a direct FPS optimization. It does not request chunks, preload unseen terrain, or replace Sodium's renderer.
+**Important:** chunk indexing and section profiles are metadata/diagnostics groundwork, not chunk mesh preparation or a direct FPS optimization. Section profiles are point-in-time summaries and are never treated as authoritative render data. It does not request chunks, preload unseen terrain, or replace Sodium's renderer.
 
 ## Measurement limitations
 
