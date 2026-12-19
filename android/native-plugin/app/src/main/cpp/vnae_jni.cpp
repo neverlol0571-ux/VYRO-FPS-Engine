@@ -9,7 +9,7 @@
 namespace {
 constexpr jint kBridgeProtocolVersion = 1;
 // Capability bit 0 means a complete, tested inference backend. Merely finding
-// the ONNX Runtime shared library must never advertise model inference.
+// the ONNX Runtime shared library or its API table must never advertise inference.
 constexpr jint kCapabilities = 0;
 
 using OrtGetApiBaseFn = const OrtApiBase* (ORT_API_CALL*)();
@@ -39,12 +39,33 @@ const RuntimeProbe& GetRuntimeProbe() {
         if (base == nullptr || base->GetApi == nullptr ||
             base->GetVersionString == nullptr) return;
 
-        // Verify that the runtime supports the API version used by this build
-        // before reporting it as available.
-        if (base->GetApi(ORT_API_VERSION) == nullptr) return;
+        // Verify the exact API table and every primitive needed by the planned
+        // session/tensor/run path. This is still only an ABI readiness probe:
+        // no environment, session, model, tensor, or inference is created here.
+        const OrtApi* api = base->GetApi(ORT_API_VERSION);
+        if (api == nullptr ||
+            api->CreateEnv == nullptr ||
+            api->CreateSessionOptions == nullptr ||
+            api->SetIntraOpNumThreads == nullptr ||
+            api->CreateSession == nullptr ||
+            api->CreateCpuMemoryInfo == nullptr ||
+            api->CreateTensorWithDataAsOrtValue == nullptr ||
+            api->Run == nullptr ||
+            api->GetTensorTypeAndShape == nullptr ||
+            api->GetDimensionsCount == nullptr ||
+            api->GetDimensions == nullptr ||
+            api->GetTensorElementType == nullptr ||
+            api->GetTensorMutableData == nullptr ||
+            api->ReleaseEnv == nullptr ||
+            api->ReleaseSessionOptions == nullptr ||
+            api->ReleaseSession == nullptr ||
+            api->ReleaseMemoryInfo == nullptr ||
+            api->ReleaseValue == nullptr ||
+            api->ReleaseTensorTypeAndShapeInfo == nullptr ||
+            api->ReleaseStatus == nullptr) return;
 
         const char* version = base->GetVersionString();
-        if (version == nullptr || version[0] == '\0') return;
+        if (version == nullptr || version[0] == '\\0') return;
         probe.version = version;
         probe.available = true;
     });
