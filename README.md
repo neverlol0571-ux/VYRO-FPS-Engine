@@ -95,6 +95,8 @@ The HUD overlays and all periodic chunk/entity/frame sampling are disabled by de
 
 ## VYRO Neural Adaptive Engine (VNAE) — foundation
 
+See [VNAE architecture and memory contract](docs/VNAE-architecture.md) for the full design.
+
 VNAE is a staged local adaptive-performance subsystem. Its first implementation is a tiny deterministic controller, not a resident language model:
 
 - `/vyrofps ai on|off|status` enables, disables, or reports it. It is OFF by default.
