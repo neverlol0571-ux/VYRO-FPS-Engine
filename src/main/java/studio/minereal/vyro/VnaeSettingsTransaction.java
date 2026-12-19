@@ -24,17 +24,9 @@ public final class VnaeSettingsTransaction {
             this.maximum = maximum;
         }
 
-        boolean accepts(int value) {
-            return value >= minimum && value <= maximum;
-        }
-
-        int clamp(int value) {
-            return Math.max(minimum, Math.min(maximum, value));
-        }
-
-        int lowerByOne(int current) {
-            return clamp(current - 1);
-        }
+        boolean accepts(int value) { return value >= minimum && value <= maximum; }
+        int clamp(int value) { return Math.max(minimum, Math.min(maximum, value)); }
+        int lowerByOne(int current) { return clamp(current - 1); }
     }
 
     public interface Access {
@@ -43,7 +35,7 @@ public final class VnaeSettingsTransaction {
     }
 
     public enum Result { APPLIED, NO_CHANGE, BUSY, INVALID_SAMPLE, ACCESS_FAILED }
-    public enum Verification { PENDING, KEPT, ROLLED_BACK, NO_PENDING_CHANGE }
+    public enum Verification { PENDING, KEPT, ROLLED_BACK, RESTORE_FAILED, NO_PENDING_CHANGE }
 
     private static final double MAX_REGRESSION_RATIO = 1.05;
     private static final double MAX_REGRESSION_ABSOLUTE_MS = 1.0;
@@ -52,7 +44,6 @@ public final class VnaeSettingsTransaction {
     private final Map<Setting, Integer> originals = new EnumMap<>(Setting.class);
     private Setting pending;
     private int pendingPrevious;
-    private int pendingApplied;
     private double baselineP95Ms;
 
     public VnaeSettingsTransaction(Access access) {
@@ -60,7 +51,6 @@ public final class VnaeSettingsTransaction {
         this.access = access;
     }
 
-    /** Applies exactly one conservative step. A second change is blocked until verification. */
     public synchronized Result applyOneStep(Setting setting, double baselineP95Ms) {
         if (setting == null) return Result.ACCESS_FAILED;
         if (pending != null) return Result.BUSY;
@@ -82,12 +72,11 @@ public final class VnaeSettingsTransaction {
             access.write(setting, next);
             int actual = access.read(setting);
             if (actual != next) {
-                access.write(setting, current);
+                try { access.write(setting, current); } catch (RuntimeException ignored) { }
                 return Result.ACCESS_FAILED;
             }
             pending = setting;
             pendingPrevious = current;
-            pendingApplied = next;
             this.baselineP95Ms = baselineP95Ms;
             return Result.APPLIED;
         } catch (RuntimeException exception) {
@@ -96,51 +85,59 @@ public final class VnaeSettingsTransaction {
         }
     }
 
-    /** Call only after a comparable measurement window has completed. */
     public synchronized Verification verify(double measuredP95Ms) {
         if (pending == null) return Verification.NO_PENDING_CHANGE;
         if (!Double.isFinite(measuredP95Ms) || measuredP95Ms <= 0.0) {
-            rollbackPending();
-            return Verification.ROLLED_BACK;
+            return rollbackPending() ? Verification.ROLLED_BACK : Verification.RESTORE_FAILED;
         }
 
         double allowed = Math.max(baselineP95Ms * MAX_REGRESSION_RATIO,
             baselineP95Ms + MAX_REGRESSION_ABSOLUTE_MS);
         if (measuredP95Ms > allowed) {
-            rollbackPending();
-            return Verification.ROLLED_BACK;
+            return rollbackPending() ? Verification.ROLLED_BACK : Verification.RESTORE_FAILED;
         }
 
         pending = null;
         return Verification.KEPT;
     }
 
-    /** Restores every setting VNAE has touched to the value seen before its first change. */
+    /**
+     * Restores and verifies each original value. Failed entries remain recorded
+     * so a later restore attempt can retry instead of silently losing the user's value.
+     */
     public synchronized boolean restoreAll() {
         boolean success = true;
-        if (pending != null) rollbackPending();
-        for (Map.Entry<Setting, Integer> entry : originals.entrySet()) {
+        for (Map.Entry<Setting, Integer> entry : originals.entrySet().toArray(Map.Entry[]::new)) {
+            Setting setting = entry.getKey();
+            int original = entry.getValue();
             try {
-                access.write(entry.getKey(), entry.getValue());
+                access.write(setting, original);
+                if (access.read(setting) == original) {
+                    originals.remove(setting);
+                } else {
+                    success = false;
+                }
             } catch (RuntimeException exception) {
                 success = false;
             }
         }
-        originals.clear();
-        pending = null;
-        return success;
+        if (success && originals.isEmpty()) pending = null;
+        return success && originals.isEmpty();
     }
 
     public synchronized boolean hasPendingChange() { return pending != null; }
     public synchronized int changedSettingCount() { return originals.size(); }
     public synchronized Setting pendingSetting() { return pending; }
 
-    private void rollbackPending() {
+    private boolean rollbackPending() {
+        if (pending == null) return true;
         try {
             access.write(pending, pendingPrevious);
+            if (access.read(pending) != pendingPrevious) return false;
+            pending = null;
+            return true;
         } catch (RuntimeException ignored) {
-            // The caller can still invoke restoreAll; do not let an adapter failure crash the client.
+            return false;
         }
-        pending = null;
     }
 }
