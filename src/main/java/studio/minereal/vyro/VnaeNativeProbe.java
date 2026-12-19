@@ -1,11 +1,12 @@
 package studio.minereal.vyro;
 
 /**
- * Explicit, opt-in JNI packaging probe.
+ * Explicit, opt-in JNI packaging/runtime probe.
  *
- * This class is never loaded during normal client startup. Protocol v1 currently
- * proves only that MojoLauncher's native-library search path can resolve VYRO's
- * library. Capability bit 0 stays clear until a real ONNX Runtime backend exists.
+ * This class is never loaded during normal client startup. Protocol v1 proves
+ * that MojoLauncher's native-library search path resolves VYRO's JNI library.
+ * It also checks whether the ONNX Runtime C ABI can be opened. That check does
+ * not create a session or run a model; capability bit 0 therefore stays clear.
  */
 public final class VnaeNativeProbe {
     public static final int PROTOCOL_VERSION = 1;
@@ -29,16 +30,21 @@ public final class VnaeNativeProbe {
             if (version != PROTOCOL_VERSION) {
                 return new Result(false, version, capabilities, "JNI protocol mismatch");
             }
-            if ((capabilities & CAPABILITY_ONNX_RUNTIME) == 0) {
+
+            String runtimeVersion = nativeOnnxRuntimeVersion();
+            if (runtimeVersion == null || runtimeVersion.isBlank()) {
                 return new Result(true, version, capabilities,
-                    "JNI loaded; ONNX Runtime is not linked in this packaging probe");
+                    "JNI loaded; ONNX Runtime C ABI could not be opened; inference unavailable");
             }
-            return new Result(true, version, capabilities, "JNI and ONNX capability advertised");
+            return new Result(true, version, capabilities,
+                "ONNX Runtime " + runtimeVersion + " loaded; model inference is not implemented yet");
         } catch (LinkageError failure) {
-            return new Result(false, 0, 0, failure.getClass().getSimpleName() + ": " + failure.getMessage());
+            return new Result(false, 0, 0,
+                failure.getClass().getSimpleName() + ": " + failure.getMessage());
         }
     }
 
     private static native int nativeProtocolVersion();
     private static native int nativeCapabilities();
+    private static native String nativeOnnxRuntimeVersion();
 }
