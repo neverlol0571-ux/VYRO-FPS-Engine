@@ -4,6 +4,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -83,6 +84,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
                 if (VnaeController.isEnabled()) VnaeController.recordFrame(System.nanoTime());
             }
         );
+        ClientWorldEvents.UNLOAD.register((client, world) -> VnaeSettingsRuntime.restore(client));
         registerCommands();
         LOGGER.info("VYRO FPS Engine initialized. Diagnostics are read-only; graphics settings are untouched.");
     }
@@ -184,9 +186,33 @@ public final class VyroFpsEngine implements ClientModInitializer {
                         }))
                     .then(ClientCommandManager.literal("off")
                         .executes(context -> {
+                            boolean restored = VnaeSettingsRuntime.restore(MinecraftClient.getInstance());
                             VnaeController.setEnabled(false);
-                            context.getSource().sendFeedback(Text.literal("VNAE: OFF"));
+                            context.getSource().sendFeedback(Text.literal("VNAE: OFF | settings restored: " + restored));
                             return 1;
+                        }))
+                    .then(ClientCommandManager.literal("apply")
+                        .executes(context -> {
+                            if (!VnaeController.isEnabled()) {
+                                context.getSource().sendFeedback(Text.literal("VNAE is OFF. Run /vyrofps ai on first."));
+                                return 0;
+                            }
+                            double p95 = VnaeController.frameP95Ms();
+                            if (!Double.isFinite(p95)) {
+                                context.getSource().sendFeedback(Text.literal("VNAE is still collecting frame samples. Wait a little, then retry."));
+                                return 0;
+                            }
+                            var result = VnaeSettingsRuntime.applySuggested(
+                                MinecraftClient.getInstance(), p95, VnaeController.heapPercent());
+                            context.getSource().sendFeedback(Text.literal("VNAE graphics adjustment: " + result
+                                + " | one reversible step at most; use /vyrofps ai restore to undo."));
+                            return result == VnaeSettingsTransaction.Result.APPLIED ? 1 : 0;
+                        }))
+                    .then(ClientCommandManager.literal("restore")
+                        .executes(context -> {
+                            boolean restored = VnaeSettingsRuntime.restore(MinecraftClient.getInstance());
+                            context.getSource().sendFeedback(Text.literal("VNAE settings restored: " + restored));
+                            return restored ? 1 : 0;
                         }))
                     .then(ClientCommandManager.literal("status")
                         .executes(context -> {
