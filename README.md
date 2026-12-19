@@ -27,6 +27,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
   - maximum two short task slices per client tick;
   - approximately 1 ms scheduling budget per tick;
   - records actual slice duration, budget overruns, queue high-water mark, failures and rejected submissions;
+  - adapts only VYRO's optional-work budget to recent smoothed HUD frame intervals, pausing optional slices during severe frame spikes and using a conservative fallback when HUD samples are stale;
   - clears queued work when the client world changes;
   - catches and reports task exceptions; can be paused with a command.
 - Generic access-ordered cache utility with both entry-count and estimated-byte limits, plus eviction accounting.
@@ -38,7 +39,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
   - `/vyrofps stutter` — rolling HUD frame-interval, long-frame and heap observations.
   - `/vyrofps health` — read-only frame/heap pressure summary.
   - `/vyrofps chunks` — bounded index, pending work, cache use, lifecycle counters, and deadline-bounded priority-scan telemetry.
-  - `/vyrofps scheduler` — scheduler queue, actual slice durations, budget overruns, and execution counters.
+  - `/vyrofps scheduler` — scheduler queue, adaptive budget mode, actual slice durations, budget overruns, and execution counters.
   - `/vyrofps scheduler on|off` — enable or pause optional VYRO tasks.
   - `/vyrofps report` — combined diagnostic report.
 
