@@ -52,6 +52,7 @@ public final class ChunkPreparationCoordinator {
             LOADED_KEYS.remove(oldest);
             PRIORITIES.invalidate(oldest);
             PENDING_KEYS.remove(oldest);
+            PENDING.remove(oldest);
             droppedEvents++;
         }
 
@@ -72,6 +73,7 @@ public final class ChunkPreparationCoordinator {
         if (PRIORITIES.get(key) != null) invalidatedEntries++;
         PRIORITIES.invalidate(key);
         PENDING_KEYS.remove(key);
+        PENDING.remove(key);
     }
 
     /** Called on the client thread after the scheduler tick. */
