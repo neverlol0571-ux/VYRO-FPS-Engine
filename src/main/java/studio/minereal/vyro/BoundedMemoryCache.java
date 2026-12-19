@@ -44,6 +44,10 @@ public final class BoundedMemoryCache<K, V> {
         return entries.containsKey(key);
     }
 
+    public synchronized boolean containsKey(K key) {
+        return entries.containsKey(key);
+    }
+
     public synchronized void invalidate(K key) {
         Entry<V> removed = entries.remove(key);
         if (removed != null) currentWeight -= removed.weight;
