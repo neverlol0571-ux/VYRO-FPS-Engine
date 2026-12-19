@@ -20,7 +20,7 @@ permissions:
 
 concurrency:
   group: vyro-native-probe-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   package-arm64-probe:
