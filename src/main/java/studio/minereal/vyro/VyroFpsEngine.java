@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -84,7 +85,10 @@ public final class VyroFpsEngine implements ClientModInitializer {
                 if (VnaeController.isEnabled()) VnaeController.recordFrame(System.nanoTime());
             }
         );
-        ClientWorldEvents.UNLOAD.register((client, world) -> VnaeSettingsRuntime.restore(client));
+        ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> {
+            if (world == null) VnaeSettingsRuntime.restore(client);
+        });
+        ClientLifecycleEvents.CLIENT_STOPPING.register(VnaeSettingsRuntime::restore);
         registerCommands();
         LOGGER.info("VYRO FPS Engine initialized. Diagnostics are read-only; graphics settings are untouched.");
     }
