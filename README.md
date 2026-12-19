@@ -1,6 +1,6 @@
 # VYRO FPS Engine
 
-**Android-first Fabric diagnostics and performance foundation for Minecraft Java 1.21.11.**
+**Android-first Fabric diagnostics and compatibility foundation for Minecraft Java 1.21.11.**
 
 VYRO FPS Engine is designed for Android Java launchers and existing Fabric modpacks. Stability and compatibility take priority over aggressive tuning.
 
@@ -14,19 +14,21 @@ VYRO FPS Engine is designed for Android Java launchers and existing Fabric modpa
 
 The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device name is not inferred from that identifier.
 
-## Current implementation
+## Implemented
 
 - Client-only Fabric entrypoint.
-- Read-only platform and JVM diagnostics in the startup log.
+- Read-only platform and JVM diagnostics.
 - Rolling 120-sample client-loop interval statistics: last, average, p95 and maximum.
-- Heap usage and high-usage warning.
+- Heap usage with a high-usage warning.
 - Loaded Fabric mod inventory.
-- In-game commands:
+- Read-only compatibility overview for known optimization-mod families.
+- Commands:
   - `/vyrofps status` — runtime, heap, client-loop interval and world state.
   - `/vyrofps mods` — loaded mod inventory.
-  - `/vyrofps report` — both reports.
+  - `/vyrofps compatibility` — detected optimization-mod families and compatibility notes.
+  - `/vyrofps report` — combined diagnostic report.
 
-**Important measurement distinction:** the current tick callback measures intervals between client tick callbacks. It is not a GPU frame-time measurement and must not be presented as FPS. A future renderer-level monitor requires a compatible, validated integration.
+**Measurement limitation:** the current tick callback measures intervals between client tick callbacks. It is not GPU frame time and must not be presented as FPS. Renderer-level timing requires a separate integration validated against Sodium and the target launcher.
 
 ## Compatibility policy
 
@@ -36,33 +38,26 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
 4. Detect Android limitations gracefully. Desktop-only OSHI probes and PCI/desktop GPU enumeration are not required.
 5. Collect diagnostics before enabling any adaptive behavior.
 6. Treat warnings from another mod (including the Aoba/Sodium target mismatch in the supplied log) as compatibility findings, not as permission to patch that mod.
+7. A shared feature category is not automatically a mod conflict; the compatibility command reports detection, not a guarantee of interoperability.
 
-## Planned next modules
+## Planned engineering milestones
 
-- Android-aware renderer/GPU identification through supported runtime interfaces.
-- Renderer-level frame-time monitoring, validated against Sodium and the target launcher.
+- Renderer-level frame-time monitoring validated with Sodium.
 - Tick-stall attribution and chunk/world-load diagnostics.
-- Compatibility checks for known optimization mods.
-- Optional adaptive controller, disabled until measurements and user opt-in.
+- More precise compatibility rules based on actual mod versions and runtime evidence.
+- Optional adaptive controller, disabled until measurements and explicit user opt-in.
 - In-game diagnostics screen and exportable report.
+- Device testing on the target Android launcher before any performance claims.
 
-## Build
+## Build and validation
 
-Requirements: JDK 21 and Gradle 8.14.3 or a compatible Gradle installation.
+The project uses JDK 21 and Fabric Loom. GitHub Actions currently builds the project successfully on the configured CI runner. The build artifact is produced as a Fabric mod JAR in `build/libs/`.
 
-```bash
-gradle build
-```
-
-The distributable mod JAR is written to `build/libs/`.
-
-## Validation status
-
-Source has been committed, but a successful CI build has **not** yet been confirmed. The first GitHub Actions run ended before any job steps were reported; its logs are unavailable through the current connection. Do not treat the project as install-ready until a successful build and an on-device launch test are recorded.
+A successful CI build confirms compilation and packaging, **not** successful loading on the target phone. On-device launch and compatibility testing are still required.
 
 ## License
 
-The project is licensed under the MIT License. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
 
 ---
 
