@@ -309,8 +309,9 @@ public final class VyroClickGui implements ClientModInitializer {
                     panelX + 18, y + 5, active ? GREEN : WHITE);
             }
             if (panelHeight >= 260) {
-                context.drawTextWithShadow(textRenderer, Text.literal("M — закрыть  ·  клик по метке — выбрать"),
-                    panelX + 14, panelY + panelHeight - 20, MUTED);
+                String dimensionState = Waypoints.getWaypointDimensionStatus(Waypoints.getSelectedIndex());
+                context.drawTextWithShadow(textRenderer, Text.literal(dimensionState + "  ·  M — закрыть"),
+                    panelX + 14, panelY + panelHeight - 20, dimensionState.equals("ДРУГАЯ РАЗМЕРНОСТЬ") ? ORANGE : MUTED);
             }
         }
 
