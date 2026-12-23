@@ -164,8 +164,10 @@ public final class Waypoints {
                 + format(point.x) + " " + format(point.y) + " " + format(point.z);
         }
         int width = Math.max(client.textRenderer.getWidth(heading), client.textRenderer.getWidth(line));
-        int x = 8;
-        int y = 62;
+        // Keep navigation separate from the top-left minimap and its XYZ input panel.
+        int screenWidth = client.getWindow().getScaledWidth();
+        int x = Math.max(8, screenWidth - width - 13);
+        int y = 8;
         context.fill(x - 5, y - 4, x + width + 7, y + 34, 0xB0101010);
         context.fill(x - 5, y - 4, x - 2, y + 34, 0xFFF97316);
         context.drawTextWithShadow(client.textRenderer, Text.literal(heading), x, y, 0xFFF97316);
