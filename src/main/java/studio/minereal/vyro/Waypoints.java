@@ -165,16 +165,26 @@ public final class Waypoints {
         Properties properties = new Properties();
         try (InputStream input = Files.newInputStream(FILE)) {
             properties.load(input);
-            int count = Math.min(256, Integer.parseInt(properties.getProperty("count", "0")));
+            int count = Math.max(0, Math.min(256, Integer.parseInt(properties.getProperty("count", "0"))));
             for (int i = 0; i < count; i++) {
                 String prefix = "point." + i + ".";
-                POINTS.add(new Point(properties.getProperty(prefix + "name", "Point" + (i + 1)),
-                    Double.parseDouble(properties.getProperty(prefix + "x", "0")),
-                    Double.parseDouble(properties.getProperty(prefix + "y", "0")),
-                    Double.parseDouble(properties.getProperty(prefix + "z", "0")),
-                    properties.getProperty(prefix + "dimension", "")));
+                try {
+                    double x = Double.parseDouble(properties.getProperty(prefix + "x", "NaN"));
+                    double y = Double.parseDouble(properties.getProperty(prefix + "y", "NaN"));
+                    double z = Double.parseDouble(properties.getProperty(prefix + "z", "NaN"));
+                    if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) {
+                        VyroFpsEngine.LOGGER.warn("Skipping invalid VYRO waypoint at index {}", i);
+                        continue;
+                    }
+                    String name = properties.getProperty(prefix + "name", "Point" + (i + 1));
+                    String dimension = properties.getProperty(prefix + "dimension", "");
+                    POINTS.add(new Point(name, x, y, z, dimension));
+                } catch (NumberFormatException exception) {
+                    VyroFpsEngine.LOGGER.warn("Skipping malformed VYRO waypoint at index {}", i);
+                }
             }
-            selected = POINTS.isEmpty() ? 0 : Math.floorMod(Integer.parseInt(properties.getProperty("selected", "0")), POINTS.size());
+            selected = POINTS.isEmpty() ? 0
+                : Math.floorMod(Integer.parseInt(properties.getProperty("selected", "0")), POINTS.size());
         } catch (IOException | NumberFormatException exception) {
             POINTS.clear();
             selected = 0;
