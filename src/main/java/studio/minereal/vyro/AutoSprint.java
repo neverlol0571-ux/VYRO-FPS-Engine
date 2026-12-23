@@ -79,8 +79,13 @@ public final class AutoSprint {
             && !player.horizontalCollision;
 
         if (canAutoSprint) {
-            player.setSprinting(true);
-            autoStartedSprint = true;
+            // Do not claim ownership of a sprint that the player already started.
+            // This prevents the helper from cancelling a manually initiated sprint
+            // when its own conditions later become false.
+            if (!player.isSprinting()) {
+                player.setSprinting(true);
+                autoStartedSprint = true;
+            }
         } else if (autoStartedSprint) {
             stopOwnedSprint(player);
         }
