@@ -358,7 +358,7 @@ public final class VyroClickGui implements ClientModInitializer {
             panelHeight = Math.max(120, Math.min(360, height - 20));
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
-            mapCellSize = height < 230 ? 2 : height < 300 ? 3 : 4;
+            mapCellSize = height < 280 ? 2 : height < 360 ? 3 : 4;
             mapTopOffset = height < 300 ? 46 : 54;
             int mapSize = 25 * mapCellSize;
             inputLabelY = mapTopOffset + mapSize + 5;
