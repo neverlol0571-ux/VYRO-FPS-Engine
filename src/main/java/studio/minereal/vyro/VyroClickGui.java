@@ -245,6 +245,12 @@ public final class VyroClickGui implements ClientModInitializer {
         private int panelWidth;
         private int panelHeight;
         private int listTop;
+        private int mapCellSize;
+        private int mapTopOffset;
+        private int inputLabelY;
+        private int inputY;
+        private int feedbackY;
+        private int listHeaderY;
 
         WaypointScreen() {
             super(Text.literal("VYRO Waypoints"));
@@ -252,17 +258,24 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         protected void init() {
-            panelWidth = Math.min(340, width - 20);
-            panelHeight = Math.min(360, height - 20);
+            panelWidth = Math.max(180, Math.min(340, width - 20));
+            panelHeight = Math.max(120, Math.min(360, height - 20));
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
-            coordinates = new TextFieldWidget(textRenderer, panelX + 14, panelY + 174,
+            mapCellSize = height < 230 ? 2 : height < 300 ? 3 : 4;
+            mapTopOffset = height < 300 ? 46 : 54;
+            int mapSize = 25 * mapCellSize;
+            inputLabelY = mapTopOffset + mapSize + 5;
+            inputY = inputLabelY + 14;
+            feedbackY = inputY + 24;
+            listHeaderY = feedbackY + 20;
+            listTop = panelY + listHeaderY + 18;
+            coordinates = new TextFieldWidget(textRenderer, panelX + 14, panelY + inputY,
                 panelWidth - 28, 20, Text.literal("XYZ"));
             coordinates.setMaxLength(80);
             coordinates.setPlaceholder(Text.literal("120 64 -350"));
             addDrawableChild(coordinates);
             setInitialFocus(coordinates);
-            listTop = panelY + 236;
             MiniMapHud.setPreviewEnabled(true);
         }
 
@@ -274,16 +287,18 @@ public final class VyroClickGui implements ClientModInitializer {
             context.drawTextWithShadow(textRenderer, Text.literal("VYRO  WAYPOINTS"),
                 panelX + 14, panelY + 15, ORANGE);
             context.drawTextWithShadow(textRenderer, Text.literal("КАРТА  •  УЖЕ ЗАГРУЖЕННЫЕ ЧАНКИ"),
-                panelX + 14, panelY + 38, WHITE);
-            MiniMapHud.renderMapOnly(context, panelX + 14, panelY + 54);
+                panelX + 14, panelY + 30, WHITE);
+            MiniMapHud.renderMapOnly(context, panelX + 14, panelY + mapTopOffset, mapCellSize);
             context.drawTextWithShadow(textRenderer, Text.literal("КООРДИНАТЫ XYZ  ·  ENTER — СОХРАНИТЬ"),
-                panelX + 14, panelY + 160, WHITE);
+                panelX + 14, panelY + inputLabelY, WHITE);
             super.render(context, mouseX, mouseY, delta);
             context.drawTextWithShadow(textRenderer, Text.literal(feedback),
-                panelX + 14, panelY + 198, feedback.startsWith("Сохранена") ? GREEN : MUTED);
-            context.drawTextWithShadow(textRenderer, Text.literal("СОХРАНЁННЫЕ МЕТКИ  ·  " + Waypoints.getWaypointCount()),
-                panelX + 14, panelY + 218, ORANGE);
-            int maxRows = Math.max(0, (panelY + panelHeight - 42 - listTop) / 20);
+                panelX + 14, panelY + feedbackY, feedback.startsWith("Сохранена") ? GREEN : MUTED);
+            int maxRows = Math.max(0, (panelY + panelHeight - 30 - listTop) / 20);
+            if (maxRows > 0) {
+                context.drawTextWithShadow(textRenderer, Text.literal("СОХРАНЁННЫЕ МЕТКИ  ·  " + Waypoints.getWaypointCount()),
+                    panelX + 14, panelY + listHeaderY, ORANGE);
+            }
             for (int i = 0; i < Math.min(Waypoints.getWaypointCount(), maxRows); i++) {
                 int y = listTop + i * 20;
                 boolean active = i == Waypoints.getSelectedIndex();
@@ -293,8 +308,10 @@ public final class VyroClickGui implements ClientModInitializer {
                     Text.literal((active ? "▶ " : "  ") + Waypoints.getWaypointSummary(i)),
                     panelX + 18, y + 5, active ? GREEN : WHITE);
             }
-            context.drawTextWithShadow(textRenderer, Text.literal("M — закрыть  ·  клик по метке — выбрать"),
-                panelX + 14, panelY + panelHeight - 24, MUTED);
+            if (panelHeight >= 260) {
+                context.drawTextWithShadow(textRenderer, Text.literal("M — закрыть  ·  клик по метке — выбрать"),
+                    panelX + 14, panelY + panelHeight - 20, MUTED);
+            }
         }
 
         @Override
