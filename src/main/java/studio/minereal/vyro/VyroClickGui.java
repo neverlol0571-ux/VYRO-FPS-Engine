@@ -315,8 +315,8 @@ public final class VyroClickGui implements ClientModInitializer {
                 return true;
             }
             if (keyCode == GLFW.GLFW_KEY_ENTER && coordinates != null) {
-                if (Waypoints.getWaypointCount() >= 256) {
-                    feedback = "Достигнут лимит 256 меток";
+                if (Waypoints.getWaypointCount() >= Waypoints.MAX_WAYPOINTS) {
+                    feedback = "Достигнут лимит " + Waypoints.MAX_WAYPOINTS + " меток";
                 } else if (Waypoints.addCoordinates(coordinates.getText())) {
                     feedback = "Метка сохранена";
                     coordinates.setText("");
@@ -443,8 +443,8 @@ public final class VyroClickGui implements ClientModInitializer {
                 return true;
             }
             if (keyCode == GLFW.GLFW_KEY_ENTER && coordinates != null) {
-                if (Waypoints.getWaypointCount() >= 256) {
-                    feedback = "Достигнут лимит 256 меток";
+                if (Waypoints.getWaypointCount() >= Waypoints.MAX_WAYPOINTS) {
+                    feedback = "Достигнут лимит " + Waypoints.MAX_WAYPOINTS + " меток";
                 } else if (Waypoints.addCoordinates(coordinates.getText())) {
                     feedback = "Сохранена новая метка";
                     coordinates.setText("");
