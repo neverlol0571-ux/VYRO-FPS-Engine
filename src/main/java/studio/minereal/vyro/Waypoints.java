@@ -14,6 +14,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
@@ -230,13 +232,30 @@ public final class Waypoints {
             properties.setProperty(prefix + "z", Double.toString(point.z));
             properties.setProperty(prefix + "dimension", point.dimension);
         }
+        Path temporary = null;
         try {
-            Files.createDirectories(FILE.getParent());
-            try (OutputStream output = Files.newOutputStream(FILE)) {
+            Path directory = FILE.getParent();
+            Files.createDirectories(directory);
+            temporary = Files.createTempFile(directory, "vyro-waypoints-", ".tmp");
+            try (OutputStream output = Files.newOutputStream(temporary)) {
                 properties.store(output, "VYRO local waypoints");
+            }
+            try {
+                Files.move(temporary, FILE, StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException exception) {
+                Files.move(temporary, FILE, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException exception) {
             VyroFpsEngine.LOGGER.warn("Could not save VYRO waypoints", exception);
+        } finally {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException exception) {
+                    VyroFpsEngine.LOGGER.debug("Could not remove temporary VYRO waypoint file", exception);
+                }
+            }
         }
     }
 
