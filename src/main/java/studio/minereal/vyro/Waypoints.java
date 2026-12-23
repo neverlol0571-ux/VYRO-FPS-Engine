@@ -72,7 +72,10 @@ public final class Waypoints {
             if (!point.dimension.isEmpty() && !point.dimension.equals(dimension)) continue;
             int chunkX = ((int) Math.floor(point.x)) >> 4;
             int chunkZ = ((int) Math.floor(point.z)) >> 4;
-            offsets.add(new int[]{chunkX - playerChunkX, chunkZ - playerChunkZ, i == selected ? 1 : 0});
+            int subX = Math.floorMod((int) Math.floor(point.x), 16) / 4;
+            int subZ = Math.floorMod((int) Math.floor(point.z), 16) / 4;
+            offsets.add(new int[]{chunkX - playerChunkX, chunkZ - playerChunkZ,
+                subX, subZ, i == selected ? 1 : 0});
         }
         return offsets;
     }
