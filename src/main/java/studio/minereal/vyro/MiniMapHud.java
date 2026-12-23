@@ -1,0 +1,172 @@
+package studio.minereal.vyro;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.block.MapColor;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.Heightmap;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.ChunkStatus;
+
+/**
+ * Small terrain overview based exclusively on full chunks already present in the
+ * client world. Chunk lookups are explicitly non-loading and sampling is spread
+ * over client ticks to avoid a large one-frame workload.
+ */
+public final class MiniMapHud {
+    private static final int RADIUS = 12;
+    private static final int SIDE = RADIUS * 2 + 1;
+    private static final int CELL = 4;
+    private static final int MAP_SIZE = SIDE * CELL;
+    private static final int[][] COLORS = new int[SIDE][SIDE];
+    private static final boolean[][] KNOWN = new boolean[SIDE][SIDE];
+
+    private static boolean enabled;
+    private static Object observedWorld;
+    private static int centerChunkX = Integer.MIN_VALUE;
+    private static int centerChunkZ = Integer.MIN_VALUE;
+    private static int scanIndex = SIDE * SIDE;
+    private static int refreshTicks;
+    private static int cachedPlayerX;
+    private static int cachedPlayerY;
+    private static int cachedPlayerZ;
+
+    private MiniMapHud() {}
+
+    public static void initialize() {
+        HudElementRegistry.attachElementAfter(
+            VanillaHudElements.HOTBAR,
+            Identifier.of(VyroFpsEngine.MOD_ID, "minimap"),
+            MiniMapHud::render
+        );
+        ClientTickEvents.END_CLIENT_TICK.register(MiniMapHud::tick);
+    }
+
+    public static void setEnabled(boolean value) {
+        enabled = value;
+        if (!value) clearMap();
+    }
+
+    public static boolean isEnabled() {
+        return enabled;
+    }
+
+    private static void tick(MinecraftClient client) {
+        if (!enabled || client.world == null || client.player == null) {
+            if (client.world == null) {
+                observedWorld = null;
+                centerChunkX = Integer.MIN_VALUE;
+                centerChunkZ = Integer.MIN_VALUE;
+                scanIndex = SIDE * SIDE;
+            }
+            return;
+        }
+
+        if (observedWorld != client.world) {
+            observedWorld = client.world;
+            centerChunkX = Integer.MIN_VALUE;
+            centerChunkZ = Integer.MIN_VALUE;
+            clearMap();
+        }
+
+        int playerChunkX = client.player.getChunkPos().x;
+        int playerChunkZ = client.player.getChunkPos().z;
+        if (playerChunkX != centerChunkX || playerChunkZ != centerChunkZ) {
+            centerChunkX = playerChunkX;
+            centerChunkZ = playerChunkZ;
+            clearMap();
+            scanIndex = 0;
+            refreshTicks = 0;
+        }
+
+        if (++refreshTicks >= 20 && scanIndex >= SIDE * SIDE) {
+            refreshTicks = 0;
+            scanIndex = 0;
+        }
+
+        // At most 64 already-loaded chunk samples per tick.
+        int processed = 0;
+        while (scanIndex < SIDE * SIDE && processed < 64) {
+            int index = scanIndex++;
+            int mapX = index % SIDE;
+            int mapZ = index / SIDE;
+            int chunkX = centerChunkX + mapX - RADIUS;
+            int chunkZ = centerChunkZ + mapZ - RADIUS;
+            Chunk chunk = client.world.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
+            if (chunk != null && chunk.hasHeightmap(Heightmap.Type.WORLD_SURFACE)) {
+                int localX = 8;
+                int localZ = 8;
+                int surfaceY = chunk.sampleHeightmap(Heightmap.Type.WORLD_SURFACE, localX, localZ) - 1;
+                if (surfaceY >= chunk.getBottomY() && surfaceY <= chunk.getTopYInclusive()) {
+                    BlockPos samplePos = new BlockPos((chunkX << 4) + localX, surfaceY, (chunkZ << 4) + localZ);
+                    MapColor mapColor = chunk.getBlockState(samplePos).getMapColor(chunk, samplePos);
+                    if (mapColor != null && mapColor.color != 0) {
+                        int shade = surfaceY > cachedPlayerY + 8 ? 0x00181818
+                            : surfaceY < cachedPlayerY - 8 ? 0x00202020 : 0;
+                        COLORS[mapX][mapZ] = 0xFF000000 | ((mapColor.color + shade) & 0x00FFFFFF);
+                        KNOWN[mapX][mapZ] = true;
+                    }
+                }
+            }
+            processed++;
+        }
+
+        cachedPlayerX = client.player.getBlockX();
+        cachedPlayerY = client.player.getBlockY();
+        cachedPlayerZ = client.player.getBlockZ();
+    }
+
+    private static void render(DrawContext context, RenderTickCounter tickCounter) {
+        if (!enabled) return;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.world == null || client.options.hudHidden) return;
+
+        int left = 7;
+        int top = 7;
+        int frameWidth = MAP_SIZE + 12;
+        int frameHeight = MAP_SIZE + 29;
+        context.fill(left, top, left + frameWidth, top + frameHeight, 0xD9101118);
+        context.fill(left, top, left + frameWidth, top + 2, 0xFFFF7A18);
+        context.drawTextWithShadow(client.textRenderer,
+            net.minecraft.text.Text.literal("VYRO MAP  •  12 CHUNKS"),
+            left + 6, top + 5, 0xFFFFFFFF);
+
+        int mapLeft = left + 6;
+        int mapTop = top + 17;
+        context.fill(mapLeft - 1, mapTop - 1, mapLeft + MAP_SIZE + 1, mapTop + MAP_SIZE + 1, 0xFF34343A);
+        for (int x = 0; x < SIDE; x++) {
+            for (int z = 0; z < SIDE; z++) {
+                int px = mapLeft + x * CELL;
+                int py = mapTop + z * CELL;
+                if (KNOWN[x][z]) {
+                    context.fill(px, py, px + CELL, py + CELL, COLORS[x][z]);
+                } else {
+                    context.fill(px, py, px + CELL, py + CELL, 0xB8202228);
+                }
+            }
+        }
+
+        int centerX = mapLeft + RADIUS * CELL;
+        int centerZ = mapTop + RADIUS * CELL;
+        context.fill(centerX - 2, centerZ - 2, centerX + 3, centerZ + 3, 0xFFFFFFFF);
+        context.fill(centerX - 1, centerZ - 1, centerX + 2, centerZ + 2, 0xFFFF6B18);
+
+        String coords = cachedPlayerX + "  " + cachedPlayerY + "  " + cachedPlayerZ;
+        context.drawTextWithShadow(client.textRenderer, net.minecraft.text.Text.literal(coords),
+            left + 6, mapTop + MAP_SIZE + 4, 0xFFE5E7EB);
+    }
+
+    private static void clearMap() {
+        for (int x = 0; x < SIDE; x++) {
+            for (int z = 0; z < SIDE; z++) {
+                COLORS[x][z] = 0;
+                KNOWN[x][z] = false;
+            }
+        }
+    }
+}
