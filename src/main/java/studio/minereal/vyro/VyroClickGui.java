@@ -403,6 +403,10 @@ public final class VyroClickGui implements ClientModInitializer {
                 context.drawTextWithShadow(textRenderer, Text.literal(listTitle),
                     panelX + 14, panelY + listHeaderY, ORANGE);
             }
+            if (maxRows > 0 && totalWaypoints == 0) {
+                context.drawTextWithShadow(textRenderer, Text.literal("Пока нет меток — введи XYZ выше"),
+                    panelX + 18, listTop + 5, MUTED);
+            }
             for (int row = 0; row < Math.min(maxRows, totalWaypoints - waypointScrollOffset); row++) {
                 int index = waypointScrollOffset + row;
                 int y = listTop + row * 20;
