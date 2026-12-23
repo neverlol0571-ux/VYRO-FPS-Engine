@@ -173,6 +173,32 @@ public final class MiniMapHud {
             left + 6, mapTop + MAP_SIZE + 4, 0xFFE5E7EB);
     }
 
+    /** Draws the sampled terrain and local waypoint markers inside another VYRO screen. */
+    public static void renderMapOnly(DrawContext context, int mapLeft, int mapTop) {
+        context.fill(mapLeft - 1, mapTop - 1, mapLeft + MAP_SIZE + 1, mapTop + MAP_SIZE + 1, 0xFF34343A);
+        for (int x = 0; x < SIDE; x++) {
+            for (int z = 0; z < SIDE; z++) {
+                int px = mapLeft + x * CELL;
+                int py = mapTop + z * CELL;
+                context.fill(px, py, px + CELL, py + CELL,
+                    KNOWN[x][z] ? COLORS[x][z] : 0xB8202228);
+            }
+        }
+        for (int[] offset : Waypoints.getMapOffsets()) {
+            int dx = offset[0];
+            int dz = offset[1];
+            if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue;
+            int markerX = mapLeft + (RADIUS + dx) * CELL;
+            int markerZ = mapTop + (RADIUS + dz) * CELL;
+            context.fill(markerX - 2, markerZ - 2, markerX + CELL + 2, markerZ + CELL + 2, 0xFF2A1608);
+            context.fill(markerX - 1, markerZ - 1, markerX + CELL + 1, markerZ + CELL + 1, 0xFFFF8A24);
+        }
+        int centerX = mapLeft + RADIUS * CELL;
+        int centerZ = mapTop + RADIUS * CELL;
+        context.fill(centerX - 2, centerZ - 2, centerX + 3, centerZ + 3, 0xFFFFFFFF);
+        context.fill(centerX - 1, centerZ - 1, centerX + 2, centerZ + 2, 0xFFFF6B18);
+    }
+
     private static void clearMap() {
         for (int x = 0; x < SIDE; x++) {
             for (int z = 0; z < SIDE; z++) {
