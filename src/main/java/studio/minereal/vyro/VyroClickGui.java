@@ -271,8 +271,8 @@ public final class VyroClickGui implements ClientModInitializer {
         private TextFieldWidget coordinates;
         private String feedback = "Введи X Y Z и нажми Enter";
         private int panelWidth;
+        private int panelY;
         private static final int PANEL_X = 7;
-        private static final int PANEL_Y = 140;
         private static final int PANEL_HEIGHT = 58;
 
         QuickWaypointInputScreen() {
@@ -282,7 +282,9 @@ public final class VyroClickGui implements ClientModInitializer {
         @Override
         protected void init() {
             panelWidth = Math.max(120, Math.min(190, width - 14));
-            coordinates = new TextFieldWidget(textRenderer, PANEL_X + 7, PANEL_Y + 18,
+            int preferredY = MiniMapHud.isEnabled() ? 140 : 7;
+            panelY = Math.max(7, Math.min(preferredY, height - PANEL_HEIGHT - 7));
+            coordinates = new TextFieldWidget(textRenderer, PANEL_X + 7, panelY + 18,
                 panelWidth - 14, 20, Text.literal("XYZ"));
             coordinates.setMaxLength(80);
             coordinates.setPlaceholder(Text.literal("120 64 -350"));
@@ -292,13 +294,13 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            context.fill(PANEL_X, PANEL_Y, PANEL_X + panelWidth, PANEL_Y + PANEL_HEIGHT, 0xE0111118);
-            context.fill(PANEL_X, PANEL_Y, PANEL_X + panelWidth, PANEL_Y + 2, ORANGE);
+            context.fill(PANEL_X, panelY, PANEL_X + panelWidth, panelY + PANEL_HEIGHT, 0xE0111118);
+            context.fill(PANEL_X, panelY, PANEL_X + panelWidth, panelY + 2, ORANGE);
             context.drawTextWithShadow(textRenderer, Text.literal("VYRO XYZ  ·  ENTER — СОХРАНИТЬ"),
-                PANEL_X + 7, PANEL_Y + 5, WHITE);
+                PANEL_X + 7, panelY + 5, WHITE);
             super.render(context, mouseX, mouseY, delta);
             context.drawTextWithShadow(textRenderer, Text.literal(feedback),
-                PANEL_X + 7, PANEL_Y + 42, feedback.startsWith("Метка сохранена") ? GREEN : MUTED);
+                PANEL_X + 7, panelY + 42, feedback.startsWith("Метка сохранена") ? GREEN : MUTED);
         }
 
         @Override
