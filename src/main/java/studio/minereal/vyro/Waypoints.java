@@ -193,9 +193,17 @@ public final class Waypoints {
         Properties properties = new Properties();
         try (InputStream input = Files.newInputStream(FILE)) {
             properties.load(input);
-            int count = Math.max(0, Math.min(256, Integer.parseInt(properties.getProperty("count", "0"))));
+            int count;
+            try {
+                count = Math.max(0, Math.min(256, Integer.parseInt(properties.getProperty("count", "0"))));
+            } catch (NumberFormatException exception) {
+                VyroFpsEngine.LOGGER.warn("Invalid VYRO waypoint count; recovering saved point entries");
+                count = 256;
+            }
             for (int i = 0; i < count; i++) {
                 String prefix = "point." + i + ".";
+                if (!properties.containsKey(prefix + "x") && !properties.containsKey(prefix + "y")
+                    && !properties.containsKey(prefix + "z")) break;
                 try {
                     double x = Double.parseDouble(properties.getProperty(prefix + "x", "NaN"));
                     double y = Double.parseDouble(properties.getProperty(prefix + "y", "NaN"));
