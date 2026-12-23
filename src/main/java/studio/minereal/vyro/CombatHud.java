@@ -1,0 +1,143 @@
+package studio.minereal.vyro;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.EntityHitResult;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+/**
+ * Fair, client-side combat feedback. CPS is measured from physical mouse
+ * button transitions; the hit pulse follows the target's normal hurt animation.
+ */
+public final class CombatHud {
+    private static final String MOD_ID = "vyro_fps_engine";
+    private static final Deque<Long> LEFT_CLICKS = new ArrayDeque<>();
+    private static final Deque<Long> RIGHT_CLICKS = new ArrayDeque<>();
+    private static boolean cpsEnabled;
+    private static boolean hitIndicatorEnabled;
+    private static boolean leftWasDown;
+    private static boolean rightWasDown;
+    private static int leftCps;
+    private static int rightCps;
+    private static int lastTargetId = -1;
+    private static int lastHurtTime;
+    private static int hitPulseTicks;
+
+    private CombatHud() {}
+
+    public static void initialize() {
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.player == null || client.getWindow() == null) {
+                LEFT_CLICKS.clear();
+                RIGHT_CLICKS.clear();
+                leftWasDown = false;
+                rightWasDown = false;
+                lastTargetId = -1;
+                lastHurtTime = 0;
+                hitPulseTicks = 0;
+                return;
+            }
+
+            long now = System.currentTimeMillis();
+            boolean inGame = client.currentScreen == null && !client.options.hudHidden;
+            boolean leftDown = inGame && GLFW.glfwGetMouseButton(
+                client.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+            boolean rightDown = inGame && GLFW.glfwGetMouseButton(
+                client.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
+
+            if (cpsEnabled && leftDown && !leftWasDown) LEFT_CLICKS.addLast(now);
+            if (cpsEnabled && rightDown && !rightWasDown) RIGHT_CLICKS.addLast(now);
+            leftWasDown = leftDown;
+            rightWasDown = rightDown;
+
+            trimOld(LEFT_CLICKS, now);
+            trimOld(RIGHT_CLICKS, now);
+            leftCps = LEFT_CLICKS.size();
+            rightCps = RIGHT_CLICKS.size();
+
+            if (hitPulseTicks > 0) hitPulseTicks--;
+            if (hitIndicatorEnabled && client.crosshairTarget instanceof EntityHitResult hit
+                && hit.getEntity() instanceof LivingEntity living) {
+                Entity target = hit.getEntity();
+                int targetId = target.getId();
+                int hurtTime = living.hurtTime;
+                if (targetId == lastTargetId && hurtTime > lastHurtTime) {
+                    hitPulseTicks = 8;
+                }
+                lastTargetId = targetId;
+                lastHurtTime = hurtTime;
+            } else {
+                lastTargetId = -1;
+                lastHurtTime = 0;
+            }
+        });
+
+        HudElementRegistry.attachElementAfter(
+            VanillaHudElements.CROSSHAIR,
+            Identifier.of(MOD_ID, "combat_hud"),
+            CombatHud::render
+        );
+    }
+
+    public static void setCpsEnabled(boolean enabled) {
+        cpsEnabled = enabled;
+        LEFT_CLICKS.clear();
+        RIGHT_CLICKS.clear();
+        leftCps = 0;
+        rightCps = 0;
+        leftWasDown = false;
+        rightWasDown = false;
+    }
+
+    public static void setHitIndicatorEnabled(boolean enabled) {
+        hitIndicatorEnabled = enabled;
+        hitPulseTicks = 0;
+        lastTargetId = -1;
+        lastHurtTime = 0;
+    }
+
+    private static void trimOld(Deque<Long> clicks, long now) {
+        while (!clicks.isEmpty() && now - clicks.peekFirst() >= 1000L) {
+            clicks.removeFirst();
+        }
+    }
+
+    private static void render(DrawContext context, RenderTickCounter tickCounter) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.options.hudHidden || client.currentScreen != null) return;
+
+        int centerX = client.getWindow().getScaledWidth() / 2;
+        int centerY = client.getWindow().getScaledHeight() / 2;
+
+        if (hitIndicatorEnabled && hitPulseTicks > 0) {
+            int alpha = Math.min(255, hitPulseTicks * 30);
+            int color = (alpha << 24) | 0x00A3E635;
+            int arm = 7;
+            int gap = 4;
+            context.fill(centerX - gap - arm, centerY - 1, centerX - gap, centerY + 1, color);
+            context.fill(centerX + gap, centerY - 1, centerX + gap + arm, centerY + 1, color);
+            context.fill(centerX - 1, centerY - gap - arm, centerX + 1, centerY - gap, color);
+            context.fill(centerX - 1, centerY + gap, centerX + 1, centerY + gap + arm, color);
+        }
+
+        if (cpsEnabled) {
+            String value = "CPS  L " + leftCps + "  R " + rightCps;
+            int width = client.textRenderer.getWidth(value);
+            int x = centerX - width / 2;
+            int y = centerY + 16;
+            context.fill(x - 4, y - 2, x + width + 4, y + client.textRenderer.fontHeight + 2, 0x99000000);
+            context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y, 0xFFF5F5F5);
+        }
+    }
+}
