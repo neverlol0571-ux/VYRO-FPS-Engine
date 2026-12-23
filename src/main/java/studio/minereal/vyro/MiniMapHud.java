@@ -110,9 +110,18 @@ public final class MiniMapHud {
         cachedPlayerY = client.player.getBlockY();
         cachedPlayerZ = client.player.getBlockZ();
 
-        // Sample a 4x4 grid in at most 16 already-loaded chunks per tick.
+        // Minimap sampling is optional client work: share the adaptive frame/heap
+        // budget so terrain refresh slows down before it can worsen frame spikes.
+        long workStart = System.nanoTime();
+        long workBudget = FrameTelemetry.optionalWorkBudgetNanos(workStart, 1_000_000L);
+        if (workBudget <= 0L) return;
+        long workDeadline = workStart + workBudget;
+
+        // Sample a 4x4 grid in at most 16 already-loaded chunks per tick, stopping
+        // earlier when the shared adaptive budget is exhausted.
         int processed = 0;
-        while (scanIndex < SIDE * SIDE && processed < 16) {
+        while (scanIndex < SIDE * SIDE && processed < 16
+            && System.nanoTime() < workDeadline) {
             int index = scanIndex++;
             int mapX = index % SIDE;
             int mapZ = index / SIDE;
