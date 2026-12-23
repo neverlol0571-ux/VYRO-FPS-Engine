@@ -8,6 +8,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
@@ -15,15 +16,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Compact, local-only equipment HUD. Inventory data is sampled on client ticks;
- * the HUD renderer only draws cached strings and never scans entities/world state.
+ * Compact local-only HUD. Player inventory and effects are sampled every five
+ * client ticks; the render callback only draws cached values.
  */
 public final class EquipmentHud {
     private static final String MOD_ID = "vyro_fps_engine";
     private static final List<String> armorLines = new ArrayList<>(4);
+    private static final List<String> potionLines = new ArrayList<>();
     private static String handLine = "";
+    private static String totemLine = "";
     private static boolean armorEnabled;
     private static boolean weaponEnabled;
+    private static boolean potionsEnabled;
+    private static boolean totemsEnabled;
     private static int tickDivider;
 
     private EquipmentHud() {}
@@ -41,29 +46,26 @@ public final class EquipmentHud {
         );
     }
 
-    public static void setArmorEnabled(boolean enabled) {
-        armorEnabled = enabled;
-    }
-
-    public static void setWeaponEnabled(boolean enabled) {
-        weaponEnabled = enabled;
-    }
+    public static void setArmorEnabled(boolean enabled) { armorEnabled = enabled; }
+    public static void setWeaponEnabled(boolean enabled) { weaponEnabled = enabled; }
+    public static void setPotionsEnabled(boolean enabled) { potionsEnabled = enabled; }
+    public static void setTotemsEnabled(boolean enabled) { totemsEnabled = enabled; }
 
     private static void refresh(MinecraftClient client) {
         if (client.player == null) {
             armorLines.clear();
+            potionLines.clear();
             handLine = "";
+            totemLine = "";
             return;
         }
 
+        armorLines.clear();
         if (armorEnabled) {
-            armorLines.clear();
             addArmorLine("HELM", client.player.getEquippedStack(EquipmentSlot.HEAD));
             addArmorLine("CHEST", client.player.getEquippedStack(EquipmentSlot.CHEST));
             addArmorLine("LEGS", client.player.getEquippedStack(EquipmentSlot.LEGS));
             addArmorLine("BOOTS", client.player.getEquippedStack(EquipmentSlot.FEET));
-        } else {
-            armorLines.clear();
         }
 
         if (weaponEnabled) {
@@ -72,6 +74,31 @@ public final class EquipmentHud {
         } else {
             handLine = "";
         }
+
+        potionLines.clear();
+        if (potionsEnabled) {
+            for (var effect : client.player.getStatusEffects()) {
+                String name = effect.getEffectType().value().getName().getString();
+                int ticks = effect.getDuration();
+                String time = ticks < 0 ? "∞" : formatDuration(ticks / 20);
+                potionLines.add(name + "  " + time);
+            }
+        }
+
+        if (totemsEnabled) {
+            int count = 0;
+            for (int slot = 0; slot < client.player.getInventory().size(); slot++) {
+                ItemStack stack = client.player.getInventory().getStack(slot);
+                if (stack.isOf(Items.TOTEM_OF_UNDYING)) count += stack.getCount();
+            }
+            totemLine = "TOTEMS " + count;
+        } else {
+            totemLine = "";
+        }
+    }
+
+    private static String formatDuration(int seconds) {
+        return String.format("%d:%02d", seconds / 60, seconds % 60);
     }
 
     private static void addArmorLine(String label, ItemStack stack) {
@@ -91,7 +118,7 @@ public final class EquipmentHud {
     }
 
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
-        if (!armorEnabled && !weaponEnabled) return;
+        if (!armorEnabled && !weaponEnabled && !potionsEnabled && !totemsEnabled) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden) return;
 
@@ -110,9 +137,23 @@ public final class EquipmentHud {
             }
         }
         if (weaponEnabled) {
-            int handY = y + lineCount * lineHeight + (armorEnabled ? 3 : 0);
             context.drawTextWithShadow(client.textRenderer, Text.literal(handLine),
-                x, handY, 0xFFA3E635);
+                x, y + lineCount * lineHeight + 3, 0xFFA3E635);
+            lineCount++;
+        }
+        if (totemsEnabled) {
+            context.drawTextWithShadow(client.textRenderer, Text.literal(totemLine),
+                x, y + lineCount * lineHeight + 3, 0xFFF97316);
+            lineCount++;
+        }
+        if (potionsEnabled && !potionLines.isEmpty()) {
+            int potionY = y + lineCount * lineHeight + 3;
+            context.drawTextWithShadow(client.textRenderer, Text.literal("EFFECTS"),
+                x, potionY, 0xFFA3E635);
+            for (int i = 0; i < potionLines.size(); i++) {
+                context.drawTextWithShadow(client.textRenderer, Text.literal(potionLines.get(i)),
+                    x, potionY + (i + 1) * lineHeight, 0xFFF5F5F5);
+            }
         }
     }
 
