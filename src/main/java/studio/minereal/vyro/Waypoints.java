@@ -156,27 +156,32 @@ public final class Waypoints {
             ? point.label.substring(0, 14) + "…" : point.label;
         String heading = "VYRO  WAYPOINT  " + (selected + 1) + "/" + POINTS.size() + "  " + shortLabel;
         String line;
+        String details;
         if (!point.dimension.isEmpty() && !point.dimension.equals(dimension)) {
-            line = "Другая размерность · " + format(point.x) + " " + format(point.y) + " " + format(point.z);
+            line = "Другая размерность";
+            details = "XYZ " + format(point.x) + " " + format(point.y) + " " + format(point.z);
         } else {
             double dx = point.x - client.player.getX();
             double dy = point.y - client.player.getY();
             double dz = point.z - client.player.getZ();
-            double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
             double bearing = Math.toDegrees(Math.atan2(-dx, dz));
             String direction = compass(bearing);
-            line = direction + " · " + Math.round(distance) + " м · XYZ "
+            line = direction + " · " + Math.round(horizontalDistance) + " м по горизонтали";
+            details = "ΔY " + (dy >= 0 ? "+" : "") + format(dy) + " · XYZ "
                 + format(point.x) + " " + format(point.y) + " " + format(point.z);
         }
-        int width = Math.max(client.textRenderer.getWidth(heading), client.textRenderer.getWidth(line));
+        int width = Math.max(client.textRenderer.getWidth(heading),
+            Math.max(client.textRenderer.getWidth(line), client.textRenderer.getWidth(details)));
         // Keep navigation separate from the top-left minimap and its XYZ input panel.
         int screenWidth = client.getWindow().getScaledWidth();
         int x = Math.max(8, screenWidth - width - 13);
         int y = 8;
-        context.fill(x - 5, y - 4, x + width + 7, y + 34, 0xB0101010);
-        context.fill(x - 5, y - 4, x - 2, y + 34, 0xFFF97316);
+        context.fill(x - 5, y - 4, x + width + 7, y + 50, 0xB0101010);
+        context.fill(x - 5, y - 4, x - 2, y + 50, 0xFFF97316);
         context.drawTextWithShadow(client.textRenderer, Text.literal(heading), x, y, 0xFFF97316);
         context.drawTextWithShadow(client.textRenderer, Text.literal(line), x, y + 16, 0xFFF5F5F5);
+        context.drawTextWithShadow(client.textRenderer, Text.literal(details), x, y + 32, 0xFFE5E7EB);
     }
 
     private static String compass(double degrees) {
