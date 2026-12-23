@@ -24,6 +24,7 @@ import java.util.Properties;
 public final class Waypoints {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir()
         .resolve("vyro-waypoints.properties");
+    public static final int MAX_WAYPOINTS = 256;
     private static final List<Point> POINTS = new ArrayList<>();
     private static boolean enabled;
     private static int selected;
@@ -43,7 +44,7 @@ public final class Waypoints {
     public static boolean addCoordinates(String input) {
         if (input == null || MinecraftClient.getInstance().world == null) return false;
         String[] values = input.trim().split("[,\\s]+");
-        if (values.length != 3 || POINTS.size() >= 256) return false;
+        if (values.length != 3 || POINTS.size() >= MAX_WAYPOINTS) return false;
         try {
             double x = Double.parseDouble(values[0]);
             double y = Double.parseDouble(values[1]);
@@ -195,10 +196,10 @@ public final class Waypoints {
             properties.load(input);
             int count;
             try {
-                count = Math.max(0, Math.min(256, Integer.parseInt(properties.getProperty("count", "0"))));
+                count = Math.max(0, Math.min(MAX_WAYPOINTS, Integer.parseInt(properties.getProperty("count", "0"))));
             } catch (NumberFormatException exception) {
                 VyroFpsEngine.LOGGER.warn("Invalid VYRO waypoint count; recovering saved point entries");
-                count = 256;
+                count = MAX_WAYPOINTS;
             }
             for (int i = 0; i < count; i++) {
                 String prefix = "point." + i + ".";
