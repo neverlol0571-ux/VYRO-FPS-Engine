@@ -93,7 +93,7 @@ public final class Waypoints {
     }
 
     private static void add(String label, double x, double y, double z, String dimension) {
-        String clean = label.replaceAll("[^A-Za-z0-9_\\-]", "_");
+        String clean = label.replaceAll("[^\\p{L}\\p{N}_\\-]", "_");
         if (clean.isBlank()) clean = "Point";
         POINTS.add(new Point(clean, x, y, z, dimension));
         selected = POINTS.size() - 1;
