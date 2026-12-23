@@ -304,7 +304,8 @@ public final class VyroClickGui implements ClientModInitializer {
                 closeScreen();
                 return true;
             }
-            if (keyCode == GLFW.GLFW_KEY_DELETE || keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+            // Backspace and Delete must remain available for editing the XYZ field.
+            if (keyCode == GLFW.GLFW_KEY_DELETE && (coordinates == null || !coordinates.isFocused())) {
                 if (Waypoints.getWaypointCount() > 0) {
                     Waypoints.removeSelected();
                     feedback = "Активная метка удалена";
