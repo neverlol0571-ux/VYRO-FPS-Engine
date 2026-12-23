@@ -52,11 +52,11 @@ public final class VyroClickGui implements ClientModInitializer {
     static {
         add("armor_hud", "PvP", "Armor HUD", "Показывает прочность каждой части брони отдельно.", true);
         add("weapon_hud", "PvP", "Weapon HUD", "Показывает прочность предмета в правой руке.", true);
-        add("potion_tracker", "PvP", "Potion Tracker", "Показывает активные эффекты и оставшееся время.", false);
+        add("potion_tracker", "PvP", "Potion Tracker", "Показывает активные эффекты и оставшееся время.", true);
         add("cps_counter", "PvP", "CPS Counter", "Отображает количество кликов в секунду.", false);
         add("reach_display", "PvP", "Reach Display", "Показывает расстояние до доступной клиенту цели без изменения дальности атаки.", false);
         add("hit_indicator", "PvP", "Hit Indicator", "Даёт визуальное подтверждение обычного попадания.", false);
-        add("totem_counter", "PvP", "Totem Counter", "Показывает количество тотемов в инвентаре.", false);
+        add("totem_counter", "PvP", "Totem Counter", "Показывает количество тотемов в инвентаре.", true);
         add("combat_timer", "PvP", "Combat Timer", "Показывает время после последнего боевого взаимодействия.", false);
 
         add("smart_farm", "PvE", "Smart Farm", "Подсвечивает созревшие культуры мягкой белой анимацией.", false);
@@ -103,6 +103,8 @@ public final class VyroClickGui implements ClientModInitializer {
         EquipmentHud.initialize();
         EquipmentHud.setArmorEnabled(isEnabled("armor_hud"));
         EquipmentHud.setWeaponEnabled(isEnabled("weapon_hud"));
+        EquipmentHud.setPotionsEnabled(isEnabled("potion_tracker"));
+        EquipmentHud.setTotemsEnabled(isEnabled("totem_counter"));
         FieldReadinessOverlay.setEnabled(isEnabled("readiness_panel"));
 
         HudElementRegistry.attachElementAfter(
@@ -151,6 +153,10 @@ public final class VyroClickGui implements ClientModInitializer {
             EquipmentHud.setArmorEnabled(enabled);
         } else if ("weapon_hud".equals(feature.id)) {
             EquipmentHud.setWeaponEnabled(enabled);
+        } else if ("potion_tracker".equals(feature.id)) {
+            EquipmentHud.setPotionsEnabled(enabled);
+        } else if ("totem_counter".equals(feature.id)) {
+            EquipmentHud.setTotemsEnabled(enabled);
         }
         saveConfig();
     }
