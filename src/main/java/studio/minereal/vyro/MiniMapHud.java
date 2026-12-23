@@ -163,16 +163,20 @@ public final class MiniMapHud {
             }
         }
 
-        int centerX = mapLeft + RADIUS * CELL + CELL / 2;
-        int centerZ = mapTop + RADIUS * CELL + CELL / 2;
+        int playerSubX = Math.floorMod(cachedPlayerX, 16) / 4;
+        int playerSubZ = Math.floorMod(cachedPlayerZ, 16) / 4;
+        int centerX = mapLeft + RADIUS * CELL + playerSubX;
+        int centerZ = mapTop + RADIUS * CELL + playerSubZ;
         // Saved waypoints are shown only as local coordinate markers.
         for (int[] offset : Waypoints.getMapOffsets()) {
             int dx = offset[0];
             int dz = offset[1];
-            boolean active = offset.length > 2 && offset[2] == 1;
+            int subX = offset.length > 3 ? offset[2] : 1;
+            int subZ = offset.length > 3 ? offset[3] : 1;
+            boolean active = offset.length > 4 && offset[4] == 1;
             if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue;
-            int markerX = mapLeft + (RADIUS + dx) * CELL + CELL / 2;
-            int markerZ = mapTop + (RADIUS + dz) * CELL + CELL / 2;
+            int markerX = mapLeft + (RADIUS + dx) * CELL + subX;
+            int markerZ = mapTop + (RADIUS + dz) * CELL + subZ;
             int markerSize = active ? 7 : 5;
             context.fill(markerX - markerSize / 2 - 1, markerZ - markerSize / 2 - 1,
                 markerX + markerSize / 2 + 1, markerZ + markerSize / 2 + 1, 0xFF241308);
@@ -215,8 +219,11 @@ public final class MiniMapHud {
                 active ? 0xFFFFFFFF : 0xFFFF8A24);
             if (active) context.fill(markerX - 1, markerZ - 1, markerX + 2, markerZ + 2, 0xFFFF6B18);
         }
-        int centerX = mapLeft + RADIUS * CELL;
-        int centerZ = mapTop + RADIUS * CELL;
+        MinecraftClient client = MinecraftClient.getInstance();
+        int playerSubX = client.player == null ? 1 : Math.floorMod(client.player.getBlockX(), 16) / 4;
+        int playerSubZ = client.player == null ? 1 : Math.floorMod(client.player.getBlockZ(), 16) / 4;
+        int centerX = mapLeft + RADIUS * CELL + playerSubX;
+        int centerZ = mapTop + RADIUS * CELL + playerSubZ;
         context.fill(centerX - 2, centerZ - 2, centerX + 3, centerZ + 3, 0xFFFFFFFF);
         context.fill(centerX - 1, centerZ - 1, centerX + 2, centerZ + 2, 0xFFFF6B18);
     }
