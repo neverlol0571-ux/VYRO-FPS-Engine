@@ -2,5 +2,7 @@
   "key.vyro_fps_engine.open_menu": "Open VYRO menu",
   "category.vyro_fps_engine": "VYRO FPS Engine",
   "key.vyro_fps_engine.waypoints": "Open VYRO waypoints",
-  "key.vyro_fps_engine.quick_waypoint": "Quick XYZ waypoint input"
+  "key.vyro_fps_engine.quick_waypoint": "Quick XYZ waypoint input",
+  "key.vyro_fps_engine.previous_waypoint": "Select previous waypoint",
+  "key.vyro_fps_engine.next_waypoint": "Select next waypoint"
 }
