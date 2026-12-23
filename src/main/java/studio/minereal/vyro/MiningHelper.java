@@ -1,6 +1,6 @@
 package studio.minereal.vyro;
 
-import net.fabricmc.fabric.api.event.player.ClientPlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.loader.api.FabricLoader;
@@ -10,6 +10,8 @@ import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
 import net.minecraft.world.World;
 
 import java.io.IOException;
@@ -30,27 +32,59 @@ public final class MiningHelper {
     private static boolean enabled;
     private static long totalMined;
     private static String lastBlock = "";
+    private static BlockPos observedTarget;
+    private static String observedBlockId = "";
 
     private MiningHelper() {}
 
     public static void initialize() {
         load();
-        ClientPlayerBlockBreakEvents.AFTER.register((world, player, pos, state) -> {
-            String id = net.minecraft.registry.Registries.BLOCK.getId(state.getBlock()).toString();
-            if (!COUNTS.containsKey(id) && COUNTS.size() >= MAX_TRACKED_BLOCKS) {
-                String oldest = COUNTS.keySet().iterator().next();
-                COUNTS.remove(oldest);
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.player == null || client.world == null || client.interactionManager == null) {
+                observedTarget = null;
+                observedBlockId = "";
+                return;
             }
-            COUNTS.put(id, COUNTS.getOrDefault(id, 0L) + 1L);
-            totalMined++;
-            lastBlock = id;
-            save();
+
+            // Count a client-observed transition to air while the attack key is held.
+            if (observedTarget != null && !observedBlockId.isEmpty()
+                && client.options.attackKey.isPressed()
+                && client.world.getBlockState(observedTarget).isAir()) {
+                recordBreak(observedBlockId);
+                observedTarget = null;
+                observedBlockId = "";
+            }
+
+            if (client.crosshairTarget instanceof BlockHitResult hit
+                && hit.getType() == HitResult.Type.BLOCK) {
+                BlockPos pos = hit.getBlockPos().toImmutable();
+                var state = client.world.getBlockState(pos);
+                if (!state.isAir()) {
+                    observedTarget = pos;
+                    observedBlockId = net.minecraft.registry.Registries.BLOCK
+                        .getId(state.getBlock()).toString();
+                }
+            } else if (observedTarget != null && client.world.getBlockState(observedTarget).isAir()) {
+                observedTarget = null;
+                observedBlockId = "";
+            }
         });
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
             Identifier.of(VyroFpsEngine.MOD_ID, "mining_helper"),
             MiningHelper::render
         );
+    }
+
+    private static void recordBreak(String id) {
+        if (!COUNTS.containsKey(id) && COUNTS.size() >= MAX_TRACKED_BLOCKS) {
+            String oldest = COUNTS.keySet().iterator().next();
+            COUNTS.remove(oldest);
+        }
+        COUNTS.put(id, COUNTS.getOrDefault(id, 0L) + 1L);
+        totalMined++;
+        lastBlock = id;
+        save();
     }
 
     public static void setEnabled(boolean value) {
