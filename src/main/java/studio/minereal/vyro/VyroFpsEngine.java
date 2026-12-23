@@ -77,6 +77,17 @@ public final class VyroFpsEngine implements ClientModInitializer {
         LOGGER.info("VYRO FPS Engine {} starting (client-only)", getVersion());
         refreshModInventory();
         logPlatformProfile();
+        // Lightweight sampler keeps adaptive budgeting informed even when VNAE is disabled.
+        HudElementRegistry.attachElementAfter(
+            VanillaHudElements.HOTBAR,
+            Identifier.of(MOD_ID, "frame_telemetry_sampler"),
+            (context, tickCounter) -> {
+                MinecraftClient client = MinecraftClient.getInstance();
+                if (client.player != null && !client.options.hudHidden) {
+                    FrameTelemetry.recordFrame(System.nanoTime());
+                }
+            }
+        );
         // No-draw sampler: it returns immediately unless VNAE is explicitly enabled.
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
