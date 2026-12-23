@@ -198,7 +198,8 @@ public final class Waypoints {
                     double x = Double.parseDouble(properties.getProperty(prefix + "x", "NaN"));
                     double y = Double.parseDouble(properties.getProperty(prefix + "y", "NaN"));
                     double z = Double.parseDouble(properties.getProperty(prefix + "z", "NaN"));
-                    if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) {
+                    if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
+                        || Math.abs(x) > 30_000_000 || Math.abs(z) > 30_000_000) {
                         VyroFpsEngine.LOGGER.warn("Skipping invalid VYRO waypoint at index {}", i);
                         continue;
                     }
