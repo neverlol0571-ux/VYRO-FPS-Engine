@@ -50,8 +50,8 @@ public final class VyroClickGui implements ClientModInitializer {
     private static Path configPath;
 
     static {
-        add("armor_hud", "PvP", "Armor HUD", "Показывает прочность каждой части брони отдельно.", false);
-        add("weapon_hud", "PvP", "Weapon HUD", "Показывает прочность предмета в правой руке.", false);
+        add("armor_hud", "PvP", "Armor HUD", "Показывает прочность каждой части брони отдельно.", true);
+        add("weapon_hud", "PvP", "Weapon HUD", "Показывает прочность предмета в правой руке.", true);
         add("potion_tracker", "PvP", "Potion Tracker", "Показывает активные эффекты и оставшееся время.", false);
         add("cps_counter", "PvP", "CPS Counter", "Отображает количество кликов в секунду.", false);
         add("reach_display", "PvP", "Reach Display", "Показывает расстояние до доступной клиенту цели без изменения дальности атаки.", false);
@@ -100,6 +100,9 @@ public final class VyroClickGui implements ClientModInitializer {
         ));
 
         FieldReadinessOverlay.initialize();
+        EquipmentHud.initialize();
+        EquipmentHud.setArmorEnabled(isEnabled("armor_hud"));
+        EquipmentHud.setWeaponEnabled(isEnabled("weapon_hud"));
         FieldReadinessOverlay.setEnabled(isEnabled("readiness_panel"));
 
         HudElementRegistry.attachElementAfter(
@@ -144,6 +147,10 @@ public final class VyroClickGui implements ClientModInitializer {
         feature.enabled = enabled;
         if ("readiness_panel".equals(feature.id)) {
             FieldReadinessOverlay.setEnabled(enabled);
+        } else if ("armor_hud".equals(feature.id)) {
+            EquipmentHud.setArmorEnabled(enabled);
+        } else if ("weapon_hud".equals(feature.id)) {
+            EquipmentHud.setWeaponEnabled(enabled);
         }
         saveConfig();
     }
