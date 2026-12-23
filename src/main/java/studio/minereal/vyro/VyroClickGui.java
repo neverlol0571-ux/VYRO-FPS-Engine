@@ -51,6 +51,8 @@ public final class VyroClickGui implements ClientModInitializer {
     private static KeyBinding openMenuKey;
     private static KeyBinding openWaypointKey;
     private static KeyBinding quickWaypointInputKey;
+    private static KeyBinding previousWaypointKey;
+    private static KeyBinding nextWaypointKey;
     private static Path configPath;
 
     static {
@@ -115,6 +117,18 @@ public final class VyroClickGui implements ClientModInitializer {
             GLFW.GLFW_KEY_N,
             KeyBinding.Category.create(Identifier.of(MOD_ID, "main"))
         ));
+        previousWaypointKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.vyro_fps_engine.previous_waypoint",
+            InputUtil.Type.KEYSYM,
+            GLFW.GLFW_KEY_LEFT_BRACKET,
+            KeyBinding.Category.create(Identifier.of(MOD_ID, "main"))
+        ));
+        nextWaypointKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.vyro_fps_engine.next_waypoint",
+            InputUtil.Type.KEYSYM,
+            GLFW.GLFW_KEY_RIGHT_BRACKET,
+            KeyBinding.Category.create(Identifier.of(MOD_ID, "main"))
+        ));
 
         FieldReadinessOverlay.initialize();
         EquipmentHud.initialize();
@@ -159,6 +173,10 @@ public final class VyroClickGui implements ClientModInitializer {
             while (quickWaypointInputKey.wasPressed()) {
                 if (client.currentScreen instanceof QuickWaypointInputScreen) client.setScreen(null);
                 else if (client.currentScreen == null) client.setScreen(new QuickWaypointInputScreen());
+            }
+            if (client.currentScreen == null) {
+                while (previousWaypointKey.wasPressed()) Waypoints.selectPrevious();
+                while (nextWaypointKey.wasPressed()) Waypoints.selectNext();
             }
         });
     }
