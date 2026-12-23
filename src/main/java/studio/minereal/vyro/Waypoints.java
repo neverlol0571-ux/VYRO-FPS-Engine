@@ -211,8 +211,17 @@ public final class Waypoints {
                     VyroFpsEngine.LOGGER.warn("Skipping malformed VYRO waypoint at index {}", i);
                 }
             }
-            selected = POINTS.isEmpty() ? 0
-                : Math.floorMod(Integer.parseInt(properties.getProperty("selected", "0")), POINTS.size());
+            if (POINTS.isEmpty()) {
+                selected = 0;
+            } else {
+                try {
+                    selected = Math.floorMod(
+                        Integer.parseInt(properties.getProperty("selected", "0")), POINTS.size());
+                } catch (NumberFormatException exception) {
+                    selected = 0;
+                    VyroFpsEngine.LOGGER.warn("Invalid selected VYRO waypoint index; using the first point");
+                }
+            }
         } catch (IOException | NumberFormatException exception) {
             POINTS.clear();
             selected = 0;
