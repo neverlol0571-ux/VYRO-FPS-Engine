@@ -1,0 +1,322 @@
+package studio.minereal.vyro;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.client.util.InputUtil;
+import org.lwjgl.glfw.GLFW;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+
+/**
+ * Lightweight, client-only VYRO click GUI.
+ *
+ * The menu intentionally exposes only modules that are actually wired up.
+ * Planned modules remain visible as development entries instead of pretending
+ * that a saved toggle already changes gameplay or rendering.
+ */
+public final class VyroClickGui implements ClientModInitializer {
+    private static final String MOD_ID = "vyro_fps_engine";
+    private static final int ORANGE = 0xFFF97316;
+    private static final int RED = 0xFFEF4444;
+    private static final int GREEN = 0xFFA3E635;
+    private static final int WHITE = 0xFFF5F5F5;
+    private static final int MUTED = 0xFF9CA3AF;
+    private static final int PANEL = 0xF0111111;
+    private static final int PANEL_ALT = 0xFF202020;
+
+    private static final Map<String, Feature> FEATURES = new LinkedHashMap<>();
+    private static final List<String> CATEGORIES = List.of("PvP", "PvE", "Интерфейс", "Производительность");
+    private static KeyBinding openMenuKey;
+    private static Path configPath;
+
+    static {
+        add("armor_hud", "PvP", "Armor HUD", "Показывает прочность каждой части брони отдельно.", false);
+        add("weapon_hud", "PvP", "Weapon HUD", "Показывает прочность предмета в правой руке.", false);
+        add("potion_tracker", "PvP", "Potion Tracker", "Показывает активные эффекты и оставшееся время.", false);
+        add("cps_counter", "PvP", "CPS Counter", "Отображает количество кликов в секунду.", false);
+        add("reach_display", "PvP", "Reach Display", "Показывает расстояние до доступной клиенту цели без изменения дальности атаки.", false);
+        add("hit_indicator", "PvP", "Hit Indicator", "Даёт визуальное подтверждение обычного попадания.", false);
+        add("totem_counter", "PvP", "Totem Counter", "Показывает количество тотемов в инвентаре.", false);
+        add("combat_timer", "PvP", "Combat Timer", "Показывает время после последнего боевого взаимодействия.", false);
+
+        add("smart_farm", "PvE", "Smart Farm", "Подсвечивает созревшие культуры мягкой белой анимацией.", false);
+        add("mining_helper", "PvE", "Mining Helper", "Ведёт локальную статистику добытых ресурсов.", false);
+        add("durability_warning", "PvE", "Durability Warning", "Предупреждает о низкой прочности инструмента.", false);
+        add("death_coordinates", "PvE", "Death Coordinates", "Сохраняет координаты последней смерти в текущем мире.", false);
+        add("waypoints", "PvE", "Waypoints & Navigation", "Метки координат, расстояние и направление до выбранной точки.", false);
+        add("dynamic_hand_light", "PvE", "Dynamic Hand Light", "Освещает окружение предметом в правой руке, если он излучает свет.", false);
+
+        add("fps_counter", "Интерфейс", "FPS Counter", "Показывает текущий FPS. Это первый подключённый переключатель меню.", true);
+        add("readiness_panel", "Интерфейс", "Readiness Panel", "Показывает локальные HP, броню, пинг и прочность экипировки.", true);
+        add("hud_editor", "Интерфейс", "HUD Editor", "Позволяет перемещать и настраивать элементы HUD.", false);
+        add("hud_scale", "Интерфейс", "HUD Scale", "Изменяет размер элементов интерфейса.", false);
+        add("keybind_manager", "Интерфейс", "Keybind Manager", "Управляет горячими клавишами модулей.", false);
+        add("quick_profiles", "Интерфейс", "Quick Profiles", "Переключает профили PvP, PvE и Survival.", false);
+        add("module_search", "Интерфейс", "Module Search", "Находит функции по названию.", false);
+        add("minimal_hud", "Интерфейс", "Minimal HUD", "Скрывает выбранные второстепенные элементы HUD.", false);
+
+        add("smart_fps", "Производительность", "Smart FPS Control", "Анализирует нагрузку и предлагает безопасные настройки.", false);
+        add("freeze_monitor", "Производительность", "Freeze Monitor", "Отслеживает длинные кадры и микрофризы.", false);
+        add("chunk_optimizer", "Производительность", "Chunk Optimizer", "Работает только с уже полученными клиентом чанками.", false);
+        add("memory_monitor", "Производительность", "Memory Monitor", "Показывает использование памяти JVM.", false);
+        add("minimap", "Производительность", "MiniMap", "Локальная карта полученной клиентом области мира.", false);
+    }
+
+    private static void add(String id, String category, String title, String description, boolean implemented) {
+        FEATURES.put(id, new Feature(id, category, title, description, implemented));
+    }
+
+    @Override
+    public void onInitializeClient() {
+        configPath = net.fabricmc.loader.api.FabricLoader.getInstance()
+            .getConfigDir().resolve("vyro-fps-engine-ui.properties");
+        loadConfig();
+
+        openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.vyro_fps_engine.open_menu",
+            InputUtil.Type.KEYSYM,
+            GLFW.GLFW_KEY_G,
+            "category.vyro_fps_engine"
+        ));
+
+        FieldReadinessOverlay.initialize();
+        FieldReadinessOverlay.setEnabled(isEnabled("readiness_panel"));
+
+        HudElementRegistry.attachElementAfter(
+            VanillaHudElements.HOTBAR,
+            Identifier.of(MOD_ID, "click_gui_fps"),
+            VyroClickGui::renderFpsCounter
+        );
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (openMenuKey.wasPressed()) {
+                if (client.currentScreen instanceof ClickScreen) {
+                    client.setScreen(null);
+                } else if (client.currentScreen == null) {
+                    client.setScreen(new ClickScreen());
+                }
+            }
+        });
+    }
+
+    private static void renderFpsCounter(DrawContext context, RenderTickCounter tickCounter) {
+        if (!isEnabled("fps_counter")) return;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.options.hudHidden) return;
+
+        String value = "VYRO  " + client.getCurrentFps() + " FPS";
+        int width = client.textRenderer.getWidth(value);
+        int x = (client.getWindow().getScaledWidth() - width) / 2;
+        int y = client.getWindow().getScaledHeight() - 69;
+        context.fill(x - 6, y - 3, x + width + 6, y + client.textRenderer.fontHeight + 3, 0xB0101010);
+        context.fill(x - 6, y - 3, x - 3, y + client.textRenderer.fontHeight + 3, ORANGE);
+        context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y,
+            client.getCurrentFps() >= 50 ? GREEN : client.getCurrentFps() >= 30 ? ORANGE : RED);
+    }
+
+    private static boolean isEnabled(String id) {
+        Feature feature = FEATURES.get(id);
+        return feature != null && feature.enabled;
+    }
+
+    private static void setEnabled(Feature feature, boolean enabled) {
+        if (!feature.implemented) return;
+        feature.enabled = enabled;
+        if ("readiness_panel".equals(feature.id)) {
+            FieldReadinessOverlay.setEnabled(enabled);
+        }
+        saveConfig();
+    }
+
+    private static void loadConfig() {
+        if (configPath == null || !Files.isRegularFile(configPath)) return;
+        Properties properties = new Properties();
+        try (InputStream input = Files.newInputStream(configPath)) {
+            properties.load(input);
+            for (Feature feature : FEATURES.values()) {
+                // All modules default to OFF. Only implemented modules accept saved ON states.
+                feature.enabled = feature.implemented
+                    && Boolean.parseBoolean(properties.getProperty(feature.id, "false"));
+            }
+        } catch (IOException exception) {
+            VyroFpsEngine.LOGGER.warn("Could not load VYRO UI settings", exception);
+        }
+    }
+
+    private static void saveConfig() {
+        if (configPath == null) return;
+        Properties properties = new Properties();
+        for (Feature feature : FEATURES.values()) {
+            properties.setProperty(feature.id, Boolean.toString(feature.enabled));
+        }
+        try {
+            Files.createDirectories(configPath.getParent());
+            try (OutputStream output = Files.newOutputStream(configPath)) {
+                properties.store(output, "VYRO FPS Engine module states");
+            }
+        } catch (IOException exception) {
+            VyroFpsEngine.LOGGER.warn("Could not save VYRO UI settings", exception);
+        }
+    }
+
+    private static final class Feature {
+        final String id;
+        final String category;
+        final String title;
+        final String description;
+        final boolean implemented;
+        boolean enabled;
+
+        Feature(String id, String category, String title, String description, boolean implemented) {
+            this.id = id;
+            this.category = category;
+            this.title = title;
+            this.description = description;
+            this.implemented = implemented;
+        }
+    }
+
+    private static final class ClickScreen extends Screen {
+        private String selectedCategory = "PvP";
+        private String selectedDescriptionId;
+        private int panelX;
+        private int panelY;
+        private int panelWidth;
+        private int panelHeight;
+        private int listTop;
+        private int rowHeight = 22;
+
+        ClickScreen() {
+            super(Text.literal("VYRO FPS Engine"));
+        }
+
+        @Override
+        public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+            context.fill(0, 0, width, height, 0xA9000000);
+            panelWidth = Math.min(500, width - 16);
+            panelHeight = Math.min(286, height - 16);
+            panelX = (width - panelWidth) / 2;
+            panelY = (height - panelHeight) / 2;
+
+            context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL);
+            context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
+            context.fill(panelX, panelY + 3, panelX + panelWidth, panelY + 30, PANEL_ALT);
+
+            draw(context, "VYRO FPS ENGINE", panelX + 13, panelY + 10, ORANGE);
+            drawRight(context, "G  •  ESC", panelX + panelWidth - 13, panelY + 10, MUTED);
+
+            int tabY = panelY + 38;
+            int tabWidth = (panelWidth - 24) / CATEGORIES.size();
+            for (int i = 0; i < CATEGORIES.size(); i++) {
+                String category = CATEGORIES.get(i);
+                int x = panelX + 12 + i * tabWidth;
+                boolean selected = category.equals(selectedCategory);
+                context.fill(x, tabY, x + tabWidth - 4, tabY + 20, selected ? 0xFF3A2416 : PANEL_ALT);
+                if (selected) context.fill(x, tabY + 18, x + tabWidth - 4, tabY + 20, ORANGE);
+                drawCentered(context, category, x + (tabWidth - 4) / 2, tabY + 6, selected ? WHITE : MUTED);
+            }
+
+            listTop = tabY + 28;
+            int row = 0;
+            for (Feature feature : FEATURES.values()) {
+                if (!feature.category.equals(selectedCategory)) continue;
+                int y = listTop + row * rowHeight;
+                if (y + rowHeight > panelY + panelHeight - 49) break;
+                boolean hovered = mouseX >= panelX + 12 && mouseX <= panelX + panelWidth - 12
+                    && mouseY >= y && mouseY < y + rowHeight;
+                int background = hovered ? 0xFF292929 : (row % 2 == 0 ? 0xFF1B1B1B : 0xFF161616);
+                context.fill(panelX + 12, y, panelX + panelWidth - 12, y + rowHeight - 2, background);
+                context.fill(panelX + 12, y, panelX + 14, y + rowHeight - 2,
+                    feature.enabled ? GREEN : feature.implemented ? MUTED : 0xFF555555);
+                draw(context, feature.title, panelX + 21, y + 6, feature.implemented ? WHITE : 0xFFB0B0B0);
+                String state = feature.implemented
+                    ? (feature.enabled ? "ON" : "OFF")
+                    : "В РАЗРАБОТКЕ";
+                int stateColor = feature.enabled ? GREEN : feature.implemented ? MUTED : ORANGE;
+                drawRight(context, state, panelX + panelWidth - 21, y + 6, stateColor);
+                row++;
+            }
+
+            int footerY = panelY + panelHeight - 43;
+            context.fill(panelX + 12, footerY, panelX + panelWidth - 12, footerY + 32, 0xFF1B1B1B);
+            Feature selected = selectedDescriptionId == null ? null : FEATURES.get(selectedDescriptionId);
+            if (selected != null) {
+                draw(context, selected.title + ": " + selected.description, panelX + 19, footerY + 5, WHITE);
+                draw(context, selected.implemented ? "ЛКМ — переключить  •  ПКМ — описание"
+                    : "Модуль запланирован; переключатель появится после реализации.", panelX + 19, footerY + 18, MUTED);
+            } else {
+                draw(context, "ЛКМ — включить/выключить   |   ПКМ — описание", panelX + 19, footerY + 10, MUTED);
+            }
+            super.render(context, mouseX, mouseY, delta);
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            int tabY = panelY + 38;
+            int tabWidth = (panelWidth - 24) / CATEGORIES.size();
+            if (mouseY >= tabY && mouseY < tabY + 22) {
+                for (int i = 0; i < CATEGORIES.size(); i++) {
+                    int x = panelX + 12 + i * tabWidth;
+                    if (mouseX >= x && mouseX < x + tabWidth - 4) {
+                        selectedCategory = CATEGORIES.get(i);
+                        selectedDescriptionId = null;
+                        return true;
+                    }
+                }
+            }
+
+            int row = 0;
+            for (Feature feature : FEATURES.values()) {
+                if (!feature.category.equals(selectedCategory)) continue;
+                int y = listTop + row * rowHeight;
+                if (mouseX >= panelX + 12 && mouseX <= panelX + panelWidth - 12
+                    && mouseY >= y && mouseY < y + rowHeight - 2) {
+                    selectedDescriptionId = feature.id;
+                    if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) return true;
+                    if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && feature.implemented) {
+                        setEnabled(feature, !feature.enabled);
+                    }
+                    return true;
+                }
+                row++;
+            }
+            return super.mouseClicked(mouseX, mouseY, button);
+        }
+
+        @Override
+        public boolean shouldPause() {
+            return false;
+        }
+
+        private void draw(DrawContext context, String value, int x, int y, int color) {
+            context.drawTextWithShadow(textRenderer, Text.literal(value), x, y, color);
+        }
+
+        private void drawRight(DrawContext context, String value, int right, int y, int color) {
+            draw(context, value, right - textRenderer.getWidth(value), y, color);
+        }
+
+        private void drawCentered(DrawContext context, String value, int center, int y, int color) {
+            draw(context, value, center - textRenderer.getWidth(value) / 2, y, color);
+        }
+    }
+}
