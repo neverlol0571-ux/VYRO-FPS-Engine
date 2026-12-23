@@ -66,8 +66,8 @@ public final class VyroClickGui implements ClientModInitializer {
         add("waypoints", "PvE", "Waypoints & Navigation", "Метки координат, расстояние и направление до выбранной точки.", false);
         add("dynamic_hand_light", "PvE", "Dynamic Hand Light", "Освещает окружение предметом в правой руке, если он излучает свет.", false);
 
-        add("fps_counter", "Интерфейс", "FPS Counter", "Показывает текущий FPS. Это первый подключённый переключатель меню.", true);
-        add("readiness_panel", "Интерфейс", "Readiness Panel", "Показывает локальные HP, броню, пинг и прочность экипировки.", true);
+        add("fps_counter", "Интерфейс", "FPS Counter", "Показывает текущий FPS.", true);
+        add("readiness_panel", "Интерфейс", "Readiness Panel", "Показывает локальные HP, броню, пинг и прочность каждой части брони.", true);
         add("hud_editor", "Интерфейс", "HUD Editor", "Позволяет перемещать и настраивать элементы HUD.", false);
         add("hud_scale", "Интерфейс", "HUD Scale", "Изменяет размер элементов интерфейса.", false);
         add("keybind_manager", "Интерфейс", "Keybind Manager", "Управляет горячими клавишами модулей.", false);
