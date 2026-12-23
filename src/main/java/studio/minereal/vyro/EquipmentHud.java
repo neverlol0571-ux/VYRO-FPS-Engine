@@ -25,10 +25,12 @@ public final class EquipmentHud {
     private static final List<String> potionLines = new ArrayList<>();
     private static String handLine = "";
     private static String totemLine = "";
+    private static String durabilityWarningLine = "";
     private static boolean armorEnabled;
     private static boolean weaponEnabled;
     private static boolean potionsEnabled;
     private static boolean totemsEnabled;
+    private static boolean durabilityWarningEnabled;
     private static int tickDivider;
 
     private EquipmentHud() {}
@@ -50,6 +52,7 @@ public final class EquipmentHud {
     public static void setWeaponEnabled(boolean enabled) { weaponEnabled = enabled; }
     public static void setPotionsEnabled(boolean enabled) { potionsEnabled = enabled; }
     public static void setTotemsEnabled(boolean enabled) { totemsEnabled = enabled; }
+    public static void setDurabilityWarningEnabled(boolean enabled) { durabilityWarningEnabled = enabled; }
 
     private static void refresh(MinecraftClient client) {
         if (client.player == null) {
@@ -57,6 +60,7 @@ public final class EquipmentHud {
             potionLines.clear();
             handLine = "";
             totemLine = "";
+            durabilityWarningLine = "";
             return;
         }
 
@@ -95,6 +99,15 @@ public final class EquipmentHud {
         } else {
             totemLine = "";
         }
+
+        durabilityWarningLine = "";
+        if (durabilityWarningEnabled) {
+            ItemStack mainHand = client.player.getMainHandStack();
+            ItemStack offHand = client.player.getOffHandStack();
+            String warning = lowDurabilityWarning("MAIN HAND", mainHand);
+            if (warning.isEmpty()) warning = lowDurabilityWarning("OFF HAND", offHand);
+            durabilityWarningLine = warning;
+        }
     }
 
     private static String formatDuration(int seconds) {
@@ -118,7 +131,7 @@ public final class EquipmentHud {
     }
 
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
-        if (!armorEnabled && !weaponEnabled && !potionsEnabled && !totemsEnabled) return;
+        if (!armorEnabled && !weaponEnabled && !potionsEnabled && !totemsEnabled && !durabilityWarningEnabled) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden) return;
 
@@ -146,6 +159,14 @@ public final class EquipmentHud {
                 x, y + lineCount * lineHeight + 3, 0xFFF97316);
             lineCount++;
         }
+        if (durabilityWarningEnabled && !durabilityWarningLine.isEmpty()) {
+            context.fill(x - 3, y + lineCount * lineHeight + 1,
+                x + client.textRenderer.getWidth(durabilityWarningLine) + 5,
+                y + lineCount * lineHeight + 14, 0xAA550000);
+            context.drawTextWithShadow(client.textRenderer, Text.literal(durabilityWarningLine),
+                x, y + lineCount * lineHeight + 3, 0xFFFF5555);
+            lineCount++;
+        }
         if (potionsEnabled && !potionLines.isEmpty()) {
             int potionY = y + lineCount * lineHeight + 3;
             context.drawTextWithShadow(client.textRenderer, Text.literal("EFFECTS"),
@@ -155,6 +176,13 @@ public final class EquipmentHud {
                     x, potionY + (i + 1) * lineHeight, 0xFFF5F5F5);
             }
         }
+    }
+
+    private static String lowDurabilityWarning(String label, ItemStack stack) {
+        if (stack.isEmpty() || !stack.isDamageable() || stack.getMaxDamage() <= 0) return "";
+        int remaining = Math.max(0, stack.getMaxDamage() - stack.getDamage());
+        int percent = remaining * 100 / stack.getMaxDamage();
+        return percent <= 20 ? "LOW DURABILITY  " + label + "  " + percent + "%" : "";
     }
 
     private static int colorForLine(String line) {
