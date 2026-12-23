@@ -120,6 +120,12 @@ public final class Waypoints {
         save();
     }
 
+    public static void selectPrevious() {
+        if (POINTS.isEmpty()) return;
+        selected = Math.floorMod(selected - 1, POINTS.size());
+        save();
+    }
+
     public static void setEnabled(boolean value) {
         enabled = value;
     }
@@ -143,7 +149,7 @@ public final class Waypoints {
         if (client.player == null || client.world == null || client.options.hudHidden) return;
         Point point = POINTS.get(Math.min(selected, POINTS.size() - 1));
         String dimension = client.world.getRegistryKey().getValue().toString();
-        String heading = "VYRO  WAYPOINT  " + point.label;
+        String heading = "VYRO  WAYPOINT  " + (selected + 1) + "/" + POINTS.size() + "  " + point.label;
         String line;
         if (!point.dimension.isEmpty() && !point.dimension.equals(dimension)) {
             line = "Другая размерность · " + format(point.x) + " " + format(point.y) + " " + format(point.z);
