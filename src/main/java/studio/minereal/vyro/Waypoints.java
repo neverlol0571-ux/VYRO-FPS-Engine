@@ -171,11 +171,18 @@ public final class Waypoints {
             details = "ΔY " + (dy >= 0 ? "+" : "") + format(dy) + " · XYZ "
                 + format(point.x) + " " + format(point.y) + " " + format(point.z);
         }
+        // Reserve space for the minimap on narrow screens and trim long labels
+        // before measuring the navigation panel.
+        int screenWidth = client.getWindow().getScaledWidth();
+        int leftClearance = MiniMapHud.isEnabled() ? 130 : 8;
+        int maxTextWidth = Math.max(80, screenWidth - leftClearance - 20);
+        heading = client.textRenderer.trimToWidth(heading, maxTextWidth);
+        line = client.textRenderer.trimToWidth(line, maxTextWidth);
+        details = client.textRenderer.trimToWidth(details, maxTextWidth);
         int width = Math.max(client.textRenderer.getWidth(heading),
             Math.max(client.textRenderer.getWidth(line), client.textRenderer.getWidth(details)));
         // Keep navigation separate from the top-left minimap and its XYZ input panel.
-        int screenWidth = client.getWindow().getScaledWidth();
-        int x = Math.max(8, screenWidth - width - 13);
+        int x = Math.max(leftClearance, screenWidth - width - 13);
         int y = 8;
         context.fill(x - 5, y - 4, x + width + 7, y + 50, 0xB0101010);
         context.fill(x - 5, y - 4, x - 2, y + 50, 0xFFF97316);
