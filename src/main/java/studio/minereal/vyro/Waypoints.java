@@ -1,9 +1,5 @@
 package studio.minereal.vyro;
 
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.loader.api.FabricLoader;
@@ -34,74 +30,39 @@ public final class Waypoints {
 
     public static void initialize() {
         load();
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-            dispatcher.register(ClientCommandManager.literal("vyrowaypoint")
-                .then(ClientCommandManager.literal("add")
-                    .then(ClientCommandManager.argument("name", StringArgumentType.word())
-                        .executes(context -> {
-                            MinecraftClient client = MinecraftClient.getInstance();
-                            if (client.player == null || client.world == null) {
-                                context.getSource().sendFeedback(Text.literal("Зайди в мир, чтобы сохранить текущую точку."));
-                                return 0;
-                            }
-                            add(StringArgumentType.getString(context, "name"),
-                                client.player.getX(), client.player.getY(), client.player.getZ(),
-                                client.world.getRegistryKey().getValue().toString());
-                            context.getSource().sendFeedback(Text.literal("Точка сохранена: " + POINTS.get(POINTS.size() - 1).label));
-                            return 1;
-                        })
-                        .then(ClientCommandManager.argument("x", DoubleArgumentType.doubleArg())
-                            .then(ClientCommandManager.argument("y", DoubleArgumentType.doubleArg())
-                                .then(ClientCommandManager.argument("z", DoubleArgumentType.doubleArg())
-                                    .executes(context -> {
-                                        MinecraftClient client = MinecraftClient.getInstance();
-                                        String dimension = client.world == null ? "" : client.world.getRegistryKey().getValue().toString();
-                                        add(StringArgumentType.getString(context, "name"),
-                                            DoubleArgumentType.getDouble(context, "x"),
-                                            DoubleArgumentType.getDouble(context, "y"),
-                                            DoubleArgumentType.getDouble(context, "z"), dimension);
-                                        context.getSource().sendFeedback(Text.literal("Точка сохранена: " + POINTS.get(POINTS.size() - 1).label));
-                                        return 1;
-                                    })))))))
-                .then(ClientCommandManager.literal("next").executes(context -> {
-                    if (POINTS.isEmpty()) {
-                        context.getSource().sendFeedback(Text.literal("Список точек пуст. Используй /vyrowaypoint add <имя>."));
-                        return 0;
-                    }
-                    selected = (selected + 1) % POINTS.size();
-                    save();
-                    context.getSource().sendFeedback(Text.literal("Активная точка: " + POINTS.get(selected).label));
-                    return 1;
-                }))
-                .then(ClientCommandManager.literal("remove").executes(context -> {
-                    if (POINTS.isEmpty()) return 0;
-                    Point removed = POINTS.remove(Math.min(selected, POINTS.size() - 1));
-                    selected = POINTS.isEmpty() ? 0 : selected % POINTS.size();
-                    save();
-                    context.getSource().sendFeedback(Text.literal("Удалена точка: " + removed.label));
-                    return 1;
-                }))
-                .then(ClientCommandManager.literal("list").executes(context -> {
-                    context.getSource().sendFeedback(Text.literal("§6[VYRO] Сохранённые точки: " + POINTS.size()));
-                    for (int i = 0; i < POINTS.size(); i++) {
-                        Point point = POINTS.get(i);
-                        context.getSource().sendFeedback(Text.literal((i == selected ? "§a▶ " : "§7• ")
-                            + point.label + " — " + format(point.x) + " " + format(point.y) + " " + format(point.z)));
-                    }
-                    return 1;
-                }))
-                .then(ClientCommandManager.literal("hud").executes(context -> {
-                    enabled = !enabled;
-                    context.getSource().sendFeedback(Text.literal("VYRO Waypoints HUD: " + (enabled ? "ON" : "OFF")));
-                    return 1;
-                }))
-            )
-        );
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
             Identifier.of(VyroFpsEngine.MOD_ID, "waypoints_navigation"),
             Waypoints::render
         );
+    }
+
+    /** Adds a coordinate entered in the graphical VYRO waypoint panel. */
+    public static boolean addCoordinates(String input) {
+        if (input == null || MinecraftClient.getInstance().world == null) return false;
+        String[] values = input.trim().split("[,\\s]+");
+        if (values.length != 3 || POINTS.size() >= 256) return false;
+        try {
+            double x = Double.parseDouble(values[0]);
+            double y = Double.parseDouble(values[1]);
+            double z = Double.parseDouble(values[2]);
+            if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) return false;
+            add("Метка_" + (POINTS.size() + 1), x, y, z,
+                MinecraftClient.getInstance().world.getRegistryKey().getValue().toString());
+            return true;
+        } catch (NumberFormatException exception) {
+            return false;
+        }
+    }
+
+    public static int getWaypointCount() {
+        return POINTS.size();
+    }
+
+    public static void selectNext() {
+        if (POINTS.isEmpty()) return;
+        selected = (selected + 1) % POINTS.size();
+        save();
     }
 
     public static void setEnabled(boolean value) {
