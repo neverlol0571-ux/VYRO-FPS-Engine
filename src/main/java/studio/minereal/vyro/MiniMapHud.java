@@ -163,15 +163,15 @@ public final class MiniMapHud {
             }
         }
 
-        int centerX = mapLeft + RADIUS * CELL;
-        int centerZ = mapTop + RADIUS * CELL;
+        int centerX = mapLeft + RADIUS * CELL + CELL / 2;
+        int centerZ = mapTop + RADIUS * CELL + CELL / 2;
         // Saved waypoints are shown only as local coordinate markers.
         for (int[] offset : Waypoints.getMapOffsets()) {
             int dx = offset[0];
             int dz = offset[1];
             if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue;
-            int markerX = mapLeft + (RADIUS + dx) * CELL;
-            int markerZ = mapTop + (RADIUS + dz) * CELL;
+            int markerX = mapLeft + (RADIUS + dx) * CELL + CELL / 2;
+            int markerZ = mapTop + (RADIUS + dz) * CELL + CELL / 2;
             context.fill(markerX - 2, markerZ - 2, markerX + CELL + 2, markerZ + CELL + 2, 0xFF2A1608);
             context.fill(markerX - 1, markerZ - 1, markerX + CELL + 1, markerZ + CELL + 1, 0xFFFF8A24);
         }
