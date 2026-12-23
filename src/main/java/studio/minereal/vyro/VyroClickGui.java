@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.RenderTickCounter;
@@ -95,7 +96,7 @@ public final class VyroClickGui implements ClientModInitializer {
             "key.vyro_fps_engine.open_menu",
             InputUtil.Type.KEYSYM,
             GLFW.GLFW_KEY_G,
-            "category.vyro_fps_engine"
+            KeyBinding.Category.create(Identifier.of(MOD_ID, "main"))
         ));
 
         FieldReadinessOverlay.initialize();
@@ -281,7 +282,10 @@ public final class VyroClickGui implements ClientModInitializer {
         }
 
         @Override
-        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        public boolean mouseClicked(Click click, boolean doubled) {
+            double mouseX = click.x();
+            double mouseY = click.y();
+            int button = click.button();
             int tabY = panelY + 38;
             int tabWidth = (panelWidth - 24) / CATEGORIES.size();
             if (mouseY >= tabY && mouseY < tabY + 22) {
@@ -313,7 +317,7 @@ public final class VyroClickGui implements ClientModInitializer {
                     return true;
                 }
             }
-            return super.mouseClicked(mouseX, mouseY, button);
+            return super.mouseClicked(click, doubled);
         }
 
         @Override
