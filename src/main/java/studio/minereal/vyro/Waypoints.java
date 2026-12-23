@@ -59,6 +59,29 @@ public final class Waypoints {
         return POINTS.size();
     }
 
+    public static String getWaypointSummary(int index) {
+        if (index < 0 || index >= POINTS.size()) return "";
+        Point point = POINTS.get(index);
+        return point.label + "  " + format(point.x) + " " + format(point.y) + " " + format(point.z);
+    }
+
+    public static void select(int index) {
+        if (index < 0 || index >= POINTS.size()) return;
+        selected = index;
+        save();
+    }
+
+    public static int getSelectedIndex() {
+        return selected;
+    }
+
+    public static void removeSelected() {
+        if (POINTS.isEmpty()) return;
+        POINTS.remove(Math.min(selected, POINTS.size() - 1));
+        selected = POINTS.isEmpty() ? 0 : Math.min(selected, POINTS.size() - 1);
+        save();
+    }
+
     public static void selectNext() {
         if (POINTS.isEmpty()) return;
         selected = (selected + 1) % POINTS.size();
