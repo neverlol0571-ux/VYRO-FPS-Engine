@@ -83,7 +83,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("freeze_monitor", "Производительность", "Freeze Monitor", "Отслеживает длинные кадры и микрофризы.", false);
         add("chunk_optimizer", "Производительность", "Chunk Optimizer", "Работает только с уже полученными клиентом чанками.", false);
         add("memory_monitor", "Производительность", "Memory Monitor", "Показывает использование памяти JVM.", false);
-        add("minimap", "Производительность", "MiniMap", "Локальная карта полученной клиентом области мира.", false);
+        add("minimap", "Производительность", "MiniMap", "Локальная карта только уже загруженных клиентом чанков.", true);
     }
 
     private static void add(String id, String category, String title, String description, boolean implemented) {
@@ -122,6 +122,8 @@ public final class VyroClickGui implements ClientModInitializer {
         MiningHelper.setEnabled(isEnabled("mining_helper"));
         Waypoints.initialize();
         Waypoints.setEnabled(isEnabled("waypoints"));
+        MiniMapHud.initialize();
+        MiniMapHud.setEnabled(isEnabled("minimap"));
         CombatHud.initialize();
         CombatHud.setCpsEnabled(isEnabled("cps_counter"));
         CombatHud.setHitIndicatorEnabled(isEnabled("hit_indicator"));
@@ -190,6 +192,8 @@ public final class VyroClickGui implements ClientModInitializer {
             MiningHelper.setEnabled(enabled);
         } else if ("waypoints".equals(feature.id)) {
             Waypoints.setEnabled(enabled);
+        } else if ("minimap".equals(feature.id)) {
+            MiniMapHud.setEnabled(enabled);
         } else if ("cps_counter".equals(feature.id)) {
             CombatHud.setCpsEnabled(enabled);
         } else if ("hit_indicator".equals(feature.id)) {
