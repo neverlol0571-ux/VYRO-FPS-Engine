@@ -27,6 +27,7 @@ public final class MiniMapHud {
     private static final boolean[][] KNOWN = new boolean[SIDE][SIDE];
 
     private static boolean enabled;
+    private static boolean previewEnabled;
     private static Object observedWorld;
     private static int centerChunkX = Integer.MIN_VALUE;
     private static int centerChunkZ = Integer.MIN_VALUE;
@@ -56,8 +57,16 @@ public final class MiniMapHud {
         return enabled;
     }
 
+    public static void setPreviewEnabled(boolean value) {
+        previewEnabled = value;
+        if (value) {
+            scanIndex = 0;
+            refreshTicks = 0;
+        }
+    }
+
     private static void tick(MinecraftClient client) {
-        if (!enabled || client.world == null || client.player == null) {
+        if ((!enabled && !previewEnabled) || client.world == null || client.player == null) {
             if (client.world == null) {
                 observedWorld = null;
                 centerChunkX = Integer.MIN_VALUE;
