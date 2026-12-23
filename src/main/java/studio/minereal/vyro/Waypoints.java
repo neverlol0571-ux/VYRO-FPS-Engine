@@ -59,6 +59,23 @@ public final class Waypoints {
         return POINTS.size();
     }
 
+    /** Chunk-relative map markers for points in the current dimension. */
+    public static List<int[]> getMapOffsets() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.world == null) return List.of();
+        String dimension = client.world.getRegistryKey().getValue().toString();
+        int playerChunkX = client.player.getChunkPos().x;
+        int playerChunkZ = client.player.getChunkPos().z;
+        List<int[]> offsets = new ArrayList<>();
+        for (Point point : POINTS) {
+            if (!point.dimension.isEmpty() && !point.dimension.equals(dimension)) continue;
+            int chunkX = ((int) Math.floor(point.x)) >> 4;
+            int chunkZ = ((int) Math.floor(point.z)) >> 4;
+            offsets.add(new int[]{chunkX - playerChunkX, chunkZ - playerChunkZ});
+        }
+        return offsets;
+    }
+
     public static String getWaypointSummary(int index) {
         if (index < 0 || index >= POINTS.size()) return "";
         Point point = POINTS.get(index);
