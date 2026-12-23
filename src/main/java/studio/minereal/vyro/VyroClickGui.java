@@ -63,7 +63,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("smart_farm", "PvE", "Smart Farm", "Подсвечивает созревшие культуры мягкой белой анимацией.", false);
         add("mining_helper", "PvE", "Mining Helper", "Ведёт локальную статистику добытых ресурсов.", false);
         add("durability_warning", "PvE", "Durability Warning", "Предупреждает, когда прочность предмета в руке опускается до 20% или ниже.", true);
-        add("death_coordinates", "PvE", "Death Coordinates", "Сохраняет координаты последней смерти в текущем мире.", false);
+        add("death_coordinates", "PvE", "Death Coordinates", "Сохраняет координаты последней смерти в текущем мире.", true);
         add("waypoints", "PvE", "Waypoints & Navigation", "Метки координат, расстояние и направление до выбранной точки.", false);
         add("dynamic_hand_light", "PvE", "Dynamic Hand Light", "Освещает окружение предметом в правой руке, если он излучает свет.", false);
 
@@ -107,6 +107,8 @@ public final class VyroClickGui implements ClientModInitializer {
         EquipmentHud.setPotionsEnabled(isEnabled("potion_tracker"));
         EquipmentHud.setTotemsEnabled(isEnabled("totem_counter"));
         EquipmentHud.setDurabilityWarningEnabled(isEnabled("durability_warning"));
+        DeathCoordinates.initialize();
+        DeathCoordinates.setEnabled(isEnabled("death_coordinates"));
         CombatHud.initialize();
         CombatHud.setCpsEnabled(isEnabled("cps_counter"));
         CombatHud.setHitIndicatorEnabled(isEnabled("hit_indicator"));
@@ -166,6 +168,8 @@ public final class VyroClickGui implements ClientModInitializer {
             EquipmentHud.setTotemsEnabled(enabled);
         } else if ("durability_warning".equals(feature.id)) {
             EquipmentHud.setDurabilityWarningEnabled(enabled);
+        } else if ("death_coordinates".equals(feature.id)) {
+            DeathCoordinates.setEnabled(enabled);
         } else if ("cps_counter".equals(feature.id)) {
             CombatHud.setCpsEnabled(enabled);
         } else if ("hit_indicator".equals(feature.id)) {
