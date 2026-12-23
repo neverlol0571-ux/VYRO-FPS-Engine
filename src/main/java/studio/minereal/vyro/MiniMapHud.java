@@ -51,7 +51,12 @@ public final class MiniMapHud {
 
     public static void setEnabled(boolean value) {
         enabled = value;
-        if (!value) clearMap();
+        if (value) {
+            scanIndex = 0;
+            refreshTicks = 0;
+        } else {
+            clearMap();
+        }
     }
 
     public static boolean isEnabled() {
