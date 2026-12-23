@@ -347,6 +347,7 @@ public final class VyroClickGui implements ClientModInitializer {
         private int inputY;
         private int feedbackY;
         private int listHeaderY;
+        private int waypointScrollOffset;
 
         WaypointScreen() {
             super(Text.literal("VYRO Waypoints"));
@@ -390,18 +391,25 @@ public final class VyroClickGui implements ClientModInitializer {
             super.render(context, mouseX, mouseY, delta);
             context.drawTextWithShadow(textRenderer, Text.literal(feedback),
                 panelX + 14, panelY + feedbackY, feedback.startsWith("Сохранена") ? GREEN : MUTED);
-            int maxRows = Math.max(0, (panelY + panelHeight - 30 - listTop) / 20);
+            int maxRows = getVisibleWaypointRows();
+            int totalWaypoints = Waypoints.getWaypointCount();
+            waypointScrollOffset = Math.max(0, Math.min(waypointScrollOffset,
+                Math.max(0, totalWaypoints - maxRows)));
             if (maxRows > 0) {
-                context.drawTextWithShadow(textRenderer, Text.literal("СОХРАНЁННЫЕ МЕТКИ  ·  " + Waypoints.getWaypointCount()),
+                String listTitle = "СОХРАНЁННЫЕ МЕТКИ  ·  " + totalWaypoints;
+                if (totalWaypoints > maxRows) listTitle += "  ·  " + (waypointScrollOffset + 1)
+                    + "-" + Math.min(totalWaypoints, waypointScrollOffset + maxRows);
+                context.drawTextWithShadow(textRenderer, Text.literal(listTitle),
                     panelX + 14, panelY + listHeaderY, ORANGE);
             }
-            for (int i = 0; i < Math.min(Waypoints.getWaypointCount(), maxRows); i++) {
-                int y = listTop + i * 20;
-                boolean active = i == Waypoints.getSelectedIndex();
+            for (int row = 0; row < Math.min(maxRows, totalWaypoints - waypointScrollOffset); row++) {
+                int index = waypointScrollOffset + row;
+                int y = listTop + row * 20;
+                boolean active = index == Waypoints.getSelectedIndex();
                 context.fill(panelX + 12, y, panelX + panelWidth - 12, y + 18,
                     active ? 0xFF3A2416 : 0xFF1C1C1C);
                 context.drawTextWithShadow(textRenderer,
-                    Text.literal((active ? "▶ " : "  ") + Waypoints.getWaypointSummary(i)),
+                    Text.literal((active ? "▶ " : "  ") + Waypoints.getWaypointSummary(index)),
                     panelX + 18, y + 5, active ? GREEN : WHITE);
             }
             if (panelHeight >= 260) {
@@ -449,19 +457,38 @@ public final class VyroClickGui implements ClientModInitializer {
             super.close();
         }
 
+        private int getVisibleWaypointRows() {
+            return Math.max(0, (panelY + panelHeight - 42 - listTop) / 20);
+        }
+
         @Override
         public boolean mouseClicked(Click click, boolean doubled) {
-            int maxRows = Math.max(0, (panelY + panelHeight - 42 - listTop) / 20);
-            int count = Math.min(Waypoints.getWaypointCount(), maxRows);
-            for (int i = 0; i < count; i++) {
-                int y = listTop + i * 20;
+            int count = Math.min(Waypoints.getWaypointCount() - waypointScrollOffset,
+                getVisibleWaypointRows());
+            for (int row = 0; row < count; row++) {
+                int index = waypointScrollOffset + row;
+                int y = listTop + row * 20;
                 if (click.x() >= panelX + 12 && click.x() <= panelX + panelWidth - 12
                     && click.y() >= y && click.y() < y + 18) {
-                    Waypoints.select(i);
+                    Waypoints.select(index);
                     return true;
                 }
             }
             return super.mouseClicked(click, doubled);
+        }
+
+        @Override
+        public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+            int maxRows = getVisibleWaypointRows();
+            int listBottom = listTop + maxRows * 20;
+            if (maxRows > 0 && mouseX >= panelX + 12 && mouseX <= panelX + panelWidth - 12
+                && mouseY >= listTop && mouseY < listBottom) {
+                int maxOffset = Math.max(0, Waypoints.getWaypointCount() - maxRows);
+                int step = verticalAmount > 0 ? -1 : verticalAmount < 0 ? 1 : 0;
+                waypointScrollOffset = Math.max(0, Math.min(maxOffset, waypointScrollOffset + step));
+                return true;
+            }
+            return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
         }
 
         @Override
