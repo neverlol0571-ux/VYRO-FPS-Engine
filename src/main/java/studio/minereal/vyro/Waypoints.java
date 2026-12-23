@@ -46,7 +46,8 @@ public final class Waypoints {
             double x = Double.parseDouble(values[0]);
             double y = Double.parseDouble(values[1]);
             double z = Double.parseDouble(values[2]);
-            if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) return false;
+            if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
+                || Math.abs(x) > 30_000_000 || Math.abs(z) > 30_000_000) return false;
             add("Метка_" + (POINTS.size() + 1), x, y, z,
                 MinecraftClient.getInstance().world.getRegistryKey().getValue().toString());
             return true;
@@ -83,7 +84,17 @@ public final class Waypoints {
     public static String getWaypointSummary(int index) {
         if (index < 0 || index >= POINTS.size()) return "";
         Point point = POINTS.get(index);
-        return point.label + "  " + format(point.x) + " " + format(point.y) + " " + format(point.z);
+        String name = point.label.length() > 14 ? point.label.substring(0, 14) + "…" : point.label;
+        return name + "  " + format(point.x) + " " + format(point.y) + " " + format(point.z);
+    }
+
+    public static String getWaypointDimensionStatus(int index) {
+        if (index < 0 || index >= POINTS.size()) return "НЕТ ВЫБРАННОЙ МЕТКИ";
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.world == null) return "МИР НЕ ЗАГРУЖЕН";
+        String current = client.world.getRegistryKey().getValue().toString();
+        String saved = POINTS.get(index).dimension;
+        return saved.isEmpty() || saved.equals(current) ? "ТЕКУЩЕЕ ИЗМЕРЕНИЕ" : "ДРУГАЯ РАЗМЕРНОСТЬ";
     }
 
     public static void select(int index) {
@@ -114,11 +125,16 @@ public final class Waypoints {
     }
 
     private static void add(String label, double x, double y, double z, String dimension) {
-        String clean = label.replaceAll("[^\\p{L}\\p{N}_\\-]", "_");
-        if (clean.isBlank()) clean = "Point";
+        String clean = sanitizeName(label);
         POINTS.add(new Point(clean, x, y, z, dimension));
         selected = POINTS.size() - 1;
         save();
+    }
+
+    private static String sanitizeName(String value) {
+        String clean = value == null ? "" : value.replaceAll("[^\\p{L}\\p{N}_\\-]", "_").trim();
+        if (clean.isBlank()) clean = "Point";
+        return clean.length() > 32 ? clean.substring(0, 32) : clean;
     }
 
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
@@ -176,8 +192,9 @@ public final class Waypoints {
                         VyroFpsEngine.LOGGER.warn("Skipping invalid VYRO waypoint at index {}", i);
                         continue;
                     }
-                    String name = properties.getProperty(prefix + "name", "Point" + (i + 1));
+                    String name = sanitizeName(properties.getProperty(prefix + "name", "Point" + (i + 1)));
                     String dimension = properties.getProperty(prefix + "dimension", "");
+                    if (dimension.length() > 128 || dimension.chars().anyMatch(Character::isISOControl)) dimension = "";
                     POINTS.add(new Point(name, x, y, z, dimension));
                 } catch (NumberFormatException exception) {
                     VyroFpsEngine.LOGGER.warn("Skipping malformed VYRO waypoint at index {}", i);
