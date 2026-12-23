@@ -262,7 +262,8 @@ public final class VyroClickGui implements ClientModInitializer {
             coordinates.setPlaceholder(Text.literal("120 64 -350"));
             addDrawableChild(coordinates);
             setInitialFocus(coordinates);
-            listTop = panelY + 218;
+            listTop = panelY + 236;
+            MiniMapHud.setPreviewEnabled(true);
         }
 
         @Override
@@ -279,9 +280,9 @@ public final class VyroClickGui implements ClientModInitializer {
                 panelX + 14, panelY + 160, WHITE);
             super.render(context, mouseX, mouseY, delta);
             context.drawTextWithShadow(textRenderer, Text.literal(feedback),
-                panelX + 14, panelY + 94, feedback.startsWith("Сохранена") ? GREEN : MUTED);
+                panelX + 14, panelY + 198, feedback.startsWith("Сохранена") ? GREEN : MUTED);
             context.drawTextWithShadow(textRenderer, Text.literal("СОХРАНЁННЫЕ МЕТКИ  ·  " + Waypoints.getWaypointCount()),
-                panelX + 14, panelY + 203, ORANGE);
+                panelX + 14, panelY + 218, ORANGE);
             int maxRows = Math.max(0, (panelY + panelHeight - 42 - listTop) / 20);
             for (int i = 0; i < Math.min(Waypoints.getWaypointCount(), maxRows); i++) {
                 int y = listTop + i * 20;
@@ -323,7 +324,14 @@ public final class VyroClickGui implements ClientModInitializer {
         }
 
         private void closeScreen() {
+            MiniMapHud.setPreviewEnabled(false);
             MinecraftClient.getInstance().setScreen(null);
+        }
+
+        @Override
+        public void close() {
+            MiniMapHud.setPreviewEnabled(false);
+            super.close();
         }
 
         @Override
