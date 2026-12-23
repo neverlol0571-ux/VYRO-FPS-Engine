@@ -193,15 +193,23 @@ public final class MiniMapHud {
             left + 6, mapTop + MAP_SIZE + 4, 0xFFE5E7EB);
     }
 
-    /** Draws the sampled terrain and local waypoint markers inside another VYRO screen. */
+    /** Draws a compact, scaled terrain preview inside another VYRO screen. */
     public static void renderMapOnly(DrawContext context, int mapLeft, int mapTop) {
-        context.fill(mapLeft - 1, mapTop - 1, mapLeft + MAP_SIZE + 1, mapTop + MAP_SIZE + 1, 0xFF34343A);
-        for (int x = 0; x < MAP_SIDE; x++) {
-            for (int z = 0; z < MAP_SIDE; z++) {
-                int px = mapLeft + x;
-                int py = mapTop + z;
-                context.fill(px, py, px + 1, py + 1,
-                    KNOWN[x][z] ? COLORS[x][z] : 0xB8202228);
+        renderMapOnly(context, mapLeft, mapTop, CELL);
+    }
+
+    public static void renderMapOnly(DrawContext context, int mapLeft, int mapTop, int cellSize) {
+        int pixelSize = Math.max(2, Math.min(CELL, cellSize));
+        int previewSize = SIDE * pixelSize;
+        context.fill(mapLeft - 1, mapTop - 1, mapLeft + previewSize + 1, mapTop + previewSize + 1, 0xFF34343A);
+        for (int chunkX = 0; chunkX < SIDE; chunkX++) {
+            for (int chunkZ = 0; chunkZ < SIDE; chunkZ++) {
+                int sourceX = chunkX * CELL + CELL / 2;
+                int sourceZ = chunkZ * CELL + CELL / 2;
+                int color = KNOWN[sourceX][sourceZ] ? COLORS[sourceX][sourceZ] : 0xB8202228;
+                int px = mapLeft + chunkX * pixelSize;
+                int py = mapTop + chunkZ * pixelSize;
+                context.fill(px, py, px + pixelSize, py + pixelSize, color);
             }
         }
         for (int[] offset : Waypoints.getMapOffsets()) {
@@ -211,9 +219,11 @@ public final class MiniMapHud {
             int subZ = offset.length > 3 ? offset[3] : 1;
             boolean active = offset.length > 4 && offset[4] == 1;
             if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue;
-            int markerX = mapLeft + (RADIUS + dx) * CELL + subX;
-            int markerZ = mapTop + (RADIUS + dz) * CELL + subZ;
-            int markerSize = active ? 7 : 5;
+            int markerX = mapLeft + (RADIUS + dx) * pixelSize
+                + Math.min(pixelSize - 1, subX * pixelSize / CELL);
+            int markerZ = mapTop + (RADIUS + dz) * pixelSize
+                + Math.min(pixelSize - 1, subZ * pixelSize / CELL);
+            int markerSize = active ? 5 : 3;
             context.fill(markerX - markerSize / 2 - 1, markerZ - markerSize / 2 - 1,
                 markerX + markerSize / 2 + 1, markerZ + markerSize / 2 + 1, 0xFF241308);
             context.fill(markerX - markerSize / 2, markerZ - markerSize / 2,
@@ -224,8 +234,8 @@ public final class MiniMapHud {
         MinecraftClient client = MinecraftClient.getInstance();
         int playerSubX = client.player == null ? 1 : Math.floorMod(client.player.getBlockX(), 16) / 4;
         int playerSubZ = client.player == null ? 1 : Math.floorMod(client.player.getBlockZ(), 16) / 4;
-        int centerX = mapLeft + RADIUS * CELL + playerSubX;
-        int centerZ = mapTop + RADIUS * CELL + playerSubZ;
+        int centerX = mapLeft + RADIUS * pixelSize + Math.min(pixelSize - 1, playerSubX * pixelSize / CELL);
+        int centerZ = mapTop + RADIUS * pixelSize + Math.min(pixelSize - 1, playerSubZ * pixelSize / CELL);
         context.fill(centerX - 2, centerZ - 2, centerX + 3, centerZ + 3, 0xFFFFFFFF);
         context.fill(centerX - 1, centerZ - 1, centerX + 2, centerZ + 2, 0xFFFF6B18);
     }
