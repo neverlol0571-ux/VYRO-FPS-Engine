@@ -22,9 +22,10 @@ public final class MiniMapHud {
     private static final int RADIUS = 12;
     private static final int SIDE = RADIUS * 2 + 1;
     private static final int CELL = 4;
-    private static final int MAP_SIZE = SIDE * CELL;
-    private static final int[][] COLORS = new int[SIDE][SIDE];
-    private static final boolean[][] KNOWN = new boolean[SIDE][SIDE];
+    private static final int MAP_SIDE = SIDE * CELL;
+    private static final int MAP_SIZE = MAP_SIDE;
+    private static final int[][] COLORS = new int[MAP_SIDE][MAP_SIDE];
+    private static final boolean[][] KNOWN = new boolean[MAP_SIDE][MAP_SIDE];
 
     private static boolean enabled;
     private static boolean previewEnabled;
@@ -98,30 +99,33 @@ public final class MiniMapHud {
             scanIndex = 0;
         }
 
-        // At most 64 already-loaded chunk samples per tick.
+        // Sample a 4x4 grid in at most 16 already-loaded chunks per tick.
         int processed = 0;
-        while (scanIndex < SIDE * SIDE && processed < 64) {
+        while (scanIndex < SIDE * SIDE && processed < 16) {
             int index = scanIndex++;
             int mapX = index % SIDE;
             int mapZ = index / SIDE;
             int chunkX = centerChunkX + mapX - RADIUS;
             int chunkZ = centerChunkZ + mapZ - RADIUS;
-            KNOWN[mapX][mapZ] = false;
-            COLORS[mapX][mapZ] = 0;
             Chunk chunk = client.world.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
-            if (chunk != null && chunk.hasHeightmap(Heightmap.Type.WORLD_SURFACE)) {
-                int localX = 8;
-                int localZ = 8;
-                int surfaceY = chunk.sampleHeightmap(Heightmap.Type.WORLD_SURFACE, localX, localZ) - 1;
-                if (surfaceY >= chunk.getBottomY() && surfaceY <= chunk.getTopYInclusive()) {
+            for (int sampleX = 0; sampleX < CELL; sampleX++) {
+                for (int sampleZ = 0; sampleZ < CELL; sampleZ++) {
+                    int pixelX = mapX * CELL + sampleX;
+                    int pixelZ = mapZ * CELL + sampleZ;
+                    KNOWN[pixelX][pixelZ] = false;
+                    COLORS[pixelX][pixelZ] = 0;
+                    if (chunk == null || !chunk.hasHeightmap(Heightmap.Type.WORLD_SURFACE)) continue;
+                    int localX = sampleX * 4 + 2;
+                    int localZ = sampleZ * 4 + 2;
+                    int surfaceY = chunk.sampleHeightmap(Heightmap.Type.WORLD_SURFACE, localX, localZ) - 1;
+                    if (surfaceY < chunk.getBottomY() || surfaceY > chunk.getTopYInclusive()) continue;
                     BlockPos samplePos = new BlockPos((chunkX << 4) + localX, surfaceY, (chunkZ << 4) + localZ);
                     MapColor mapColor = chunk.getBlockState(samplePos).getMapColor(chunk, samplePos);
-                    if (mapColor != null && mapColor.color != 0) {
-                        int shade = surfaceY > cachedPlayerY + 8 ? 0x00181818
-                            : surfaceY < cachedPlayerY - 8 ? 0x00202020 : 0;
-                        COLORS[mapX][mapZ] = 0xFF000000 | ((mapColor.color + shade) & 0x00FFFFFF);
-                        KNOWN[mapX][mapZ] = true;
-                    }
+                    if (mapColor == null || mapColor.color == 0) continue;
+                    int shade = surfaceY > cachedPlayerY + 8 ? 0x00181818
+                        : surfaceY < cachedPlayerY - 8 ? 0x00202020 : 0;
+                    COLORS[pixelX][pixelZ] = 0xFF000000 | ((mapColor.color + shade) & 0x00FFFFFF);
+                    KNOWN[pixelX][pixelZ] = true;
                 }
             }
             processed++;
@@ -150,15 +154,12 @@ public final class MiniMapHud {
         int mapLeft = left + 6;
         int mapTop = top + 17;
         context.fill(mapLeft - 1, mapTop - 1, mapLeft + MAP_SIZE + 1, mapTop + MAP_SIZE + 1, 0xFF34343A);
-        for (int x = 0; x < SIDE; x++) {
-            for (int z = 0; z < SIDE; z++) {
-                int px = mapLeft + x * CELL;
-                int py = mapTop + z * CELL;
-                if (KNOWN[x][z]) {
-                    context.fill(px, py, px + CELL, py + CELL, COLORS[x][z]);
-                } else {
-                    context.fill(px, py, px + CELL, py + CELL, 0xB8202228);
-                }
+        for (int x = 0; x < MAP_SIDE; x++) {
+            for (int z = 0; z < MAP_SIDE; z++) {
+                int px = mapLeft + x;
+                int py = mapTop + z;
+                context.fill(px, py, px + 1, py + 1,
+                    KNOWN[x][z] ? COLORS[x][z] : 0xB8202228);
             }
         }
 
@@ -185,11 +186,11 @@ public final class MiniMapHud {
     /** Draws the sampled terrain and local waypoint markers inside another VYRO screen. */
     public static void renderMapOnly(DrawContext context, int mapLeft, int mapTop) {
         context.fill(mapLeft - 1, mapTop - 1, mapLeft + MAP_SIZE + 1, mapTop + MAP_SIZE + 1, 0xFF34343A);
-        for (int x = 0; x < SIDE; x++) {
-            for (int z = 0; z < SIDE; z++) {
-                int px = mapLeft + x * CELL;
-                int py = mapTop + z * CELL;
-                context.fill(px, py, px + CELL, py + CELL,
+        for (int x = 0; x < MAP_SIDE; x++) {
+            for (int z = 0; z < MAP_SIDE; z++) {
+                int px = mapLeft + x;
+                int py = mapTop + z;
+                context.fill(px, py, px + 1, py + 1,
                     KNOWN[x][z] ? COLORS[x][z] : 0xB8202228);
             }
         }
@@ -209,8 +210,8 @@ public final class MiniMapHud {
     }
 
     private static void clearMap() {
-        for (int x = 0; x < SIDE; x++) {
-            for (int z = 0; z < SIDE; z++) {
+        for (int x = 0; x < MAP_SIDE; x++) {
+            for (int z = 0; z < MAP_SIDE; z++) {
                 COLORS[x][z] = 0;
                 KNOWN[x][z] = false;
             }
