@@ -151,7 +151,9 @@ public final class Waypoints {
         if (client.player == null || client.world == null || client.options.hudHidden) return;
         Point point = POINTS.get(Math.min(selected, POINTS.size() - 1));
         String dimension = client.world.getRegistryKey().getValue().toString();
-        String heading = "VYRO  WAYPOINT  " + (selected + 1) + "/" + POINTS.size() + "  " + point.label;
+        String shortLabel = point.label.length() > 14
+            ? point.label.substring(0, 14) + "…" : point.label;
+        String heading = "VYRO  WAYPOINT  " + (selected + 1) + "/" + POINTS.size() + "  " + shortLabel;
         String line;
         if (!point.dimension.isEmpty() && !point.dimension.equals(dimension)) {
             line = "Другая размерность · " + format(point.x) + " " + format(point.y) + " " + format(point.z);
