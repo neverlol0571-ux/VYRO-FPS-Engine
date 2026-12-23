@@ -255,6 +255,16 @@ public final class MiniMapHud {
         int playerSubZ = client.player == null ? 1 : Math.floorMod(client.player.getBlockZ(), 16) / 4;
         int centerX = mapLeft + RADIUS * pixelSize + Math.min(pixelSize - 1, playerSubX * pixelSize / CELL);
         int centerZ = mapTop + RADIUS * pixelSize + Math.min(pixelSize - 1, playerSubZ * pixelSize / CELL);
+        if (client.player != null) {
+            float yawRadians = client.player.getYaw() * (float) (Math.PI / 180.0);
+            int headingX = Math.round((float) -Math.sin(yawRadians) * 5.0f);
+            int headingZ = Math.round((float) Math.cos(yawRadians) * 5.0f);
+            for (int step = 2; step <= 5; step++) {
+                int px = centerX + Math.round(headingX * step / 5.0f);
+                int pz = centerZ + Math.round(headingZ * step / 5.0f);
+                context.fill(px, pz, px + 1, pz + 1, 0xFFFFFFFF);
+            }
+        }
         context.fill(centerX - 2, centerZ - 2, centerX + 3, centerZ + 3, 0xFFFFFFFF);
         context.fill(centerX - 1, centerZ - 1, centerX + 2, centerZ + 2, 0xFFFF6B18);
     }
