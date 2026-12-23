@@ -113,7 +113,9 @@ public final class MiniMapHud {
         // Minimap sampling is optional client work: share the adaptive frame/heap
         // budget so terrain refresh slows down before it can worsen frame spikes.
         long workStart = System.nanoTime();
-        long workBudget = FrameTelemetry.optionalWorkBudgetNanos(workStart, 1_000_000L);
+        long workBudget = VnaeController.isEnabled()
+            ? VnaeController.optionalWorkBudgetNanos(1_000_000L)
+            : FrameTelemetry.optionalWorkBudgetNanos(workStart, 1_000_000L);
         if (workBudget <= 0L) return;
         long workDeadline = workStart + workBudget;
 
