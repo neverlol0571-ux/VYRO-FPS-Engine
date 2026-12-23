@@ -96,6 +96,9 @@ public final class VyroFpsEngine implements ClientModInitializer {
             if (world == null) VnaeSettingsRuntime.restore(client);
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(VnaeSettingsRuntime::restore);
+        registerChunkLifecycleMonitor();
+        registerTickMonitor();
+        registerWorldPassMonitor();
         registerCommands();
         LOGGER.info("VYRO FPS Engine initialized. Diagnostics are read-only; graphics settings are untouched.");
     }
