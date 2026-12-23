@@ -40,6 +40,7 @@ public final class AutoSprint {
         if (!enabled || player == null || client.world == null || client.currentScreen != null) {
             forwardWasDown = false;
             if (player == null) autoStartedSprint = false;
+            else if (client.currentScreen != null) stopOwnedSprint(player);
             return;
         }
 
