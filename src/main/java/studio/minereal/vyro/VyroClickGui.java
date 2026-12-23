@@ -367,6 +367,7 @@ public final class VyroClickGui implements ClientModInitializer {
             feedbackY = inputY + 24;
             listHeaderY = feedbackY + 20;
             listTop = panelY + listHeaderY + 18;
+            revealSelectedWaypoint();
             coordinates = new TextFieldWidget(textRenderer, panelX + 14, panelY + inputY,
                 panelWidth - 28, 20, Text.literal("XYZ"));
             coordinates.setMaxLength(80);
@@ -431,6 +432,7 @@ public final class VyroClickGui implements ClientModInitializer {
                 if (Waypoints.getWaypointCount() > 0) {
                     Waypoints.removeSelected();
                     feedback = "Активная метка удалена";
+                    revealSelectedWaypoint();
                 }
                 return true;
             }
@@ -438,6 +440,7 @@ public final class VyroClickGui implements ClientModInitializer {
                 if (Waypoints.addCoordinates(coordinates.getText())) {
                     feedback = "Сохранена новая метка";
                     coordinates.setText("");
+                    revealSelectedWaypoint();
                 } else {
                     feedback = "Ошибка: введи три числа и зайди в мир";
                 }
@@ -459,6 +462,24 @@ public final class VyroClickGui implements ClientModInitializer {
 
         private int getVisibleWaypointRows() {
             return Math.max(0, (panelY + panelHeight - 42 - listTop) / 20);
+        }
+
+        /** Keep the active point visible after opening the manager, adding, or deleting. */
+        private void revealSelectedWaypoint() {
+            int rows = getVisibleWaypointRows();
+            int count = Waypoints.getWaypointCount();
+            if (rows <= 0 || count <= 0) {
+                waypointScrollOffset = 0;
+                return;
+            }
+            int selected = Waypoints.getSelectedIndex();
+            int maxOffset = Math.max(0, count - rows);
+            if (selected < waypointScrollOffset) {
+                waypointScrollOffset = selected;
+            } else if (selected >= waypointScrollOffset + rows) {
+                waypointScrollOffset = selected - rows + 1;
+            }
+            waypointScrollOffset = Math.max(0, Math.min(maxOffset, waypointScrollOffset));
         }
 
         @Override
