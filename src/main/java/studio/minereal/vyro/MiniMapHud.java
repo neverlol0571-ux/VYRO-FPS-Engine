@@ -99,6 +99,12 @@ public final class MiniMapHud {
             scanIndex = 0;
         }
 
+        // Refresh player coordinates before sampling so height shading never uses
+        // the previous tick's Y position (especially after teleporting or jumping).
+        cachedPlayerX = client.player.getBlockX();
+        cachedPlayerY = client.player.getBlockY();
+        cachedPlayerZ = client.player.getBlockZ();
+
         // Sample a 4x4 grid in at most 16 already-loaded chunks per tick.
         int processed = 0;
         while (scanIndex < SIDE * SIDE && processed < 16) {
@@ -131,9 +137,6 @@ public final class MiniMapHud {
             processed++;
         }
 
-        cachedPlayerX = client.player.getBlockX();
-        cachedPlayerY = client.player.getBlockY();
-        cachedPlayerZ = client.player.getBlockZ();
     }
 
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
