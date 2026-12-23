@@ -169,11 +169,17 @@ public final class MiniMapHud {
         for (int[] offset : Waypoints.getMapOffsets()) {
             int dx = offset[0];
             int dz = offset[1];
+            boolean active = offset.length > 2 && offset[2] == 1;
             if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue;
             int markerX = mapLeft + (RADIUS + dx) * CELL + CELL / 2;
             int markerZ = mapTop + (RADIUS + dz) * CELL + CELL / 2;
-            context.fill(markerX - 2, markerZ - 2, markerX + CELL + 2, markerZ + CELL + 2, 0xFF2A1608);
-            context.fill(markerX - 1, markerZ - 1, markerX + CELL + 1, markerZ + CELL + 1, 0xFFFF8A24);
+            int markerSize = active ? 7 : 5;
+            context.fill(markerX - markerSize / 2 - 1, markerZ - markerSize / 2 - 1,
+                markerX + markerSize / 2 + 1, markerZ + markerSize / 2 + 1, 0xFF241308);
+            context.fill(markerX - markerSize / 2, markerZ - markerSize / 2,
+                markerX + markerSize / 2 + 1, markerZ + markerSize / 2 + 1,
+                active ? 0xFFFFFFFF : 0xFFFF8A24);
+            if (active) context.fill(markerX - 1, markerZ - 1, markerX + 2, markerZ + 2, 0xFFFF6B18);
         }
         context.fill(centerX - 2, centerZ - 2, centerX + 3, centerZ + 3, 0xFFFFFFFF);
         context.fill(centerX - 1, centerZ - 1, centerX + 2, centerZ + 2, 0xFFFF6B18);
@@ -197,11 +203,17 @@ public final class MiniMapHud {
         for (int[] offset : Waypoints.getMapOffsets()) {
             int dx = offset[0];
             int dz = offset[1];
+            boolean active = offset.length > 2 && offset[2] == 1;
             if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue;
-            int markerX = mapLeft + (RADIUS + dx) * CELL;
-            int markerZ = mapTop + (RADIUS + dz) * CELL;
-            context.fill(markerX - 2, markerZ - 2, markerX + CELL + 2, markerZ + CELL + 2, 0xFF2A1608);
-            context.fill(markerX - 1, markerZ - 1, markerX + CELL + 1, markerZ + CELL + 1, 0xFFFF8A24);
+            int markerX = mapLeft + (RADIUS + dx) * CELL + CELL / 2;
+            int markerZ = mapTop + (RADIUS + dz) * CELL + CELL / 2;
+            int markerSize = active ? 7 : 5;
+            context.fill(markerX - markerSize / 2 - 1, markerZ - markerSize / 2 - 1,
+                markerX + markerSize / 2 + 1, markerZ + markerSize / 2 + 1, 0xFF241308);
+            context.fill(markerX - markerSize / 2, markerZ - markerSize / 2,
+                markerX + markerSize / 2 + 1, markerZ + markerSize / 2 + 1,
+                active ? 0xFFFFFFFF : 0xFFFF8A24);
+            if (active) context.fill(markerX - 1, markerZ - 1, markerX + 2, markerZ + 2, 0xFFFF6B18);
         }
         int centerX = mapLeft + RADIUS * CELL;
         int centerZ = mapTop + RADIUS * CELL;
