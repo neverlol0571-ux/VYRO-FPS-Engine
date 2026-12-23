@@ -290,6 +290,17 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+            if (keyCode == GLFW.GLFW_KEY_M) {
+                close();
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_DELETE || keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+                if (Waypoints.getWaypointCount() > 0) {
+                    Waypoints.removeSelected();
+                    feedback = "Активная метка удалена";
+                }
+                return true;
+            }
             if (keyCode == GLFW.GLFW_KEY_ENTER && coordinates != null) {
                 if (Waypoints.addCoordinates(coordinates.getText())) {
                     feedback = "Сохранена новая метка";
@@ -300,6 +311,10 @@ public final class VyroClickGui implements ClientModInitializer {
                 return true;
             }
             return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+
+        private void close() {
+            MinecraftClient.getInstance().setScreen(null);
         }
 
         @Override
