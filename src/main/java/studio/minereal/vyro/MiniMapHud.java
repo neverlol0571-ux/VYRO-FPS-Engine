@@ -193,6 +193,17 @@ public final class MiniMapHud {
                 active ? 0xFFFFFFFF : 0xFFFF8A24);
             if (active) context.fill(markerX - 1, markerZ - 1, markerX + 2, markerZ + 2, 0xFFFF6B18);
         }
+        // Small heading ray: Minecraft yaw 0 faces +Z (down on this map),
+        // while negative yaw turns toward +X (right).
+        float yawRadians = client.player.getYaw() * (float) (Math.PI / 180.0);
+        int headingX = Math.round((float) -Math.sin(yawRadians) * 7.0f);
+        int headingZ = Math.round((float) Math.cos(yawRadians) * 7.0f);
+        for (int step = 3; step <= 7; step++) {
+            int px = centerX + Math.round(headingX * step / 7.0f);
+            int pz = centerZ + Math.round(headingZ * step / 7.0f);
+            context.fill(px - 1, pz - 1, px + 2, pz + 2, 0xFFFFFFFF);
+        }
+        context.fill(centerX - 3, centerZ - 3, centerX + 4, centerZ + 4, 0xFF171717);
         context.fill(centerX - 2, centerZ - 2, centerX + 3, centerZ + 3, 0xFFFFFFFF);
         context.fill(centerX - 1, centerZ - 1, centerX + 2, centerZ + 2, 0xFFFF6B18);
 
