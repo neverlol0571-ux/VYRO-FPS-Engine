@@ -204,6 +204,8 @@ public final class VyroClickGui implements ClientModInitializer {
         private int panelHeight;
         private int listTop;
         private int rowHeight = 22;
+        private int scrollOffset;
+        private int visibleRows;
 
         ClickScreen() {
             super(Text.literal("VYRO FPS Engine"));
@@ -236,14 +238,22 @@ public final class VyroClickGui implements ClientModInitializer {
             }
 
             listTop = tabY + 28;
+            int listBottom = panelY + panelHeight - 49;
+            visibleRows = Math.max(1, (listBottom - listTop) / rowHeight);
+            int totalRows = (int) FEATURES.values().stream()
+                .filter(feature -> feature.category.equals(selectedCategory)).count();
+            scrollOffset = Math.min(scrollOffset, Math.max(0, totalRows - visibleRows));
+            context.enableScissor(panelX + 12, listTop, panelX + panelWidth - 12, listBottom);
             int row = 0;
+            int visibleRow = 0;
             for (Feature feature : FEATURES.values()) {
                 if (!feature.category.equals(selectedCategory)) continue;
-                int y = listTop + row * rowHeight;
-                if (y + rowHeight > panelY + panelHeight - 49) break;
+                if (row++ < scrollOffset) continue;
+                if (visibleRow >= visibleRows) break;
+                int y = listTop + visibleRow * rowHeight;
                 boolean hovered = mouseX >= panelX + 12 && mouseX <= panelX + panelWidth - 12
                     && mouseY >= y && mouseY < y + rowHeight;
-                int background = hovered ? 0xFF292929 : (row % 2 == 0 ? 0xFF1B1B1B : 0xFF161616);
+                int background = hovered ? 0xFF292929 : (visibleRow % 2 == 0 ? 0xFF1B1B1B : 0xFF161616);
                 context.fill(panelX + 12, y, panelX + panelWidth - 12, y + rowHeight - 2, background);
                 context.fill(panelX + 12, y, panelX + 14, y + rowHeight - 2,
                     feature.enabled ? GREEN : feature.implemented ? MUTED : 0xFF555555);
@@ -253,8 +263,9 @@ public final class VyroClickGui implements ClientModInitializer {
                     : "В РАЗРАБОТКЕ";
                 int stateColor = feature.enabled ? GREEN : feature.implemented ? MUTED : ORANGE;
                 drawRight(context, state, panelX + panelWidth - 21, y + 6, stateColor);
-                row++;
+                visibleRow++;
             }
+            context.disableScissor();
 
             int footerY = panelY + panelHeight - 43;
             context.fill(panelX + 12, footerY, panelX + panelWidth - 12, footerY + 32, 0xFF1B1B1B);
@@ -279,6 +290,7 @@ public final class VyroClickGui implements ClientModInitializer {
                     if (mouseX >= x && mouseX < x + tabWidth - 4) {
                         selectedCategory = CATEGORIES.get(i);
                         selectedDescriptionId = null;
+                        scrollOffset = 0;
                         return true;
                     }
                 }
@@ -287,7 +299,10 @@ public final class VyroClickGui implements ClientModInitializer {
             int row = 0;
             for (Feature feature : FEATURES.values()) {
                 if (!feature.category.equals(selectedCategory)) continue;
-                int y = listTop + row * rowHeight;
+                if (row++ < scrollOffset) continue;
+                int visibleRow = row - scrollOffset - 1;
+                if (visibleRow >= visibleRows) break;
+                int y = listTop + visibleRow * rowHeight;
                 if (mouseX >= panelX + 12 && mouseX <= panelX + panelWidth - 12
                     && mouseY >= y && mouseY < y + rowHeight - 2) {
                     selectedDescriptionId = feature.id;
@@ -297,9 +312,24 @@ public final class VyroClickGui implements ClientModInitializer {
                     }
                     return true;
                 }
-                row++;
             }
             return super.mouseClicked(mouseX, mouseY, button);
+        }
+
+        @Override
+        public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+            int listBottom = panelY + panelHeight - 49;
+            if (mouseX >= panelX + 12 && mouseX <= panelX + panelWidth - 12
+                && mouseY >= listTop && mouseY < listBottom) {
+                int totalRows = (int) FEATURES.values().stream()
+                    .filter(feature -> feature.category.equals(selectedCategory)).count();
+                int maxOffset = Math.max(0, totalRows - visibleRows);
+                int step = verticalAmount > 0 ? -1 : verticalAmount < 0 ? 1 : 0;
+                scrollOffset = Math.max(0, Math.min(maxOffset, scrollOffset + step));
+                selectedDescriptionId = null;
+                return true;
+            }
+            return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
         }
 
         @Override
