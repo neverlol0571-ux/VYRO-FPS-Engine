@@ -9,6 +9,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.text.Text;
@@ -47,6 +48,7 @@ public final class VyroClickGui implements ClientModInitializer {
     private static final Map<String, Feature> FEATURES = new LinkedHashMap<>();
     private static final List<String> CATEGORIES = List.of("PvP", "PvE", "Интерфейс", "Производительность");
     private static KeyBinding openMenuKey;
+    private static KeyBinding openWaypointKey;
     private static Path configPath;
 
     static {
@@ -99,6 +101,12 @@ public final class VyroClickGui implements ClientModInitializer {
             GLFW.GLFW_KEY_G,
             KeyBinding.Category.create(Identifier.of(MOD_ID, "main"))
         ));
+        openWaypointKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.vyro_fps_engine.waypoints",
+            InputUtil.Type.KEYSYM,
+            GLFW.GLFW_KEY_M,
+            KeyBinding.Category.create(Identifier.of(MOD_ID, "main"))
+        ));
 
         FieldReadinessOverlay.initialize();
         EquipmentHud.initialize();
@@ -133,6 +141,9 @@ public final class VyroClickGui implements ClientModInitializer {
                 } else if (client.currentScreen == null) {
                     client.setScreen(new ClickScreen());
                 }
+            }
+            while (openWaypointKey.wasPressed()) {
+                if (client.currentScreen == null) client.setScreen(new WaypointScreen());
             }
         });
     }
@@ -216,6 +227,99 @@ public final class VyroClickGui implements ClientModInitializer {
             }
         } catch (IOException exception) {
             VyroFpsEngine.LOGGER.warn("Could not save VYRO UI settings", exception);
+        }
+    }
+
+
+    /** Compact graphical waypoint manager; no chat commands are registered. */
+    private static final class WaypointScreen extends Screen {
+        private TextFieldWidget coordinates;
+        private String feedback = "XYZ: например 120 64 -350";
+        private int panelX;
+        private int panelY;
+        private int panelWidth;
+        private int panelHeight;
+        private int listTop;
+
+        WaypointScreen() {
+            super(Text.literal("VYRO Waypoints"));
+        }
+
+        @Override
+        protected void init() {
+            panelWidth = Math.min(340, width - 20);
+            panelHeight = Math.min(300, height - 20);
+            panelX = (width - panelWidth) / 2;
+            panelY = (height - panelHeight) / 2;
+            coordinates = new TextFieldWidget(textRenderer, panelX + 14, panelY + 68,
+                panelWidth - 28, 20, Text.literal("XYZ"));
+            coordinates.setMaxLength(80);
+            coordinates.setPlaceholder(Text.literal("120 64 -350"));
+            addDrawableChild(coordinates);
+            setInitialFocus(coordinates);
+            listTop = panelY + 112;
+        }
+
+        @Override
+        public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+            context.fill(0, 0, width, height, 0xA9000000);
+            context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL);
+            context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
+            context.drawTextWithShadow(textRenderer, Text.literal("VYRO  WAYPOINTS"),
+                panelX + 14, panelY + 15, ORANGE);
+            context.drawTextWithShadow(textRenderer, Text.literal("ВВЕДИ КООРДИНАТЫ XYZ И НАЖМИ ENTER"),
+                panelX + 14, panelY + 43, WHITE);
+            super.render(context, mouseX, mouseY, delta);
+            context.drawTextWithShadow(textRenderer, Text.literal(feedback),
+                panelX + 14, panelY + 94, feedback.startsWith("Сохранена") ? GREEN : MUTED);
+            context.drawTextWithShadow(textRenderer, Text.literal("СОХРАНЁННЫЕ МЕТКИ  ·  " + Waypoints.getWaypointCount()),
+                panelX + 14, panelY + 113, ORANGE);
+            int maxRows = Math.max(0, (panelY + panelHeight - 42 - listTop) / 20);
+            for (int i = 0; i < Math.min(Waypoints.getWaypointCount(), maxRows); i++) {
+                int y = listTop + i * 20;
+                boolean active = i == Waypoints.getSelectedIndex();
+                context.fill(panelX + 12, y, panelX + panelWidth - 12, y + 18,
+                    active ? 0xFF3A2416 : 0xFF1C1C1C);
+                context.drawTextWithShadow(textRenderer,
+                    Text.literal((active ? "▶ " : "  ") + Waypoints.getWaypointSummary(i)),
+                    panelX + 18, y + 5, active ? GREEN : WHITE);
+            }
+            context.drawTextWithShadow(textRenderer, Text.literal("M — закрыть  ·  клик по метке — выбрать"),
+                panelX + 14, panelY + panelHeight - 24, MUTED);
+        }
+
+        @Override
+        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+            if (keyCode == GLFW.GLFW_KEY_ENTER && coordinates != null) {
+                if (Waypoints.addCoordinates(coordinates.getText())) {
+                    feedback = "Сохранена новая метка";
+                    coordinates.setText("");
+                } else {
+                    feedback = "Ошибка: введи три числа и зайди в мир";
+                }
+                return true;
+            }
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+
+        @Override
+        public boolean mouseClicked(Click click, boolean doubled) {
+            int maxRows = Math.max(0, (panelY + panelHeight - 42 - listTop) / 20);
+            int count = Math.min(Waypoints.getWaypointCount(), maxRows);
+            for (int i = 0; i < count; i++) {
+                int y = listTop + i * 20;
+                if (click.x() >= panelX + 12 && click.x() <= panelX + panelWidth - 12
+                    && click.y() >= y && click.y() < y + 18) {
+                    Waypoints.select(i);
+                    return true;
+                }
+            }
+            return super.mouseClicked(click, doubled);
+        }
+
+        @Override
+        public boolean shouldPause() {
+            return false;
         }
     }
 
