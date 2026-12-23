@@ -50,6 +50,7 @@ public final class VyroClickGui implements ClientModInitializer {
     private static final List<String> CATEGORIES = List.of("PvP", "PvE", "Интерфейс", "Производительность");
     private static KeyBinding openMenuKey;
     private static KeyBinding openWaypointKey;
+    private static KeyBinding quickWaypointInputKey;
     private static Path configPath;
 
     static {
@@ -108,6 +109,12 @@ public final class VyroClickGui implements ClientModInitializer {
             GLFW.GLFW_KEY_M,
             KeyBinding.Category.create(Identifier.of(MOD_ID, "main"))
         ));
+        quickWaypointInputKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.vyro_fps_engine.quick_waypoint",
+            InputUtil.Type.KEYSYM,
+            GLFW.GLFW_KEY_N,
+            KeyBinding.Category.create(Identifier.of(MOD_ID, "main"))
+        ));
 
         FieldReadinessOverlay.initialize();
         EquipmentHud.initialize();
@@ -147,6 +154,11 @@ public final class VyroClickGui implements ClientModInitializer {
             }
             while (openWaypointKey.wasPressed()) {
                 if (client.currentScreen == null) client.setScreen(new WaypointScreen());
+                else if (client.currentScreen instanceof QuickWaypointInputScreen) client.setScreen(null);
+            }
+            while (quickWaypointInputKey.wasPressed()) {
+                if (client.currentScreen instanceof QuickWaypointInputScreen) client.setScreen(null);
+                else if (client.currentScreen == null) client.setScreen(new QuickWaypointInputScreen());
             }
         });
     }
@@ -235,6 +247,70 @@ public final class VyroClickGui implements ClientModInitializer {
         }
     }
 
+
+    /** Small non-pausing XYZ entry panel positioned immediately below the HUD minimap. */
+    private static final class QuickWaypointInputScreen extends Screen {
+        private TextFieldWidget coordinates;
+        private String feedback = "Введи X Y Z и нажми Enter";
+        private int panelWidth;
+        private static final int PANEL_X = 7;
+        private static final int PANEL_Y = 140;
+        private static final int PANEL_HEIGHT = 58;
+
+        QuickWaypointInputScreen() {
+            super(Text.literal("VYRO Quick Waypoint"));
+        }
+
+        @Override
+        protected void init() {
+            panelWidth = Math.max(120, Math.min(190, width - 14));
+            coordinates = new TextFieldWidget(textRenderer, PANEL_X + 7, PANEL_Y + 18,
+                panelWidth - 14, 20, Text.literal("XYZ"));
+            coordinates.setMaxLength(80);
+            coordinates.setPlaceholder(Text.literal("120 64 -350"));
+            addDrawableChild(coordinates);
+            setInitialFocus(coordinates);
+        }
+
+        @Override
+        public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+            context.fill(PANEL_X, PANEL_Y, PANEL_X + panelWidth, PANEL_Y + PANEL_HEIGHT, 0xE0111118);
+            context.fill(PANEL_X, PANEL_Y, PANEL_X + panelWidth, PANEL_Y + 2, ORANGE);
+            context.drawTextWithShadow(textRenderer, Text.literal("VYRO XYZ  ·  ENTER — СОХРАНИТЬ"),
+                PANEL_X + 7, PANEL_Y + 5, WHITE);
+            super.render(context, mouseX, mouseY, delta);
+            context.drawTextWithShadow(textRenderer, Text.literal(feedback),
+                PANEL_X + 7, PANEL_Y + 42, feedback.startsWith("Метка сохранена") ? GREEN : MUTED);
+        }
+
+        @Override
+        public boolean keyPressed(KeyInput input) {
+            int keyCode = input.key();
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_N) {
+                MinecraftClient.getInstance().setScreen(null);
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_M) {
+                MinecraftClient.getInstance().setScreen(new WaypointScreen());
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_ENTER && coordinates != null) {
+                if (Waypoints.addCoordinates(coordinates.getText())) {
+                    feedback = "Метка сохранена";
+                    coordinates.setText("");
+                } else {
+                    feedback = "Ошибка: нужны 3 числа и загруженный мир";
+                }
+                return true;
+            }
+            return super.keyPressed(input);
+        }
+
+        @Override
+        public boolean shouldPause() {
+            return false;
+        }
+    }
 
     /** Compact graphical waypoint manager; no chat commands are registered. */
     private static final class WaypointScreen extends Screen {
