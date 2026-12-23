@@ -253,16 +253,16 @@ public final class VyroClickGui implements ClientModInitializer {
         @Override
         protected void init() {
             panelWidth = Math.min(340, width - 20);
-            panelHeight = Math.min(300, height - 20);
+            panelHeight = Math.min(360, height - 20);
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
-            coordinates = new TextFieldWidget(textRenderer, panelX + 14, panelY + 68,
+            coordinates = new TextFieldWidget(textRenderer, panelX + 14, panelY + 174,
                 panelWidth - 28, 20, Text.literal("XYZ"));
             coordinates.setMaxLength(80);
             coordinates.setPlaceholder(Text.literal("120 64 -350"));
             addDrawableChild(coordinates);
             setInitialFocus(coordinates);
-            listTop = panelY + 112;
+            listTop = panelY + 218;
         }
 
         @Override
@@ -272,13 +272,16 @@ public final class VyroClickGui implements ClientModInitializer {
             context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
             context.drawTextWithShadow(textRenderer, Text.literal("VYRO  WAYPOINTS"),
                 panelX + 14, panelY + 15, ORANGE);
-            context.drawTextWithShadow(textRenderer, Text.literal("ВВЕДИ КООРДИНАТЫ XYZ И НАЖМИ ENTER"),
-                panelX + 14, panelY + 43, WHITE);
+            context.drawTextWithShadow(textRenderer, Text.literal("КАРТА  •  УЖЕ ЗАГРУЖЕННЫЕ ЧАНКИ"),
+                panelX + 14, panelY + 38, WHITE);
+            MiniMapHud.renderMapOnly(context, panelX + 14, panelY + 54);
+            context.drawTextWithShadow(textRenderer, Text.literal("КООРДИНАТЫ XYZ  ·  ENTER — СОХРАНИТЬ"),
+                panelX + 14, panelY + 160, WHITE);
             super.render(context, mouseX, mouseY, delta);
             context.drawTextWithShadow(textRenderer, Text.literal(feedback),
                 panelX + 14, panelY + 94, feedback.startsWith("Сохранена") ? GREEN : MUTED);
             context.drawTextWithShadow(textRenderer, Text.literal("СОХРАНЁННЫЕ МЕТКИ  ·  " + Waypoints.getWaypointCount()),
-                panelX + 14, panelY + 113, ORANGE);
+                panelX + 14, panelY + 203, ORANGE);
             int maxRows = Math.max(0, (panelY + panelHeight - 42 - listTop) / 20);
             for (int i = 0; i < Math.min(Waypoints.getWaypointCount(), maxRows); i++) {
                 int y = listTop + i * 20;
