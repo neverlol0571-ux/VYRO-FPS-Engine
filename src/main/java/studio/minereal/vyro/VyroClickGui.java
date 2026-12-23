@@ -53,9 +53,9 @@ public final class VyroClickGui implements ClientModInitializer {
         add("armor_hud", "PvP", "Armor HUD", "Показывает прочность каждой части брони отдельно.", true);
         add("weapon_hud", "PvP", "Weapon HUD", "Показывает прочность предмета в правой руке.", true);
         add("potion_tracker", "PvP", "Potion Tracker", "Показывает активные эффекты и оставшееся время.", true);
-        add("cps_counter", "PvP", "CPS Counter", "Отображает количество кликов в секунду.", false);
+        add("cps_counter", "PvP", "CPS Counter", "Отображает количество кликов в секунду.", true);
         add("reach_display", "PvP", "Reach Display", "Показывает расстояние до доступной клиенту цели без изменения дальности атаки.", false);
-        add("hit_indicator", "PvP", "Hit Indicator", "Даёт визуальное подтверждение обычного попадания.", false);
+        add("hit_indicator", "PvP", "Hit Indicator", "Даёт визуальное подтверждение обычного попадания.", true);
         add("totem_counter", "PvP", "Totem Counter", "Показывает количество тотемов в инвентаре.", true);
         add("combat_timer", "PvP", "Combat Timer", "Показывает время после последнего боевого взаимодействия.", false);
 
@@ -105,6 +105,9 @@ public final class VyroClickGui implements ClientModInitializer {
         EquipmentHud.setWeaponEnabled(isEnabled("weapon_hud"));
         EquipmentHud.setPotionsEnabled(isEnabled("potion_tracker"));
         EquipmentHud.setTotemsEnabled(isEnabled("totem_counter"));
+        CombatHud.initialize();
+        CombatHud.setCpsEnabled(isEnabled("cps_counter"));
+        CombatHud.setHitIndicatorEnabled(isEnabled("hit_indicator"));
         FieldReadinessOverlay.setEnabled(isEnabled("readiness_panel"));
 
         HudElementRegistry.attachElementAfter(
@@ -157,6 +160,10 @@ public final class VyroClickGui implements ClientModInitializer {
             EquipmentHud.setPotionsEnabled(enabled);
         } else if ("totem_counter".equals(feature.id)) {
             EquipmentHud.setTotemsEnabled(enabled);
+        } else if ("cps_counter".equals(feature.id)) {
+            CombatHud.setCpsEnabled(enabled);
+        } else if ("hit_indicator".equals(feature.id)) {
+            CombatHud.setHitIndicatorEnabled(enabled);
         }
         saveConfig();
     }
