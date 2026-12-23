@@ -405,19 +405,24 @@ public final class VyroClickGui implements ClientModInitializer {
                 context.drawTextWithShadow(textRenderer, Text.literal(listTitle),
                     panelX + 14, panelY + listHeaderY, ORANGE);
             }
-            if (maxRows > 0 && totalWaypoints == 0) {
-                context.drawTextWithShadow(textRenderer, Text.literal("Пока нет меток — введи XYZ выше"),
-                    panelX + 18, listTop + 5, MUTED);
-            }
-            for (int row = 0; row < Math.min(maxRows, totalWaypoints - waypointScrollOffset); row++) {
-                int index = waypointScrollOffset + row;
-                int y = listTop + row * 20;
-                boolean active = index == Waypoints.getSelectedIndex();
-                context.fill(panelX + 12, y, panelX + panelWidth - 12, y + 18,
-                    active ? 0xFF3A2416 : 0xFF1C1C1C);
-                context.drawTextWithShadow(textRenderer,
-                    Text.literal((active ? "▶ " : "  ") + Waypoints.getWaypointSummary(index)),
-                    panelX + 18, y + 5, active ? GREEN : WHITE);
+            if (maxRows > 0) {
+                context.enableScissor(panelX + 12, listTop, panelX + panelWidth - 12,
+                    Math.min(panelY + panelHeight - 42, listTop + maxRows * 20));
+                if (totalWaypoints == 0) {
+                    context.drawTextWithShadow(textRenderer, Text.literal("Пока нет меток — введи XYZ выше"),
+                        panelX + 18, listTop + 5, MUTED);
+                }
+                for (int row = 0; row < Math.min(maxRows, totalWaypoints - waypointScrollOffset); row++) {
+                    int index = waypointScrollOffset + row;
+                    int y = listTop + row * 20;
+                    boolean active = index == Waypoints.getSelectedIndex();
+                    context.fill(panelX + 12, y, panelX + panelWidth - 12, y + 18,
+                        active ? 0xFF3A2416 : 0xFF1C1C1C);
+                    context.drawTextWithShadow(textRenderer,
+                        Text.literal((active ? "▶ " : "  ") + Waypoints.getWaypointSummary(index)),
+                        panelX + 18, y + 5, active ? GREEN : WHITE);
+                }
+                context.disableScissor();
             }
             if (panelHeight >= 260) {
                 String dimensionState = Waypoints.getWaypointDimensionStatus(Waypoints.getSelectedIndex());
