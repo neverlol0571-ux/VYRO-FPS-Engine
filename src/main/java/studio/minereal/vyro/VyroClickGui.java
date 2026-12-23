@@ -61,7 +61,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("auto_sprint", "PvP", "Auto Sprint", "Автоматический бег; двойное нажатие W переключает режим ходьбы.", true);
 
         add("smart_farm", "PvE", "Smart Farm", "Подсвечивает созревшие культуры мягкой белой анимацией.", false);
-        add("mining_helper", "PvE", "Mining Helper", "Ведёт локальную статистику добытых ресурсов.", false);
+        add("mining_helper", "PvE", "Mining Helper", "Ведёт локальную статистику успешно добытых блоков локально.", true);
         add("durability_warning", "PvE", "Durability Warning", "Предупреждает, когда прочность предмета в руке опускается до 20% или ниже.", true);
         add("death_coordinates", "PvE", "Death Coordinates", "Сохраняет координаты последней смерти в текущем мире.", true);
         add("waypoints", "PvE", "Waypoints & Navigation", "Метки координат, расстояние и направление до выбранной точки.", false);
@@ -109,6 +109,8 @@ public final class VyroClickGui implements ClientModInitializer {
         EquipmentHud.setDurabilityWarningEnabled(isEnabled("durability_warning"));
         DeathCoordinates.initialize();
         DeathCoordinates.setEnabled(isEnabled("death_coordinates"));
+        MiningHelper.initialize();
+        MiningHelper.setEnabled(isEnabled("mining_helper"));
         CombatHud.initialize();
         CombatHud.setCpsEnabled(isEnabled("cps_counter"));
         CombatHud.setHitIndicatorEnabled(isEnabled("hit_indicator"));
@@ -170,6 +172,8 @@ public final class VyroClickGui implements ClientModInitializer {
             EquipmentHud.setDurabilityWarningEnabled(enabled);
         } else if ("death_coordinates".equals(feature.id)) {
             DeathCoordinates.setEnabled(enabled);
+        } else if ("mining_helper".equals(feature.id)) {
+            MiningHelper.setEnabled(enabled);
         } else if ("cps_counter".equals(feature.id)) {
             CombatHud.setCpsEnabled(enabled);
         } else if ("hit_indicator".equals(feature.id)) {
