@@ -67,11 +67,12 @@ public final class Waypoints {
         int playerChunkX = client.player.getChunkPos().x;
         int playerChunkZ = client.player.getChunkPos().z;
         List<int[]> offsets = new ArrayList<>();
-        for (Point point : POINTS) {
+        for (int i = 0; i < POINTS.size(); i++) {
+            Point point = POINTS.get(i);
             if (!point.dimension.isEmpty() && !point.dimension.equals(dimension)) continue;
             int chunkX = ((int) Math.floor(point.x)) >> 4;
             int chunkZ = ((int) Math.floor(point.z)) >> 4;
-            offsets.add(new int[]{chunkX - playerChunkX, chunkZ - playerChunkZ});
+            offsets.add(new int[]{chunkX - playerChunkX, chunkZ - playerChunkZ, i == selected ? 1 : 0});
         }
         return offsets;
     }
