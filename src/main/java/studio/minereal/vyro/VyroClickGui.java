@@ -79,7 +79,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("readiness_panel", "Интерфейс", "Readiness Panel", "Показывает локальные HP, броню, пинг и прочность каждой части брони.", true);
         add("hud_editor", "Интерфейс", "HUD Editor", "Открывает редактор: перетаскивание панелей HUD и сохранение расположения.", true);
         add("hud_scale", "Интерфейс", "HUD Scale", "Изменяет размер элементов интерфейса.", false);
-        add("keybind_manager", "Интерфейс", "Keybind Manager", "Управляет горячими клавишами модулей.", false);
+        add("keybind_manager", "Интерфейс", "Keybind Manager", "Переназначает клавиши меню, меток и навигации.", true);
         add("quick_profiles", "Интерфейс", "Quick Profiles", "Переключает профили PvP, PvE и Survival.", true);
         add("module_search", "Интерфейс", "Module Search", "Ищет функции по названию, описанию и категории прямо в меню.", true);
         add("minimal_hud", "Интерфейс", "Minimal HUD", "Скрывает выбранные второстепенные элементы HUD.", false);
@@ -603,6 +603,109 @@ public final class VyroClickGui implements ClientModInitializer {
         }
     }
 
+    private static final class KeybindScreen extends Screen {
+        private int panelX, panelY, panelWidth, panelHeight;
+        private String listeningId;
+        private String feedback = "Нажми на строку, затем нажми новую клавишу.";
+        private final List<KeyEntry> entries = List.of(
+            new KeyEntry("menu", "Открыть главное меню", openMenuKey),
+            new KeyEntry("waypoints", "Менеджер меток", openWaypointKey),
+            new KeyEntry("quick_waypoint", "Быстрый ввод XYZ", quickWaypointInputKey),
+            new KeyEntry("previous_waypoint", "Предыдущая метка", previousWaypointKey),
+            new KeyEntry("next_waypoint", "Следующая метка", nextWaypointKey)
+        );
+
+        KeybindScreen() { super(Text.literal("VYRO Keybind Manager")); }
+
+        @Override
+        public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+            context.fill(0, 0, width, height, 0xB9000000);
+            panelWidth = Math.min(390, width - 20);
+            panelHeight = Math.min(260, height - 20);
+            panelX = (width - panelWidth) / 2;
+            panelY = (height - panelHeight) / 2;
+            context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL);
+            context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
+            context.drawTextWithShadow(textRenderer, Text.literal("VYRO  KEYBIND MANAGER"),
+                panelX + 13, panelY + 13, ORANGE);
+            context.drawTextWithShadow(textRenderer, Text.literal("ЛКМ по строке — назначить клавишу"),
+                panelX + 13, panelY + 30, MUTED);
+            int top = panelY + 52;
+            for (int i = 0; i < entries.size(); i++) {
+                KeyEntry entry = entries.get(i);
+                int y = top + i * 31;
+                boolean selected = entry.id.equals(listeningId);
+                boolean hovered = mouseX >= panelX + 10 && mouseX <= panelX + panelWidth - 10
+                    && mouseY >= y && mouseY < y + 27;
+                context.fill(panelX + 10, y, panelX + panelWidth - 10, y + 27,
+                    selected ? 0xFF3A2416 : hovered ? 0xFF292929 : PANEL_ALT);
+                context.drawTextWithShadow(textRenderer, Text.literal(entry.title),
+                    panelX + 18, y + 9, selected ? ORANGE : WHITE);
+                String key = selected ? "НАЖМИ КЛАВИШУ" : entry.binding.getBoundKeyLocalizedText().getString();
+                int keyWidth = textRenderer.getWidth(key);
+                context.drawTextWithShadow(textRenderer, Text.literal(key),
+                    panelX + panelWidth - 18 - keyWidth, y + 9, selected ? GREEN : MUTED);
+            }
+            int footer = top + entries.size() * 31 + 4;
+            context.drawTextWithShadow(textRenderer, Text.literal(feedback),
+                panelX + 13, footer, listeningId == null ? MUTED : GREEN);
+            context.drawTextWithShadow(textRenderer, Text.literal("ESC — назад  ·  BACKSPACE — сброс клавиши"),
+                panelX + 13, panelY + panelHeight - 18, MUTED);
+            super.render(context, mouseX, mouseY, delta);
+        }
+
+        @Override
+        public boolean mouseClicked(Click click, boolean doubled) {
+            int top = panelY + 52;
+            for (int i = 0; i < entries.size(); i++) {
+                int y = top + i * 31;
+                if (click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                    && click.x() >= panelX + 10 && click.x() <= panelX + panelWidth - 10
+                    && click.y() >= y && click.y() < y + 27) {
+                    listeningId = entries.get(i).id;
+                    feedback = "Ожидаю новую клавишу…";
+                    return true;
+                }
+            }
+            return super.mouseClicked(click, doubled);
+        }
+
+        @Override
+        public boolean keyPressed(KeyInput input) {
+            int key = input.key();
+            if (listeningId != null) {
+                if (key == GLFW.GLFW_KEY_ESCAPE) {
+                    listeningId = null;
+                    feedback = "Изменение отменено.";
+                    return true;
+                }
+                KeyEntry selected = entries.stream().filter(e -> e.id.equals(listeningId)).findFirst().orElse(null);
+                if (selected != null) {
+                    if (key == GLFW.GLFW_KEY_BACKSPACE) {
+                        selected.binding.setBoundKey(InputUtil.UNKNOWN_KEY);
+                    } else {
+                        selected.binding.setBoundKey(InputUtil.fromKeyCode(key, input.scancode()));
+                    }
+                    KeyBinding.updateKeysByCode();
+                    MinecraftClient.getInstance().options.write();
+                    feedback = selected.title + " — " + selected.binding.getBoundKeyLocalizedText().getString();
+                }
+                listeningId = null;
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_ESCAPE) {
+                MinecraftClient.getInstance().setScreen(new ClickScreen());
+                return true;
+            }
+            return super.keyPressed(input);
+        }
+
+        @Override
+        public boolean shouldPause() { return false; }
+    }
+
+    private record KeyEntry(String id, String title, KeyBinding binding) {}
+
     private static final class ProfileScreen extends Screen {
         private int panelX, panelY, panelWidth, panelHeight;
         private final String[] ids = {"PVP", "PVE", "SURVIVAL"};
@@ -812,6 +915,10 @@ public final class VyroClickGui implements ClientModInitializer {
                     Feature feature = visible.get(index);
                     selectedDescriptionId = feature.id;
                     if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) return true;
+                    if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "keybind_manager".equals(feature.id)) {
+                        MinecraftClient.getInstance().setScreen(new KeybindScreen());
+                        return true;
+                    }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "quick_profiles".equals(feature.id)) {
                         MinecraftClient.getInstance().setScreen(new ProfileScreen());
                         return true;
