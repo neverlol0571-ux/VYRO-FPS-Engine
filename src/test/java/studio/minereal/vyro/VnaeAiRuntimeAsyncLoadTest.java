@@ -42,6 +42,9 @@ class VnaeAiRuntimeAsyncLoadTest {
         } finally {
             runtime.close();
         }
+        long cleanupDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while ((!replacementClosed.get() || budget.reservedBytes() != 0L)
+            && System.nanoTime() < cleanupDeadline) Thread.sleep(5);
         assertTrue(replacementClosed.get());
         assertEquals(0, budget.reservedBytes());
     }

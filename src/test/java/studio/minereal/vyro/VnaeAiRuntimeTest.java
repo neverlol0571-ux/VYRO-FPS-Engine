@@ -115,6 +115,31 @@ class VnaeAiRuntimeTest {
         } finally { runtime.close(); }
     }
 
+    @Test void idleCloseDisposesModelOffCallerThreadAndReleasesBudget() throws Exception {
+        VnaeAiMemoryBudget budget = new VnaeAiMemoryBudget(100);
+        VnaeAiRuntime runtime = new VnaeAiRuntime(budget);
+        AtomicReference<String> closeThread = new AtomicReference<>();
+        CountDownLatch closed = new CountDownLatch(1);
+        String callerThread = Thread.currentThread().getName();
+        VnaeAiModel model = new VnaeAiModel() {
+            @Override public String modelId() { return "idle-close-model"; }
+            @Override public long residentBytes() { return 25; }
+            @Override public VnaeAiProposal infer(VnaeAiObservation observation) { return null; }
+            @Override public void close() {
+                closeThread.set(Thread.currentThread().getName());
+                closed.countDown();
+            }
+        };
+        assertTrue(runtime.installModel(model));
+        runtime.close();
+        assertTrue(closed.await(2, TimeUnit.SECONDS));
+        assertNotNull(closeThread.get());
+        assertNotEquals(callerThread, closeThread.get(),
+            "native model disposal must not run on the caller/client thread");
+        assertTrue(closeThread.get().contains("VNAE-local-inference"));
+        assertEquals(0, budget.reservedBytes());
+    }
+
     @Test void rejectsRequestsAndModelInstallationAfterClose() {
         VnaeAiRuntime runtime = new VnaeAiRuntime(new VnaeAiMemoryBudget(100));
         runtime.close();

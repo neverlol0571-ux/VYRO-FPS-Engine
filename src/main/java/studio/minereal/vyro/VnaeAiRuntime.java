@@ -209,9 +209,35 @@ public final class VnaeAiRuntime implements AutoCloseable {
         // must reach its finally block so the model is released and the in-flight
         // flag cannot remain stuck forever. Native providers must implement bounded
         // inference and observe interruption where supported.
-        // Interrupt an in-progress provider load/inference so cooperative backends
-        // can release native sessions and temporary buffers promptly.
-        worker.shutdownNow();
-        if (!inferenceInFlight.get() && !modelLoadInFlight) unloadModel();
+        if (inferenceInFlight.get() || modelLoadInFlight) {
+            // Interrupt an in-progress provider load/inference so cooperative backends
+            // can release native sessions and temporary buffers promptly. The active
+            // worker owns final model cleanup in its completion path.
+            worker.shutdownNow();
+            return;
+        }
+
+        // Native model/session disposal can be expensive. Never perform it on the
+        // Minecraft client thread when the runtime is closed while otherwise idle.
+        VnaeAiModel previous = model;
+        long previousBytes = reservedModelBytes;
+        model = null;
+        reservedModelBytes = 0L;
+        latestProposal.set(null);
+        try {
+            if (previous != null) {
+                worker.execute(() -> {
+                    closeQuietly(previous);
+                    if (previousBytes > 0L) memoryBudget.release(previousBytes);
+                });
+            }
+            worker.shutdown();
+        } catch (RuntimeException rejected) {
+            // Executor rejection is only expected during shutdown races; preserve
+            // accounting and cleanup even if the worker can no longer accept work.
+            if (previous != null) closeQuietly(previous);
+            if (previousBytes > 0L) memoryBudget.release(previousBytes);
+            worker.shutdownNow();
+        }
     }
 }
