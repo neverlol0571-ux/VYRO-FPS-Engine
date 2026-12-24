@@ -1031,7 +1031,7 @@ public final class VyroClickGui implements ClientModInitializer {
         private String statusFilter = "ALL";
         private TextFieldWidget searchField;
         private int panelX, panelY, panelWidth, panelHeight, listTop;
-        private int rowHeight = 22, scrollOffset, visibleRows;
+        private int rowHeight = 25, scrollOffset, visibleRows;
 
         ClickScreen() { super(Text.literal("VYRO FPS Engine")); }
 
@@ -1076,20 +1076,27 @@ public final class VyroClickGui implements ClientModInitializer {
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
             if (searchField != null) searchField.setPosition(panelX + 12, panelY + 62);
+            context.fill(panelX - 3, panelY - 3, panelX + panelWidth + 3, panelY + panelHeight + 3, 0x48000000);
             context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL);
             context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
-            context.fill(panelX, panelY + 3, panelX + panelWidth, panelY + 30, PANEL_ALT);
-            draw(context, "VYRO FPS ENGINE", panelX + 13, panelY + 10, ORANGE);
-            drawRight(context, "G  •  ESC", panelX + panelWidth - 13, panelY + 10, MUTED);
+            context.fill(panelX, panelY + 3, panelX + 2, panelY + panelHeight - 2, 0x887C3AED);
+            context.fill(panelX + panelWidth - 2, panelY + 3, panelX + panelWidth, panelY + panelHeight - 2, 0x887C3AED);
+            context.fill(panelX + 10, panelY + 31, panelX + panelWidth - 10, panelY + 32, 0x44FFFFFF);
+            draw(context, "VYRO", panelX + 13, panelY + 9, ORANGE);
+            draw(context, "FPS ENGINE  /  CONTROL CENTER", panelX + 51, panelY + 10, WHITE);
+            drawRight(context, FEATURES.size() + " MODULES   •   G / ESC", panelX + panelWidth - 13, panelY + 10, MUTED);
 
             int tabY = panelY + 38, tabWidth = (panelWidth - 24) / CATEGORIES.size();
             for (int i = 0; i < CATEGORIES.size(); i++) {
                 String category = CATEGORIES.get(i);
                 int x = panelX + 12 + i * tabWidth;
                 boolean selected = category.equals(selectedCategory);
-                // Transparent tab surface; orange underline marks selection.
-                if (selected) context.fill(x, tabY + 18, x + tabWidth - 4, tabY + 20, ORANGE);
-                drawCentered(context, category, x + (tabWidth - 4) / 2, tabY + 6, selected ? WHITE : MUTED);
+                boolean hoveredTab = mouseX >= x && mouseX < x + tabWidth - 4 && mouseY >= tabY && mouseY < tabY + 23;
+                if (selected) {
+                    context.fill(x, tabY, x + tabWidth - 4, tabY + 23, 0xAA3A2416);
+                    context.fill(x, tabY + 21, x + tabWidth - 4, tabY + 23, ORANGE);
+                } else if (hoveredTab) context.fill(x, tabY, x + tabWidth - 4, tabY + 23, 0x553F3F46);
+                drawCentered(context, category, x + (tabWidth - 4) / 2, tabY + 7, selected ? WHITE : MUTED);
             }
 
             listTop = tabY + 52;
@@ -1104,19 +1111,27 @@ public final class VyroClickGui implements ClientModInitializer {
                 boolean hovered = mouseX >= panelX + 12 && mouseX <= panelX + panelWidth - 12
                     && mouseY >= y && mouseY < y + rowHeight;
                 boolean keyboardSelected = feature.id.equals(selectedDescriptionId);
-                // Transparent feature rows; status indicators remain colored.
-                context.fill(panelX + 12, y, panelX + 14, y + rowHeight - 2,
-                    feature.enabled ? GREEN : feature.implemented ? MUTED : 0xFF555555);
-                draw(context, feature.title, panelX + 21, y + 6, feature.implemented ? WHITE : 0xFFB0B0B0);
-                String state = !feature.implemented ? "В РАЗРАБОТКЕ"
-                    : isActionFeature(feature.id) ? "ОТКРЫТЬ"
-                    : (feature.enabled ? "ON" : "OFF");
-                drawRight(context, state, panelX + panelWidth - 21, y + 6,
-                    feature.enabled ? GREEN : feature.implemented ? MUTED : ORANGE);
+                int cardLeft = panelX + 12, cardRight = panelX + panelWidth - 12;
+                if (keyboardSelected) {
+                    context.fill(cardLeft, y, cardRight, y + rowHeight - 2, 0xAA382516);
+                    context.fill(cardLeft, y, cardLeft + 2, y + rowHeight - 2, ORANGE);
+                } else if (hovered) context.fill(cardLeft, y, cardRight, y + rowHeight - 2, 0x663B3544);
+                else if ((visibleRow & 1) == 1) context.fill(cardLeft, y, cardRight, y + rowHeight - 2, 0x241FFFFFF);
+                int indicator = feature.enabled ? GREEN : feature.implemented ? 0xFF77717F : 0xFF555555;
+                context.fill(cardLeft + 5, y + 6, cardLeft + 7, y + rowHeight - 8, indicator);
+                draw(context, feature.title, panelX + 23, y + 8, feature.implemented ? WHITE : 0xFFB0B0B0);
+                String state = !feature.implemented ? "PLANNED" : isActionFeature(feature.id) ? "OPEN" : (feature.enabled ? "ON" : "OFF");
+                int stateColor = !feature.implemented ? ORANGE : feature.enabled ? GREEN : isActionFeature(feature.id) ? 0xFFB8A7D9 : MUTED;
+                int stateWidth = textRenderer.getWidth(state);
+                int pillRight = cardRight - 6, pillLeft = pillRight - stateWidth - 12;
+                int pillColor = feature.enabled ? 0x553D7C35 : !feature.implemented ? 0x554B2D16 : 0x443F3B48;
+                context.fill(pillLeft, y + 4, pillRight, y + rowHeight - 6, pillColor);
+                drawCentered(context, state, pillLeft + (pillRight - pillLeft) / 2, y + 8, stateColor);
             }
             context.disableScissor();
 
             int footerY = panelY + panelHeight - 43;
+            context.fill(panelX + 12, footerY - 4, panelX + panelWidth - 12, footerY - 3, 0x44FFFFFF);
             // Transparent footer surface.
             Feature selected = selectedDescriptionId == null ? null : FEATURES.get(selectedDescriptionId);
             if (selected != null) {
