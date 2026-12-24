@@ -17,6 +17,15 @@ final class AdaptiveBudgetGovernor {
     private int recoverySamples;
     private String reason = "waiting for frame samples";
 
+    void reset() {
+        lastObservedFrameSampleNanos = 0L;
+        level = 0;
+        candidateLevel = -1;
+        candidateSamples = 0;
+        recoverySamples = 0;
+        reason = "waiting for frame samples";
+    }
+
     long budgetNanos(long nowNanos, long frameSampleNanos, long frameIntervalNanos,
                      long heapSampleNanos, long heapUsedBytes, long heapMaxBytes,
                      long baselineBudgetNanos) {

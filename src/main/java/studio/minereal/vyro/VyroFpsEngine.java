@@ -107,6 +107,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
             }
         );
         ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> {
+            FrameTelemetry.resetWorld();
             if (world == null) VnaeSettingsRuntime.restore(client);
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(VnaeSettingsRuntime::restore);

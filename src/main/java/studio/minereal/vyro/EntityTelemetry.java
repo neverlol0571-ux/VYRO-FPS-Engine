@@ -13,6 +13,7 @@ import java.util.Locale;
 public final class EntityTelemetry {
     private static final long SAMPLE_INTERVAL_NANOS = 1_000_000_000L;
     private static final EntityLoadWindow WINDOW = new EntityLoadWindow();
+    private static final WorldSessionTracker WORLD_SESSION = new WorldSessionTracker();
 
     private static long lastSampleNanos;
     private static long lastSampleCostNanos;
@@ -25,10 +26,8 @@ public final class EntityTelemetry {
     /** Called from END_CLIENT_TICK; samples at most once per second. */
     public static void tick(MinecraftClient client, long nowNanos) {
         ClientWorld world = client.world;
-        if (world == null) {
-            clear();
-            return;
-        }
+        if (WORLD_SESSION.update(world)) clear();
+        if (world == null) return;
         if (lastSampleNanos != 0L && nowNanos >= lastSampleNanos
             && nowNanos - lastSampleNanos < SAMPLE_INTERVAL_NANOS) {
             return;

@@ -58,6 +58,15 @@ class AdaptiveBudgetGovernorTest {
     }
 
     @Test
+    void resetClearsAccumulatedPressureBeforeANewWorldSession() {
+        AdaptiveBudgetGovernor governor = new AdaptiveBudgetGovernor();
+        call(governor, NOW - 30_000_000L, 40);
+        assertEquals(BASE / 2L, call(governor, NOW - 20_000_000L, 40));
+        governor.reset();
+        assertEquals(BASE, call(governor, NOW - 10_000_000L, 16));
+    }
+
+    @Test
     void staleFrameSamplesUseConservativeFallback() {
         AdaptiveBudgetGovernor governor = new AdaptiveBudgetGovernor();
         long result = governor.budgetNanos(NOW, NOW - 3_000_000_000L, 16_000_000L,

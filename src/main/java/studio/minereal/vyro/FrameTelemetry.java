@@ -24,6 +24,21 @@ public final class FrameTelemetry {
 
     private FrameTelemetry() {}
 
+    /** Clear frame history and adaptive pressure when entering a different client world. */
+    public static void resetWorld() {
+        Arrays.fill(FRAME_INTERVALS, 0L);
+        cursor = 0;
+        count = 0;
+        previousFrameNanos = 0L;
+        latestFrameIntervalNanos = 0L;
+        smoothedFrameIntervalNanos = 0L;
+        lastFrameSampleNanos = 0L;
+        lastHeapSampleNanos = 0L;
+        lastHeapUsedBytes = 0L;
+        lastHeapMaxBytes = 0L;
+        BUDGET_GOVERNOR.reset();
+    }
+
     public static void recordFrame(long nowNanos) {
         if (previousFrameNanos != 0L) {
             long interval = nowNanos - previousFrameNanos;
