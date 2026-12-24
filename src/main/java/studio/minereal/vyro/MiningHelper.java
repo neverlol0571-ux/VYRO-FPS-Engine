@@ -40,7 +40,7 @@ public final class MiningHelper {
     public static void initialize() {
         load();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.player == null || client.world == null || client.interactionManager == null) {
+            if (!enabled || client.player == null || client.world == null || client.interactionManager == null) {
                 observedTarget = null;
                 observedBlockId = "";
                 return;
@@ -89,6 +89,10 @@ public final class MiningHelper {
 
     public static void setEnabled(boolean value) {
         enabled = value;
+        if (!value) {
+            observedTarget = null;
+            observedBlockId = "";
+        }
     }
 
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
