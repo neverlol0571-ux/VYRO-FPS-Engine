@@ -55,6 +55,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
     private static long worldPassStartNanos;
     private static long lastWorldPassNanos;
     private static long longestWorldPassNanos;
+    private static boolean initialized;
 
     private static boolean fpsHudEnabled = true;
     private static long lastHudFrameNanos;
@@ -77,6 +78,11 @@ public final class VyroFpsEngine implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        if (initialized) {
+            LOGGER.warn("VYRO FPS Engine initialization was requested more than once; skipping duplicate registrations.");
+            return;
+        }
+        initialized = true;
         LOGGER.info("VYRO FPS Engine {} starting (client-only)", getVersion());
         refreshModInventory();
         logPlatformProfile();
