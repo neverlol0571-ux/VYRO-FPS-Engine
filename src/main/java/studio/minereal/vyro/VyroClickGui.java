@@ -629,7 +629,7 @@ public final class VyroClickGui implements ClientModInitializer {
             context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
             context.drawTextWithShadow(textRenderer, Text.literal("VYRO  KEYBIND MANAGER"),
                 panelX + 13, panelY + 13, ORANGE);
-            context.drawTextWithShadow(textRenderer, Text.literal("ЛКМ по строке — назначить клавишу"),
+            context.drawTextWithShadow(textRenderer, Text.literal("ЛКМ — назначить клавишу  •  R — сбросить все"),
                 panelX + 13, panelY + 30, MUTED);
             int top = panelY + 52;
             for (int i = 0; i < entries.size(); i++) {
@@ -674,6 +674,17 @@ public final class VyroClickGui implements ClientModInitializer {
         @Override
         public boolean keyPressed(KeyInput input) {
             int key = input.key();
+            if (listeningId == null && key == GLFW.GLFW_KEY_R) {
+                openMenuKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_G));
+                openWaypointKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_M));
+                quickWaypointInputKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_N));
+                previousWaypointKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_LEFT_BRACKET));
+                nextWaypointKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_RIGHT_BRACKET));
+                KeyBinding.updateKeysByCode();
+                MinecraftClient.getInstance().options.write();
+                feedback = "Все клавиши восстановлены по умолчанию.";
+                return true;
+            }
             if (listeningId != null) {
                 if (key == GLFW.GLFW_KEY_ESCAPE) {
                     listeningId = null;
