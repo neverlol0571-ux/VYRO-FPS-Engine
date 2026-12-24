@@ -67,7 +67,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("combat_timer", "PvP", "Combat Timer", "Показывает таймер после последнего нанесённого или полученного удара.", true);
         add("auto_sprint", "PvP", "Auto Sprint", "Автоматический бег; двойное нажатие W переключает режим ходьбы.", true);
 
-        add("smart_farm", "PvE", "Smart Farm", "Подсвечивает созревшие культуры мягкой белой анимацией.", false);
+        add("smart_farm", "PvE", "Smart Farm", "Показывает зрелость возрастных растений, когда на них наведен прицел.", true);
         add("mining_helper", "PvE", "Mining Helper", "Ведёт локальную статистику успешно добытых блоков локально.", true);
         add("durability_warning", "PvE", "Durability Warning", "Предупреждает, когда прочность предмета в руке опускается до 20% или ниже.", true);
         add("death_coordinates", "PvE", "Death Coordinates", "Сохраняет координаты последней смерти в текущем мире.", true);
@@ -142,6 +142,8 @@ public final class VyroClickGui implements ClientModInitializer {
         DeathCoordinates.setEnabled(isEnabled("death_coordinates"));
         MiningHelper.initialize();
         MiningHelper.setEnabled(isEnabled("mining_helper"));
+        CropReadinessHud.initialize();
+        CropReadinessHud.setEnabled(isEnabled("smart_farm"));
         Waypoints.initialize();
         Waypoints.setEnabled(isEnabled("waypoints"));
         MiniMapHud.initialize();
@@ -225,6 +227,8 @@ public final class VyroClickGui implements ClientModInitializer {
             DeathCoordinates.setEnabled(enabled);
         } else if ("mining_helper".equals(feature.id)) {
             MiningHelper.setEnabled(enabled);
+        } else if ("smart_farm".equals(feature.id)) {
+            CropReadinessHud.setEnabled(enabled);
         } else if ("waypoints".equals(feature.id)) {
             Waypoints.setEnabled(enabled);
         } else if ("minimap".equals(feature.id)) {
