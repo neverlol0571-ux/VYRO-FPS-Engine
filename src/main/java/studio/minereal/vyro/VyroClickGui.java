@@ -79,6 +79,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("attack_cooldown", "PvP", "Attack Cooldown", "Показывает готовность обычной атаки Minecraft.", true);
         add("auto_sprint", "PvP", "Auto Sprint", "Автоматический бег; двойное нажатие W включает, тройное выключает.", true);
         add("trigger_bot", "PvP", "Trigger Bot", "Автоматическая обычная атака по игроку под прицелом; задержка: /vyrofps triggerdelay 0..200.", true);
+        add("auto_fish", "PvE", "AutoFish", "Автоматически реагирует на поклёвку и повторно забрасывает удочку.", true);
 
         add("block_inspector", "PvE", "Block Inspector", "Показывает название блока под прицелом и его координаты.", true);
         add("food_status", "PvE", "Food Status", "Показывает уровень голода и насыщение игрока.", true);
@@ -211,6 +212,8 @@ public final class VyroClickGui implements ClientModInitializer {
         AutoSprint.setEnabled(isEnabled("auto_sprint"));
         TriggerBot.initialize();
         TriggerBot.setEnabled(isEnabled("trigger_bot"));
+        AutoFish.initialize();
+        AutoFish.setEnabled(isEnabled("auto_fish"));
         FieldReadinessOverlay.setEnabled(isEnabled("readiness_panel"));
         PerformanceHud.initialize();
         PerformanceHud.setFrameMonitorEnabled(isEnabled("freeze_monitor"));
@@ -370,6 +373,8 @@ public final class VyroClickGui implements ClientModInitializer {
             AutoSprint.setEnabled(enabled);
         } else if ("trigger_bot".equals(feature.id)) {
             TriggerBot.setEnabled(enabled);
+        } else if ("auto_fish".equals(feature.id)) {
+            AutoFish.setEnabled(enabled);
         } else if ("freeze_monitor".equals(feature.id)) {
             PerformanceHud.setFrameMonitorEnabled(enabled);
         } else if ("memory_monitor".equals(feature.id)) {
@@ -455,6 +460,7 @@ public final class VyroClickGui implements ClientModInitializer {
         else if ("target_info".equals(feature.id)) CombatHud.setTargetInfoEnabled(feature.enabled);
         else if ("auto_sprint".equals(feature.id)) AutoSprint.setEnabled(feature.enabled);
         else if ("trigger_bot".equals(feature.id)) TriggerBot.setEnabled(feature.enabled);
+        else if ("auto_fish".equals(feature.id)) AutoFish.setEnabled(feature.enabled);
         else if ("freeze_monitor".equals(feature.id)) PerformanceHud.setFrameMonitorEnabled(feature.enabled);
         else if ("memory_monitor".equals(feature.id)) PerformanceHud.setMemoryMonitorEnabled(feature.enabled);
         else if ("entity_load_monitor".equals(feature.id)) PerformanceHud.setEntityMonitorEnabled(feature.enabled);
