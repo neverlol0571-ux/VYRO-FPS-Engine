@@ -26,6 +26,9 @@ public final class CombatHud {
     private static final Deque<Long> RIGHT_CLICKS = new ArrayDeque<>();
     private static boolean cpsEnabled;
     private static boolean hitIndicatorEnabled;
+    private static boolean combatTimerEnabled;
+    private static long lastCombatAtMillis;
+    private static int lastPlayerHurtTime;
     private static boolean leftWasDown;
     private static boolean rightWasDown;
     private static int leftCps;
@@ -45,11 +48,17 @@ public final class CombatHud {
                 rightWasDown = false;
                 lastTargetId = -1;
                 lastHurtTime = 0;
+                lastPlayerHurtTime = 0;
+                lastCombatAtMillis = 0L;
                 hitPulseTicks = 0;
                 return;
             }
 
             long now = System.currentTimeMillis();
+            if (combatTimerEnabled && client.player.hurtTime > lastPlayerHurtTime) {
+                lastCombatAtMillis = now;
+            }
+            lastPlayerHurtTime = client.player.hurtTime;
             boolean inGame = client.currentScreen == null && !client.options.hudHidden;
             boolean leftDown = inGame && GLFW.glfwGetMouseButton(
                 client.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
@@ -67,13 +76,14 @@ public final class CombatHud {
             rightCps = RIGHT_CLICKS.size();
 
             if (hitPulseTicks > 0) hitPulseTicks--;
-            if (hitIndicatorEnabled && client.crosshairTarget instanceof EntityHitResult hit
+            if ((hitIndicatorEnabled || combatTimerEnabled) && client.crosshairTarget instanceof EntityHitResult hit
                 && hit.getEntity() instanceof LivingEntity living) {
                 Entity target = hit.getEntity();
                 int targetId = target.getId();
                 int hurtTime = living.hurtTime;
                 if (targetId == lastTargetId && hurtTime > lastHurtTime) {
-                    hitPulseTicks = 8;
+                    if (hitIndicatorEnabled) hitPulseTicks = 8;
+                    if (combatTimerEnabled) lastCombatAtMillis = now;
                 }
                 lastTargetId = targetId;
                 lastHurtTime = hurtTime;
@@ -103,6 +113,14 @@ public final class CombatHud {
     public static void setHitIndicatorEnabled(boolean enabled) {
         hitIndicatorEnabled = enabled;
         hitPulseTicks = 0;
+        lastTargetId = -1;
+        lastHurtTime = 0;
+    }
+
+    public static void setCombatTimerEnabled(boolean enabled) {
+        combatTimerEnabled = enabled;
+        lastCombatAtMillis = 0L;
+        lastPlayerHurtTime = 0;
         lastTargetId = -1;
         lastHurtTime = 0;
     }
@@ -138,6 +156,21 @@ public final class CombatHud {
             int y = centerY + 16;
             context.fill(x - 4, y - 2, x + width + 4, y + client.textRenderer.fontHeight + 2, 0x99000000);
             context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y, 0xFFF5F5F5);
+        }
+
+        if (combatTimerEnabled && lastCombatAtMillis > 0L) {
+            long elapsed = Math.max(0L, System.currentTimeMillis() - lastCombatAtMillis);
+            long remaining = 10_000L - elapsed;
+            if (remaining > 0L) {
+                String value = String.format(java.util.Locale.ROOT, "COMBAT  %.1fs", remaining / 1000.0);
+                int width = client.textRenderer.getWidth(value);
+                int x = centerX - width / 2;
+                int y = centerY + (cpsEnabled ? 30 : 16);
+                context.fill(x - 4, y - 2, x + width + 4, y + client.textRenderer.fontHeight + 2, 0x99000000);
+                context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y, 0xFFF97316);
+            } else {
+                lastCombatAtMillis = 0L;
+            }
         }
     }
 }

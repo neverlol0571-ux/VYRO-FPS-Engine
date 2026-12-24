@@ -23,6 +23,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
 - Heap usage snapshots and conservative pressure labels.
 - Loaded Fabric mod inventory and read-only compatibility overview.
 - Fair-play local readiness overlay using only the local player's normal client-visible state.
+- PvP Combat Timer: a 10-second local countdown refreshed by the local player taking damage or a crosshair-targeted living entity entering its normal hurt animation; no attack reach, packets, or server state are modified.
 - Cooperative VYRO task scheduler:
   - bounded queue (32 tasks);
   - maximum two short task slices per client tick;

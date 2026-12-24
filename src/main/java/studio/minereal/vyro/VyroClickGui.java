@@ -64,7 +64,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("reach_display", "PvP", "Reach Display", "Показывает расстояние до доступной клиенту цели без изменения дальности атаки.", false);
         add("hit_indicator", "PvP", "Hit Indicator", "Даёт визуальное подтверждение обычного попадания.", true);
         add("totem_counter", "PvP", "Totem Counter", "Показывает количество тотемов в инвентаре.", true);
-        add("combat_timer", "PvP", "Combat Timer", "Показывает время после последнего боевого взаимодействия.", false);
+        add("combat_timer", "PvP", "Combat Timer", "Показывает таймер после последнего нанесённого или полученного удара.", true);
         add("auto_sprint", "PvP", "Auto Sprint", "Автоматический бег; двойное нажатие W переключает режим ходьбы.", true);
 
         add("smart_farm", "PvE", "Smart Farm", "Подсвечивает созревшие культуры мягкой белой анимацией.", false);
@@ -149,6 +149,7 @@ public final class VyroClickGui implements ClientModInitializer {
         CombatHud.initialize();
         CombatHud.setCpsEnabled(isEnabled("cps_counter"));
         CombatHud.setHitIndicatorEnabled(isEnabled("hit_indicator"));
+        CombatHud.setCombatTimerEnabled(isEnabled("combat_timer"));
         AutoSprint.initialize();
         AutoSprint.setEnabled(isEnabled("auto_sprint"));
         FieldReadinessOverlay.setEnabled(isEnabled("readiness_panel"));
@@ -232,6 +233,8 @@ public final class VyroClickGui implements ClientModInitializer {
             CombatHud.setCpsEnabled(enabled);
         } else if ("hit_indicator".equals(feature.id)) {
             CombatHud.setHitIndicatorEnabled(enabled);
+        } else if ("combat_timer".equals(feature.id)) {
+            CombatHud.setCombatTimerEnabled(enabled);
         } else if ("auto_sprint".equals(feature.id)) {
             AutoSprint.setEnabled(enabled);
         } else if ("freeze_monitor".equals(feature.id)) {
