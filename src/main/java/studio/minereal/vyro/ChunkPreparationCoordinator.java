@@ -37,6 +37,7 @@ public final class ChunkPreparationCoordinator {
 
     private static Object observedWorld;
     private static boolean drainScheduled;
+    private static boolean enabled;
     private static long loadedEvents;
     private static long unloadedEvents;
     private static long indexedChunks;
@@ -69,6 +70,7 @@ public final class ChunkPreparationCoordinator {
             droppedEvents++;
         }
 
+        if (!enabled) return;
         if (PENDING_KEYS.add(key)) {
             if (PENDING.size() >= MAX_PENDING_CHUNKS) {
                 Long discarded = PENDING.removeFirst();
@@ -95,7 +97,7 @@ public final class ChunkPreparationCoordinator {
     public static void tick(MinecraftClient client) {
         observeWorld(client.world);
 
-        if (!BackgroundTaskScheduler.isEnabled()) {
+        if (!enabled || !BackgroundTaskScheduler.isEnabled()) {
             drainScheduled = false;
             return;
         }
@@ -218,6 +220,27 @@ public final class ChunkPreparationCoordinator {
         drainScheduled = false;
     }
 
+    /** Enables bounded metadata indexing for chunks already delivered by the client. */
+    public static void setEnabled(boolean value) {
+        if (enabled == value) return;
+        enabled = value;
+        drainScheduled = false;
+        PENDING.clear();
+        PENDING_KEYS.clear();
+        if (enabled) {
+            int queued = 0;
+            for (Long key : LOADED_KEYS) {
+                if (queued >= MAX_PENDING_CHUNKS) break;
+                if (PENDING_KEYS.add(key)) {
+                    PENDING.addLast(key);
+                    queued++;
+                }
+            }
+        }
+    }
+
+    public static boolean isEnabled() { return enabled; }
+
     public static List<String> statusLines() {
         long profileAgeNanos = lastProfile == null
             ? -1L : Math.max(0L, System.nanoTime() - lastProfile.capturedAtNanos());
@@ -225,6 +248,7 @@ public final class ChunkPreparationCoordinator {
             ? "no sample"
             : String.format(java.util.Locale.ROOT, "%.1f s", profileAgeNanos / 1_000_000_000.0);
         return List.of(
+            "Chunk metadata optimizer: " + (enabled ? "enabled" : "disabled"),
             "Chunk lifecycle index: tracking " + LOADED_KEYS.size()
                 + "/" + MAX_TRACKED_CHUNKS + " recently loaded client chunks",
             "Pending priority work: " + PENDING.size() + "/" + MAX_PENDING_CHUNKS

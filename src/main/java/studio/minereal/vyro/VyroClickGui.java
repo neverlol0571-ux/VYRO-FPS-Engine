@@ -86,7 +86,7 @@ public final class VyroClickGui implements ClientModInitializer {
 
         add("smart_fps", "Производительность", "Smart FPS Control", "Анализирует нагрузку и предлагает безопасные настройки.", false);
         add("freeze_monitor", "Производительность", "Freeze Monitor", "Показывает статистику длинных кадров и микрофризов в HUD.", true);
-        add("chunk_optimizer", "Производительность", "Chunk Optimizer", "Работает только с уже полученными клиентом чанками.", false);
+        add("chunk_optimizer", "Производительность", "Chunk Optimizer", "Планирует лёгкий анализ уже загруженных клиентом чанков; не запрашивает новые чанки.", true);
         add("memory_monitor", "Производительность", "Memory Monitor", "Показывает использование памяти JVM в компактной панели HUD.", true);
         add("minimap", "Производительность", "MiniMap", "Локальная карта только уже загруженных клиентом чанков.", true);
     }
@@ -150,6 +150,7 @@ public final class VyroClickGui implements ClientModInitializer {
         Waypoints.setEnabled(isEnabled("waypoints"));
         MiniMapHud.initialize();
         MiniMapHud.setEnabled(isEnabled("minimap"));
+        ChunkPreparationCoordinator.setEnabled(isEnabled("chunk_optimizer"));
         CombatHud.initialize();
         CombatHud.setCpsEnabled(isEnabled("cps_counter"));
         CombatHud.setHitIndicatorEnabled(isEnabled("hit_indicator"));
@@ -238,6 +239,8 @@ public final class VyroClickGui implements ClientModInitializer {
             Waypoints.setEnabled(enabled);
         } else if ("minimap".equals(feature.id)) {
             MiniMapHud.setEnabled(enabled);
+        } else if ("chunk_optimizer".equals(feature.id)) {
+            ChunkPreparationCoordinator.setEnabled(enabled);
         } else if ("cps_counter".equals(feature.id)) {
             CombatHud.setCpsEnabled(enabled);
         } else if ("hit_indicator".equals(feature.id)) {
@@ -281,10 +284,10 @@ public final class VyroClickGui implements ClientModInitializer {
                 "combat_timer", "auto_sprint", "fps_counter", "readiness_panel");
             case "PVE" -> java.util.Set.of("armor_hud", "potion_tracker", "smart_farm",
                 "mining_helper", "durability_warning", "death_coordinates", "waypoints",
-                "fps_counter", "readiness_panel", "minimap", "memory_monitor", "freeze_monitor");
+                "fps_counter", "readiness_panel", "minimap", "memory_monitor", "freeze_monitor", "chunk_optimizer");
             case "SURVIVAL" -> java.util.Set.of("armor_hud", "weapon_hud", "potion_tracker",
                 "totem_counter", "durability_warning", "death_coordinates", "waypoints",
-                "smart_farm", "mining_helper", "fps_counter", "readiness_panel", "minimap");
+                "smart_farm", "mining_helper", "fps_counter", "readiness_panel", "minimap", "chunk_optimizer");
             default -> java.util.Set.of();
         };
         if (!"CUSTOM".equals(normalized)) {
@@ -312,6 +315,7 @@ public final class VyroClickGui implements ClientModInitializer {
         else if ("smart_farm".equals(feature.id)) CropReadinessHud.setEnabled(feature.enabled);
         else if ("waypoints".equals(feature.id)) Waypoints.setEnabled(feature.enabled);
         else if ("minimap".equals(feature.id)) MiniMapHud.setEnabled(feature.enabled);
+        else if ("chunk_optimizer".equals(feature.id)) ChunkPreparationCoordinator.setEnabled(feature.enabled);
         else if ("cps_counter".equals(feature.id)) CombatHud.setCpsEnabled(feature.enabled);
         else if ("hit_indicator".equals(feature.id)) CombatHud.setHitIndicatorEnabled(feature.enabled);
         else if ("combat_timer".equals(feature.id)) CombatHud.setCombatTimerEnabled(feature.enabled);
