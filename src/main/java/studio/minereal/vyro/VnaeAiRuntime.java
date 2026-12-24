@@ -1,5 +1,6 @@
 package studio.minereal.vyro;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
@@ -20,6 +21,7 @@ public final class VnaeAiRuntime implements AutoCloseable {
     private long reservedModelBytes;
     private long lastInferenceNanos;
     private int consecutiveFailures;
+    private boolean modelLoadInFlight;
     private volatile boolean closed;
 
     public VnaeAiRuntime() { this(new VnaeAiMemoryBudget()); }
@@ -37,7 +39,7 @@ public final class VnaeAiRuntime implements AutoCloseable {
 
     /** Reserves the provider's upper-bound footprint before loading any weights or runtime buffers. */
     public synchronized boolean loadModel(VnaeAiModelProvider provider) {
-        if (closed || provider == null || inferenceInFlight.get() || !provider.isSupported()) return false;
+        if (closed || provider == null || inferenceInFlight.get() || modelLoadInFlight || !provider.isSupported()) return false;
         long estimate = provider.estimatedResidentBytes();
         if (estimate <= 0L || !memoryBudget.tryReserve(estimate)) return false;
         VnaeAiModel candidate = null;
@@ -68,6 +70,76 @@ public final class VnaeAiRuntime implements AutoCloseable {
         }
     }
 
+    /**
+     * Loads provider weights and runtime buffers on VNAE's low-priority worker.
+     * The currently active model remains installed until the candidate is fully
+     * loaded, validated and accounted for. Inference is paused during replacement.
+     */
+    public synchronized CompletableFuture<Boolean> loadModelAsync(VnaeAiModelProvider provider) {
+        if (closed || provider == null || modelLoadInFlight || inferenceInFlight.get()
+            || !provider.isSupported()) {
+            return CompletableFuture.completedFuture(false);
+        }
+        long estimate = provider.estimatedResidentBytes();
+        if (estimate <= 0L || !memoryBudget.tryReserve(estimate)) {
+            return CompletableFuture.completedFuture(false);
+        }
+        modelLoadInFlight = true;
+        CompletableFuture<Boolean> result = new CompletableFuture<>();
+        try {
+            worker.execute(() -> {
+                VnaeAiModel candidate = null;
+                try {
+                    candidate = provider.load();
+                    if (candidate == null) throw new IllegalStateException("Provider returned no model");
+                    long actual = candidate.residentBytes();
+                    if (actual <= 0L || actual > estimate) {
+                        throw new IllegalStateException("Model exceeded reserved memory estimate");
+                    }
+                    synchronized (VnaeAiRuntime.this) {
+                        if (closed) {
+                            if (candidate != model) closeQuietly(candidate);
+                            memoryBudget.release(estimate);
+                            modelLoadInFlight = false;
+                            unloadModel();
+                            result.complete(false);
+                            return;
+                        }
+                        if (candidate == model) {
+                            memoryBudget.release(estimate);
+                        } else {
+                            memoryBudget.release(estimate - actual);
+                            VnaeAiModel previous = model;
+                            long previousBytes = reservedModelBytes;
+                            model = candidate;
+                            reservedModelBytes = actual;
+                            if (previous != null) closeQuietly(previous);
+                            if (previousBytes > 0L) memoryBudget.release(previousBytes);
+                            consecutiveFailures = 0;
+                            lastInferenceNanos = 0L;
+                            latestProposal.set(null);
+                        }
+                        modelLoadInFlight = false;
+                    }
+                    result.complete(true);
+                } catch (Exception failure) {
+                    if (candidate != null && candidate != model) closeQuietly(candidate);
+                    synchronized (VnaeAiRuntime.this) {
+                        memoryBudget.release(estimate);
+                        modelLoadInFlight = false;
+                        if (closed) unloadModel();
+                    }
+                    result.complete(false);
+                }
+            });
+        } catch (RuntimeException rejected) {
+            memoryBudget.release(estimate);
+            modelLoadInFlight = false;
+            result.complete(false);
+        }
+        return result;
+    }
+
     /** Test/integration hook for a model already loaded elsewhere; reserves its reported footprint. */
     public synchronized boolean installModel(VnaeAiModel candidate) {
         if (candidate == null) return false;
@@ -75,7 +147,7 @@ public final class VnaeAiRuntime implements AutoCloseable {
             closeQuietly(candidate);
             return false;
         }
-        if (inferenceInFlight.get()) return false;
+        if (inferenceInFlight.get() || modelLoadInFlight) return false;
         if (candidate == model) return true;
         long bytes = candidate.residentBytes();
         if (bytes <= 0L || !memoryBudget.tryReserve(bytes)) {
@@ -101,7 +173,7 @@ public final class VnaeAiRuntime implements AutoCloseable {
         // reference is read but before the task is accepted by the worker.
         if (closed || observation == null) return false;
         VnaeAiModel active = model;
-        if (active == null || inferenceInFlight.get()) return false;
+        if (active == null || inferenceInFlight.get() || modelLoadInFlight) return false;
         if (lastInferenceNanos != 0L && nowNanos - lastInferenceNanos < MIN_INFERENCE_INTERVAL_NANOS) return false;
         if (!inferenceInFlight.compareAndSet(false, true)) return false;
         lastInferenceNanos = nowNanos;
@@ -171,6 +243,6 @@ public final class VnaeAiRuntime implements AutoCloseable {
         // flag cannot remain stuck forever. Native providers must implement bounded
         // inference and observe interruption where supported.
         worker.shutdown();
-        if (!inferenceInFlight.get()) unloadModel();
+        if (!inferenceInFlight.get() && !modelLoadInFlight) unloadModel();
     }
 }
