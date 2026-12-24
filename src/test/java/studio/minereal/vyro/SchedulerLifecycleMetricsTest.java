@@ -31,6 +31,6 @@ class SchedulerLifecycleMetricsTest {
         SchedulerLifecycleMetrics metrics = new SchedulerLifecycleMetrics();
         metrics.cancelForWorldChange(Integer.MAX_VALUE);
         for (int i = 0; i < 1_000_000; i++) metrics.cancelForWorldChange(Integer.MAX_VALUE);
-        assertEquals(2_147_485_000_000_000L, metrics.cancelledByWorldChange());
+        assertEquals(2_147_485_794_483_647L, metrics.cancelledByWorldChange());
     }
 }
