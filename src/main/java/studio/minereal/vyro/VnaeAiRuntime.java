@@ -26,6 +26,7 @@ public final class VnaeAiRuntime implements AutoCloseable {
     private boolean modelLoadStarted;
     private long pendingLoadReservedBytes;
     private FutureTask<Void> pendingLoadTask;
+    private CompletableFuture<Boolean> pendingLoadResult;
     private volatile boolean closed;
 
     public VnaeAiRuntime() { this(new VnaeAiMemoryBudget()); }
@@ -63,7 +64,12 @@ public final class VnaeAiRuntime implements AutoCloseable {
             synchronized (VnaeAiRuntime.this) {
                 // close() can cancel a task that was dequeued but whose callable
                 // has not started. The reservation is released by close() in that case.
-                if (closed) return null;
+                if (closed) {
+                    memoryBudget.release(estimate);
+                    clearPendingLoad();
+                    result.complete(false);
+                    return null;
+                }
                 modelLoadStarted = true;
             }
             VnaeAiModel candidate = null;
@@ -112,6 +118,7 @@ public final class VnaeAiRuntime implements AutoCloseable {
             return null;
         });
         pendingLoadTask = task;
+        pendingLoadResult = result;
         try {
             worker.execute(task);
         } catch (RuntimeException rejected) {
@@ -127,6 +134,7 @@ public final class VnaeAiRuntime implements AutoCloseable {
         modelLoadStarted = false;
         pendingLoadReservedBytes = 0L;
         pendingLoadTask = null;
+        pendingLoadResult = null;
     }
 
     /** Test/integration hook for a model already loaded elsewhere; reserves its reported footprint. */
@@ -239,8 +247,10 @@ public final class VnaeAiRuntime implements AutoCloseable {
             if (modelLoadInFlight && !modelLoadStarted && pendingLoadTask != null
                 && pendingLoadTask.cancel(false)) {
                 long reserved = pendingLoadReservedBytes;
+                CompletableFuture<Boolean> pendingResult = pendingLoadResult;
                 clearPendingLoad();
                 if (reserved > 0L) memoryBudget.release(reserved);
+                if (pendingResult != null) pendingResult.complete(false);
             }
             // A running provider load/inference owns its completion cleanup. Interrupt
             // cooperative backends so native sessions and temporary buffers can exit.
