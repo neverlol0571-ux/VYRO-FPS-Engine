@@ -34,6 +34,7 @@ public final class BackgroundTaskScheduler {
     private static long totalQueueWaitNanos;
     private static long queueWaitSamples;
     private static boolean enabled = true;
+    private static final SchedulerLifecycleMetrics LIFECYCLE = new SchedulerLifecycleMetrics();
 
     private BackgroundTaskScheduler() {}
 
@@ -58,6 +59,7 @@ public final class BackgroundTaskScheduler {
     public static void tick(MinecraftClient client) {
         Object currentWorld = client.world;
         if (currentWorld != observedWorld) {
+            LIFECYCLE.cancelForWorldChange(QUEUE.size());
             QUEUE.clear();
             observedWorld = currentWorld;
         }
@@ -114,7 +116,10 @@ public final class BackgroundTaskScheduler {
 
     public static void setEnabled(boolean value) {
         enabled = value;
-        if (!value) QUEUE.clear();
+        if (!value) {
+            LIFECYCLE.cancelForDisable(QUEUE.size());
+            QUEUE.clear();
+        }
     }
 
     public static boolean isEnabled() {
@@ -147,6 +152,8 @@ public final class BackgroundTaskScheduler {
                 + (maxQueueWaitNanos / 1_000_000.0) + " ms | avg "
                 + (queueWaitSamples == 0L ? 0.0 : totalQueueWaitNanos / (double) queueWaitSamples / 1_000_000.0) + " ms",
             "Slices completed " + completed + " | run " + slicesRun + " | failed " + failed + " | rejected " + dropped,
+            "Cancelled queued tasks: world change " + LIFECYCLE.cancelledByWorldChange()
+                + " | scheduler disabled " + LIFECYCLE.cancelledByDisable(),
             "Slice time: last " + (lastSliceNanos / 1_000_000.0) + " ms | max " + (maxSliceNanos / 1_000_000.0)
                 + " ms | budget overruns " + budgetOverruns + " | queue high-water " + queueHighWatermark,
             "Cooperative limit: max " + MAX_SLICES_PER_TICK
