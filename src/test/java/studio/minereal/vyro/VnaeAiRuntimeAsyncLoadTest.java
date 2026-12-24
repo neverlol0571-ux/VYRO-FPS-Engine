@@ -81,7 +81,9 @@ class VnaeAiRuntimeAsyncLoadTest {
         for (int i = 0; i < 100; i++) {
             VnaeAiMemoryBudget budget = new VnaeAiMemoryBudget(100);
             VnaeAiRuntime runtime = new VnaeAiRuntime(budget);
+            AtomicBoolean previousClosed = new AtomicBoolean();
             AtomicBoolean candidateClosed = new AtomicBoolean();
+            assertTrue(runtime.installModel(new TestModel(20, previousClosed)));
             var load = runtime.loadModelAsync(new VnaeAiModelProvider() {
                 @Override public String providerId() { return "close-race-provider"; }
                 @Override public boolean isSupported() { return true; }
@@ -93,8 +95,11 @@ class VnaeAiRuntimeAsyncLoadTest {
             runtime.close();
             try { load.get(2, TimeUnit.SECONDS); } catch (java.util.concurrent.CancellationException ignored) {}
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
-            while (budget.reservedBytes() != 0L && System.nanoTime() < deadline) Thread.sleep(1);
+            while ((budget.reservedBytes() != 0L || !previousClosed.get())
+                && System.nanoTime() < deadline) Thread.sleep(1);
             assertEquals(0, budget.reservedBytes(), "reservation leaked on close race " + i);
+            assertTrue(previousClosed.get(), "previous model leaked on close race " + i);
+            assertFalse(runtime.isModelLoaded());
             if (candidateClosed.get()) assertFalse(runtime.isModelLoaded());
         }
     }
