@@ -197,9 +197,12 @@ public final class Waypoints {
             double dy = point.y - client.player.getY();
             double dz = point.z - client.player.getZ();
             double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
+            double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
             double bearing = Math.toDegrees(Math.atan2(-dx, dz));
             String direction = compass(bearing);
-            line = direction + " · " + Math.round(horizontalDistance) + " м по горизонтали";
+            String proximity = distance <= 4.0 ? " • ЦЕЛЬ ДОСТИГНУТА"
+                : distance <= 16.0 ? " • РЯДОМ" : "";
+            line = direction + " · " + Math.round(horizontalDistance) + " м" + proximity;
             details = "ΔY " + (dy >= 0 ? "+" : "") + format(dy) + " · XYZ "
                 + format(point.x) + " " + format(point.y) + " " + format(point.z);
         }
@@ -216,11 +219,23 @@ public final class Waypoints {
         // Keep navigation separate from the top-left minimap and its XYZ input panel.
         int x = Math.max(leftClearance, screenWidth - width - 13);
         int y = 8;
-        context.fill(x - 5, y - 4, x + width + 7, y + 50, 0xB0101010);
-        context.fill(x - 5, y - 4, x - 2, y + 50, 0xFFF97316);
+        context.fill(x - 5, y - 4, x + width + 7, y + 62, 0xB0101010);
+        context.fill(x - 5, y - 4, x - 2, y + 62, 0xFFF97316);
         context.drawTextWithShadow(client.textRenderer, Text.literal(heading), x, y, 0xFFF97316);
         context.drawTextWithShadow(client.textRenderer, Text.literal(line), x, y + 16, 0xFFF5F5F5);
         context.drawTextWithShadow(client.textRenderer, Text.literal(details), x, y + 32, 0xFFE5E7EB);
+        double distance = point.dimension.isEmpty() || point.dimension.equals(dimension)
+            ? Math.sqrt(Math.pow(point.x - client.player.getX(), 2)
+                + Math.pow(point.y - client.player.getY(), 2)
+                + Math.pow(point.z - client.player.getZ(), 2))
+            : Double.POSITIVE_INFINITY;
+        int barWidth = Math.max(24, Math.min(120, width));
+        int barColor = distance <= 4.0 ? 0xFFA3E635 : distance <= 16.0 ? 0xFF22C55E : 0xFFF97316;
+        context.fill(x, y + 52, x + barWidth, y + 56, 0xFF383838);
+        if (Double.isFinite(distance)) {
+            int fillWidth = (int) Math.round(barWidth * (1.0 - Math.min(1.0, distance / 64.0)));
+            if (fillWidth > 0) context.fill(x, y + 52, x + fillWidth, y + 56, barColor);
+        }
     }
 
     private static String compass(double degrees) {
