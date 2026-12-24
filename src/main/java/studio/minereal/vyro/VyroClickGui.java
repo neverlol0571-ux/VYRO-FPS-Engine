@@ -287,10 +287,10 @@ public final class VyroClickGui implements ClientModInitializer {
                 "combat_timer", "auto_sprint", "fps_counter", "readiness_panel");
             case "PVE" -> java.util.Set.of("armor_hud", "potion_tracker", "smart_farm",
                 "mining_helper", "durability_warning", "death_coordinates", "waypoints",
-                "fps_counter", "readiness_panel", "minimap", "memory_monitor", "freeze_monitor", "chunk_optimizer");
+                "fps_counter", "readiness_panel", "minimap", "memory_monitor", "freeze_monitor", "chunk_optimizer", "smart_fps");
             case "SURVIVAL" -> java.util.Set.of("armor_hud", "weapon_hud", "potion_tracker",
                 "totem_counter", "durability_warning", "death_coordinates", "waypoints",
-                "smart_farm", "mining_helper", "fps_counter", "readiness_panel", "minimap", "chunk_optimizer");
+                "smart_farm", "mining_helper", "fps_counter", "readiness_panel", "minimap", "chunk_optimizer", "smart_fps");
             default -> java.util.Set.of();
         };
         if (!"CUSTOM".equals(normalized)) {
