@@ -76,12 +76,8 @@ public final class ChunkPreparationCoordinator {
         // client chunk even when its vertical section count is unchanged. Never reuse
         // a profile or partial cursor from the previous chunk instance.
         if (!newlyTracked) {
-            PRIORITIES.invalidate(key);
-            SECTION_PROFILES.invalidate(key);
-            PROFILE_CAPTURES.invalidate(key);
-            PENDING.remove(key);
-            DEFERRED.remove(key);
-            PROFILE_REFRESH_SCAN.remove(key);
+            invalidateChunkWorkState(key, PRIORITIES, SECTION_PROFILES, PROFILE_CAPTURES,
+                PENDING, DEFERRED, PROFILE_REFRESH_SCAN);
         }
         if (!PROFILE_REFRESH_SCAN.add(key)) {
             PROFILE_REFRESH_SCAN.removeOldest();
@@ -255,6 +251,24 @@ public final class ChunkPreparationCoordinator {
         boolean complete = PENDING.isEmpty();
         if (complete && DRAIN_GENERATION.isCurrent(generation)) drainScheduled = false;
         return complete;
+    }
+
+    /** Clears all derived work for a coordinate when a new chunk instance replaces it. */
+    static void invalidateChunkWorkState(
+        long key,
+        BoundedMemoryCache<Long, ?> priorities,
+        BoundedMemoryCache<Long, ChunkSectionProfile> profiles,
+        BoundedMemoryCache<Long, ChunkSectionProfileCapture> captures,
+        BoundedChunkWorkQueue pending,
+        BoundedChunkWorkQueue deferred,
+        BoundedChunkWorkQueue refreshScan
+    ) {
+        priorities.invalidate(key);
+        profiles.invalidate(key);
+        captures.invalidate(key);
+        pending.remove(key);
+        deferred.remove(key);
+        refreshScan.remove(key);
     }
 
     /**
