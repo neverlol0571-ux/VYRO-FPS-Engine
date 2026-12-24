@@ -63,6 +63,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("potion_tracker", "PvP", "Potion Tracker", "Показывает активные эффекты и оставшееся время.", true);
         add("cps_counter", "PvP", "CPS Counter", "Отображает количество кликов в секунду.", true);
         add("reach_display", "PvP", "Reach Display", "Показывает расстояние до цели под прицелом; не меняет дальность атаки.", true);
+        add("target_info", "PvP", "Target Info", "Показывает имя, здоровье, броню и расстояние до существа под прицелом.", true);
         add("hit_indicator", "PvP", "Hit Indicator", "Даёт визуальное подтверждение обычного попадания.", true);
         add("totem_counter", "PvP", "Totem Counter", "Показывает количество тотемов в инвентаре.", true);
         add("combat_timer", "PvP", "Combat Timer", "Показывает таймер после последнего нанесённого или полученного удара.", true);

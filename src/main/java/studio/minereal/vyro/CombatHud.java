@@ -28,6 +28,7 @@ public final class CombatHud {
     private static boolean hitIndicatorEnabled;
     private static boolean combatTimerEnabled;
     private static boolean reachEnabled;
+    private static boolean targetInfoEnabled;
     private static long lastCombatAtMillis;
     private static int lastPlayerHurtTime;
     private static boolean leftWasDown;
@@ -134,6 +135,31 @@ public final class CombatHud {
         while (!clicks.isEmpty() && now - clicks.peekFirst() >= 1000L) {
             clicks.removeFirst();
         }
+    }
+
+
+    /** Draws only normal client-synchronized information for the entity under the crosshair. */
+    private static void renderTargetInfo(DrawContext context, MinecraftClient client,
+                                         LivingEntity target, int centerX) {
+        String name = client.textRenderer.trimToWidth(target.getName().getString(), 176);
+        float maxHealth = Math.max(1.0f, target.getMaxHealth());
+        float health = Math.max(0.0f, Math.min(maxHealth, target.getHealth()));
+        float ratio = health / maxHealth;
+        double distance = client.player.distanceTo(target);
+        String stats = String.format(java.util.Locale.ROOT, "HP %.1f/%.1f  •  ARM %d  •  %.1fm",
+            health, maxHealth, target.getArmor(), distance);
+        int panelWidth = 188;
+        int panelHeight = 38;
+        int x = centerX - panelWidth / 2;
+        int y = 34;
+        context.fill(x, y, x + panelWidth, y + panelHeight, 0xC9101018);
+        context.fill(x, y, x + panelWidth, y + 2, 0xFFF97316);
+        context.drawTextWithShadow(client.textRenderer, Text.literal(name), x + 6, y + 5, 0xFFF5F5F5);
+        context.drawTextWithShadow(client.textRenderer, Text.literal(stats), x + 6, y + 17, 0xFFD8D2E2);
+        context.fill(x + 6, y + 29, x + panelWidth - 6, y + 33, 0xFF393342);
+        int filled = Math.round((panelWidth - 12) * ratio);
+        int color = ratio <= 0.25f ? 0xFFFF5555 : ratio <= 0.5f ? 0xFFFFB347 : 0xFF72E0A2;
+        if (filled > 0) context.fill(x + 6, y + 29, x + 6 + filled, y + 33, color);
     }
 
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
