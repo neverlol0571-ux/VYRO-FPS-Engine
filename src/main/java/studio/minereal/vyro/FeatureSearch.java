@@ -22,6 +22,13 @@ final class FeatureSearch {
         return !normalize(query).isEmpty();
     }
 
+    static String resultSummary(int total, int offset, int pageSize) {
+        if (total <= 0) return "Ничего не найдено";
+        int start = Math.max(0, Math.min(offset, total - 1));
+        int end = Math.min(total, start + Math.max(1, pageSize));
+        return "Показано " + (start + 1) + "–" + end + " из " + total;
+    }
+
     static int nextIndex(int currentIndex, int direction, int size) {
         if (size <= 0) return -1;
         if (currentIndex < 0 || currentIndex >= size) return direction < 0 ? size - 1 : 0;

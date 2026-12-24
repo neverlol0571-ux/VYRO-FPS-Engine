@@ -38,6 +38,14 @@ class FeatureSearchTest {
         assertFalse(FeatureSearch.shouldClearOnEscape(null));
     }
 
+    @Test void resultSummaryReportsVisibleRangeAndHandlesEmptyOrInvalidRanges() {
+        assertEquals("Показано 1–5 из 12", FeatureSearch.resultSummary(12, 0, 5));
+        assertEquals("Показано 6–10 из 12", FeatureSearch.resultSummary(12, 5, 5));
+        assertEquals("Показано 12–12 из 12", FeatureSearch.resultSummary(12, 99, 5));
+        assertEquals("Показано 1–1 из 3", FeatureSearch.resultSummary(3, -4, 0));
+        assertEquals("Ничего не найдено", FeatureSearch.resultSummary(0, 0, 5));
+    }
+
     @Test void keyboardSelectionWrapsAndHandlesEmptyLists() {
         assertEquals(0, FeatureSearch.nextIndex(-1, 1, 3));
         assertEquals(2, FeatureSearch.nextIndex(-1, -1, 3));

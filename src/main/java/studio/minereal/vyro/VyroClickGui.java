@@ -1071,11 +1071,14 @@ public final class VyroClickGui implements ClientModInitializer {
                     : isActionFeature(selected.id) ? "ЛКМ — открыть или перейти к функции  •  ПКМ — описание"
                     : "ЛКМ — переключить  •  ПКМ — описание", panelX + 19, footerY + 18, MUTED);
             } else if (visible.isEmpty()) {
-                draw(context, "Ничего не найдено. Измени запрос поиска.", panelX + 19, footerY + 10, MUTED);
+                draw(context, FeatureSearch.resultSummary(0, scrollOffset, visibleRows),
+                    panelX + 19, footerY + 10, MUTED);
             } else {
+                draw(context, FeatureSearch.resultSummary(visible.size(), scrollOffset, visibleRows),
+                    panelX + 19, footerY + 5, WHITE);
                 draw(context, searchField != null && !searchField.getText().isBlank()
                     ? "Поиск по всем категориям  •  ЛКМ — переключить"
-                    : "ЛКМ — включить/выключить   |   ПКМ — описание", panelX + 19, footerY + 10, MUTED);
+                    : "ЛКМ — включить/выключить   |   ПКМ — описание", panelX + 19, footerY + 18, MUTED);
             }
             super.render(context, mouseX, mouseY, delta);
         }
