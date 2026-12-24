@@ -49,7 +49,7 @@ public final class VyroClickGui implements ClientModInitializer {
 
     private static final Map<String, Feature> FEATURES = new LinkedHashMap<>();
     private static final KeyBinding.Category KEY_CATEGORY = KeyBinding.Category.create(Identifier.of(MOD_ID, "controls"));
-    private static final List<String> CATEGORIES = List.of("PvP", "PvE", "Интерфейс", "Производительность");
+    private static final List<String> CATEGORIES = List.of("PvP", "PvE", "Навигация", "Интерфейс", "Производительность");
     private static KeyBinding openMenuKey;
     private static KeyBinding openWaypointKey;
     private static KeyBinding quickWaypointInputKey;
@@ -74,7 +74,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("combat_timer", "PvP", "Combat Timer", "Показывает таймер после последнего нанесённого или полученного удара.", true);
         add("attack_cooldown", "PvP", "Attack Cooldown", "Показывает готовность обычной атаки Minecraft.", true);
         add("auto_sprint", "PvP", "Auto Sprint", "Автоматический бег; двойное нажатие W включает, тройное выключает.", true);
-        add("trigger_bot", "PvP", "Trigger Bot", "Автоматическая обычная атака по игроку под прицелом с настраиваемой задержкой 0–200 мс.", true);
+        add("trigger_bot", "PvP", "Trigger Bot", "Автоматическая обычная атака по игроку под прицелом; задержка: /vyrofps triggerdelay 0..200.", true);
 
         add("block_inspector", "PvE", "Block Inspector", "Показывает название блока под прицелом и его координаты.", true);
         add("food_status", "PvE", "Food Status", "Показывает уровень голода и насыщение игрока.", true);
@@ -84,7 +84,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("mining_helper", "PvE", "Mining Helper", "Ведёт локальную статистику успешно добытых блоков локально.", true);
         add("durability_warning", "PvE", "Durability Warning", "Предупреждает, когда прочность предмета в руке опускается до 20% или ниже.", true);
         add("death_coordinates", "PvE", "Death Coordinates", "Сохраняет координаты последней смерти в текущем мире.", true);
-        add("waypoints", "PvE", "Waypoints & Navigation", "Сохраняет несколько локальных точек и показывает направление, расстояние и XYZ.", true);
+        add("waypoints", "Навигация", "Waypoints & Navigation", "Сохраняет несколько локальных точек и показывает направление, расстояние и XYZ.", true);
         add("dynamic_hand_light", "PvE", "Dynamic Hand Light", "Управляет динамическим светом предмета в руке через совместимый мод LambDynamicLights.", true);
 
         add("fps_counter", "Интерфейс", "FPS Counter", "Показывает текущий FPS.", true);
@@ -101,7 +101,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("chunk_optimizer", "Производительность", "Chunk Optimizer", "Планирует лёгкий анализ уже загруженных клиентом чанков; не запрашивает новые чанки.", true);
         add("memory_monitor", "Производительность", "Memory Monitor", "Показывает использование памяти JVM в компактной панели HUD.", true);
         add("entity_load_monitor", "Производительность", "Entity Load Monitor", "Сэмплирует агрегированное количество сущностей и игроков раз в секунду, показывая нагрузку без обхода сущностей.", true);
-        add("minimap", "Производительность", "MiniMap", "Локальная карта только уже загруженных клиентом чанков.", true);
+        add("minimap", "Навигация", "MiniMap", "Локальная карта только уже загруженных клиентом чанков.", true);
         add("diagnostics", "Производительность", "Diagnostics", "Открывает локальную диагностику, копирование и экспорт отчёта.", true);
     }
 
