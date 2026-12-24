@@ -14,6 +14,7 @@ public final class DiagnosticsScreen extends Screen {
     private static final int ACCENT = 0xFFF97316;
     private List<String> lines = List.of();
     private int scroll;
+    private String notice = "Колесо мыши — прокрутка";
 
     public DiagnosticsScreen() {
         super(Text.literal("VYRO Diagnostics"));
@@ -26,6 +27,10 @@ public final class DiagnosticsScreen extends Screen {
             lines = VyroFpsEngine.diagnosticScreenLines();
             scroll = 0;
         }).dimensions(width - 154, 12, 68, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Копировать"), button -> {
+            MinecraftClient.getInstance().keyboard.setClipboard(String.join("\n", lines));
+            notice = "Диагностика скопирована в буфер обмена";
+        }).dimensions(width - 228, 12, 68, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), button ->
             MinecraftClient.getInstance().setScreen(null)
         ).dimensions(width - 80, 12, 68, 20).build());
@@ -54,7 +59,7 @@ public final class DiagnosticsScreen extends Screen {
         }
         context.disableScissor();
         context.drawTextWithShadow(textRenderer,
-            Text.literal("Колесо мыши — прокрутка  ·  " + (lines.isEmpty() ? "Нет данных" : (scroll + 1) + "/" + lines.size())),
+            Text.literal(notice + "  ·  " + (lines.isEmpty() ? "Нет данных" : (scroll + 1) + "/" + lines.size())),
             20, height - 20, 0xFF9CA3AF);
         super.render(context, mouseX, mouseY, delta);
     }
