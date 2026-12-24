@@ -297,8 +297,7 @@ public final class VyroClickGui implements ClientModInitializer {
         } else if ("dynamic_hand_light".equals(feature.id)) {
             if (!DynamicHandLight.setEnabled(enabled)) {
                 feature.enabled = false;
-                MinecraftClient client = MinecraftClient.getInstance();
-                if (client.player != null) {
+                MinecraftClient client = MinecraftClient.getInstance();                if (client.player != null) {
                     client.player.sendMessage(Text.literal("§e[VYRO] Для Dynamic Hand Light нужен установленный Fabric-мод LambDynamicLights."), true);
                 }
             }
@@ -597,8 +596,7 @@ public final class VyroClickGui implements ClientModInitializer {
                 if (totalWaypoints == 0) {
                     context.drawTextWithShadow(textRenderer, Text.literal("Пока нет меток — введи XYZ выше"),
                         panelX + 18, listTop + 5, MUTED);
-                }
-                for (int row = 0; row < Math.min(maxRows, totalWaypoints - waypointScrollOffset); row++) {
+                }                for (int row = 0; row < Math.min(maxRows, totalWaypoints - waypointScrollOffset); row++) {
                     int index = waypointScrollOffset + row;
                     int y = listTop + row * 20;
                     boolean active = index == Waypoints.getSelectedIndex();
@@ -865,7 +863,7 @@ public final class VyroClickGui implements ClientModInitializer {
                         KeyEntry conflict = entries.stream()
                             .filter(entry -> entry != selected
                                 && !InputUtil.UNKNOWN_KEY.equals(candidate)
-                                && entry.binding.matchesKey(candidate.getCode(), 0))
+                                && entry.binding.matchesKey(input))
                             .findFirst().orElse(null);
                         if (conflict != null) {
                             feedback = "Конфликт: клавиша уже назначена — " + conflict.title;
@@ -897,8 +895,7 @@ public final class VyroClickGui implements ClientModInitializer {
     private static final class ProfileScreen extends Screen {
         private int panelX, panelY, panelWidth, panelHeight;
         private final String[] ids = {"PVP", "PVE", "SURVIVAL"};
-        private final String[] names = {"PVP", "PVE", "SURVIVAL"};
-        private final String[] descriptions = {
+        private final String[] names = {"PVP", "PVE", "SURVIVAL"};        private final String[] descriptions = {
             "Боевой HUD, счётчики и инструменты PvP.",
             "Ферма, добыча, метки и мониторинг.",
             "Сбалансированный набор для обычного выживания."
