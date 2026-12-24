@@ -236,15 +236,17 @@ public final class VyroClickGui implements ClientModInitializer {
                     client.setScreen(new ClickScreen());
                 }
             }
-            while (triggerBotKey.wasPressed()) {
-                // B controls only the auto-hit permission. The module itself is
-                // enabled/disabled exclusively from the VYRO module menu.
-                boolean autoHit = !TriggerBot.isAutoAttackEnabled();
-                TriggerBot.setAutoAttackEnabled(autoHit);
-                if (client.player != null) {
-                    client.player.sendMessage(Text.literal(autoHit
-                        ? "§a[VYRO] Trigger Bot: AUTO-HIT ON"
-                        : "§e[VYRO] Trigger Bot: AUTO-HIT OFF"), true);
+            if (client.currentScreen == null) {
+                while (triggerBotKey.wasPressed()) {
+                    // B controls only the auto-hit permission. The module itself is
+                    // enabled/disabled exclusively from the VYRO module menu.
+                    boolean autoHit = !TriggerBot.isAutoAttackEnabled();
+                    TriggerBot.setAutoAttackEnabled(autoHit);
+                    if (client.player != null) {
+                        client.player.sendMessage(Text.literal(autoHit
+                            ? "§a[VYRO] Trigger Bot: AUTO-HIT ON"
+                            : "§e[VYRO] Trigger Bot: AUTO-HIT OFF"), true);
+                    }
                 }
             }
             while (openWaypointKey.wasPressed()) {
@@ -621,8 +623,11 @@ public final class VyroClickGui implements ClientModInitializer {
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
             // Transparent screen overlay: keep the world visible.
+            context.fill(panelX - 3, panelY - 3, panelX + panelWidth + 3, panelY + panelHeight + 3, 0x52000000);
             context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL);
             context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
+            context.fill(panelX + 2, panelY + 3, panelX + 4, panelY + panelHeight - 2, 0xFF5B467D);
+            context.fill(panelX + panelWidth - 4, panelY + 3, panelX + panelWidth - 2, panelY + panelHeight - 2, 0xFF5B467D);
             context.drawTextWithShadow(textRenderer, Text.literal("VYRO  WAYPOINTS"),
                 panelX + 14, panelY + 15, ORANGE);
             context.drawTextWithShadow(textRenderer, Text.literal("КАРТА  •  УЖЕ ЗАГРУЖЕННЫЕ ЧАНКИ"),
@@ -840,8 +845,11 @@ public final class VyroClickGui implements ClientModInitializer {
             panelHeight = Math.min(300, height - 20);
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
+            context.fill(panelX - 3, panelY - 3, panelX + panelWidth + 3, panelY + panelHeight + 3, 0x52000000);
             context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL);
             context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
+            context.fill(panelX + 2, panelY + 3, panelX + 4, panelY + panelHeight - 2, 0xFF5B467D);
+            context.fill(panelX + panelWidth - 4, panelY + 3, panelX + panelWidth - 2, panelY + panelHeight - 2, 0xFF5B467D);
             context.drawTextWithShadow(textRenderer, Text.literal("VYRO  KEYBIND MANAGER"),
                 panelX + 13, panelY + 13, ORANGE);
             context.drawTextWithShadow(textRenderer, Text.literal("ЛКМ — назначить клавишу  •  R — сбросить все"),
@@ -966,8 +974,11 @@ public final class VyroClickGui implements ClientModInitializer {
             panelHeight = Math.min(220, height - 20);
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
+            context.fill(panelX - 3, panelY - 3, panelX + panelWidth + 3, panelY + panelHeight + 3, 0x52000000);
             context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL);
             context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
+            context.fill(panelX + 2, panelY + 3, panelX + 4, panelY + panelHeight - 2, 0xFF5B467D);
+            context.fill(panelX + panelWidth - 4, panelY + 3, panelX + panelWidth - 2, panelY + panelHeight - 2, 0xFF5B467D);
             context.drawTextWithShadow(textRenderer, Text.literal("VYRO  QUICK PROFILES"),
                 panelX + 14, panelY + 14, ORANGE);
             String profileLabel = switch (activeProfile) {
@@ -1195,16 +1206,15 @@ public final class VyroClickGui implements ClientModInitializer {
             draw(context, "RAM", rightLeft + 10, cardTop + 38, MUTED);
             draw(context, usedMb + " MB", rightLeft + 10, cardTop + 49, WHITE);
 
-            long activeModules = FEATURES.values().stream().filter(feature -> feature.enabled).count();
             context.fill(rightLeft + 5, cardTop + 68, rightLeft + cardWidth, cardTop + 97, 0x88302A40);
-            draw(context, "ACTIVE", rightLeft + 10, cardTop + 72, MUTED);
-            draw(context, activeModules + "/" + FEATURES.size(), rightLeft + 10, cardTop + 83, GREEN);
-
             if (isEnabled("trigger_bot")) {
-                context.fill(rightLeft + 5, cardTop + 102, rightLeft + cardWidth, cardTop + 125, 0x88302A40);
-                draw(context, "TRIGGER", rightLeft + 10, cardTop + 106, MUTED);
+                draw(context, "TRIGGER", rightLeft + 10, cardTop + 72, MUTED);
                 draw(context, TriggerBot.isAutoAttackEnabled() ? "AUTO ON" : "AUTO OFF",
-                    rightLeft + 10, cardTop + 116, TriggerBot.isAutoAttackEnabled() ? GREEN : ORANGE);
+                    rightLeft + 10, cardTop + 83, TriggerBot.isAutoAttackEnabled() ? GREEN : ORANGE);
+            } else {
+                long activeModules = FEATURES.values().stream().filter(feature -> feature.enabled).count();
+                draw(context, "ACTIVE", rightLeft + 10, cardTop + 72, MUTED);
+                draw(context, activeModules + "/" + FEATURES.size(), rightLeft + 10, cardTop + 83, GREEN);
             }
 
             int footerY = panelY + panelHeight - 22;
