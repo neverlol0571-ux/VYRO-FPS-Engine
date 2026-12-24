@@ -265,8 +265,7 @@ public final class VyroClickGui implements ClientModInitializer {
         int width = client.textRenderer.getWidth(value);
         int x = (client.getWindow().getScaledWidth() - width) / 2;
         int y = client.getWindow().getScaledHeight() - 69;
-        context.fill(x - 6, y - 3, x + width + 6, y + client.textRenderer.fontHeight + 3, 0xB0101010);
-        context.fill(x - 6, y - 3, x - 3, y + client.textRenderer.fontHeight + 3, ORANGE);
+        // FPS value only; colored text is the sole status indicator.
         context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y,
             client.getCurrentFps() >= 50 ? GREEN : client.getCurrentFps() >= 30 ? ORANGE : RED);
     }
@@ -487,7 +486,7 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            context.fill(PANEL_X, panelY, PANEL_X + panelWidth, panelY + PANEL_HEIGHT, 0xE0111118);
+            context.fill(PANEL_X, panelY, PANEL_X + panelWidth, panelY + PANEL_HEIGHT, PANEL);
             context.fill(PANEL_X, panelY, PANEL_X + panelWidth, panelY + 2, ORANGE);
             context.drawTextWithShadow(textRenderer, Text.literal("VYRO XYZ  ·  ENTER — СОХРАНИТЬ"),
                 PANEL_X + 7, panelY + 5, WHITE);
@@ -939,9 +938,8 @@ public final class VyroClickGui implements ClientModInitializer {
                 boolean selected = ids[i].equals(activeProfile);
                 boolean hovered = mouseX >= panelX + 12 && mouseX <= panelX + panelWidth - 12
                     && mouseY >= y && mouseY < y + 38;
-                context.fill(panelX + 12, y, panelX + panelWidth - 12, y + 38,
-                    selected ? 0xFF3A2416 : hovered ? 0xFF292929 : PANEL_ALT);
-                context.fill(panelX + 12, y, panelX + 15, y + 38, selected ? GREEN : ORANGE);
+                // Transparent profile rows; the left stripe marks the active profile.
+                if (selected) context.fill(panelX + 12, y, panelX + 14, y + 38, GREEN);
                 context.drawTextWithShadow(textRenderer, Text.literal(names[i]),
                     panelX + 23, y + 6, selected ? GREEN : WHITE);
                 context.drawTextWithShadow(textRenderer, Text.literal(descriptions[i]),
