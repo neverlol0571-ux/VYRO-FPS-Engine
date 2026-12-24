@@ -57,11 +57,19 @@ public final class FoodStatusHud {
         String food = foodLevel < 0 ? "FOOD --" : "FOOD " + foodLevel + "/20";
         String sat = String.format(java.util.Locale.ROOT, "SAT %.1f", saturation);
 
-        context.fill(x - 5, y - 4, x + 111, y + 34, 0xB0101018);
-        context.fill(x - 5, y - 4, x - 2, y + 34, 0xFFF97316);
+        int saturationFilled = Math.round(barWidth * saturation / 20.0f);
+        boolean critical = foodLevel <= 6;
+        context.fill(x - 5, y - 4, x + 111, y + 48, 0xB0101018);
+        context.fill(x - 5, y - 4, x - 2, y + 48, critical ? 0xFFFF5555 : 0xFFF97316);
         context.drawTextWithShadow(client.textRenderer, Text.literal(food), x, y, color);
         context.drawTextWithShadow(client.textRenderer, Text.literal(sat), x, y + 13, 0xFFD8D2E2);
         context.fill(x, y + 26, x + barWidth, y + 30, 0xFF393342);
         if (filled > 0) context.fill(x, y + 26, x + filled, y + 30, color);
+        context.fill(x, y + 34, x + barWidth, y + 38, 0xFF393342);
+        if (saturationFilled > 0) context.fill(x, y + 34, x + saturationFilled, y + 38, 0xFF9BC7FF);
+        if (critical) {
+            context.drawTextWithShadow(client.textRenderer, Text.literal("LOW FOOD  •  EAT SOON"),
+                x, y + 40, 0xFFFF7777);
+        }
     }
 }

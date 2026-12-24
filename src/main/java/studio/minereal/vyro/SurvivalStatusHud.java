@@ -73,9 +73,12 @@ public final class SurvivalStatusHud {
         int y = 40;
         int panelWidth = 142;
         String name = client.textRenderer.trimToWidth(vehicle.getName().getString(), 126);
-        context.fill(x - 5, y - 4, x + panelWidth, y + 30, 0xB0101018);
-        context.fill(x - 5, y - 4, x - 2, y + 30, 0xFFF97316);
+        double speed = vehicle.getVelocity().horizontalLength() * 20.0;
+        context.fill(x - 5, y - 4, x + panelWidth, y + 43, 0xB0101018);
+        context.fill(x - 5, y - 4, x - 2, y + 43, 0xFFF97316);
         context.drawTextWithShadow(client.textRenderer, Text.literal("MOUNT  " + name), x, y, 0xFFF5F5F5);
+        String speedText = String.format(java.util.Locale.ROOT, "SPEED %.1f b/s", speed);
+        context.drawTextWithShadow(client.textRenderer, Text.literal(speedText), x, y + 12, 0xFF9BC7FF);
 
         if (vehicle instanceof LivingEntity living) {
             float maxHealth = Math.max(1.0f, living.getMaxHealth());
@@ -83,12 +86,12 @@ public final class SurvivalStatusHud {
             float ratio = health / maxHealth;
             int color = ratio <= 0.25f ? 0xFFFF5555 : ratio <= 0.5f ? 0xFFFFB347 : 0xFF72E0A2;
             String value = String.format(java.util.Locale.ROOT, "HP %.1f / %.1f", health, maxHealth);
-            context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y + 12, color);
-            context.fill(x, y + 25, x + 126, y + 28, 0xFF393342);
+            context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y + 24, color);
+            context.fill(x, y + 37, x + 126, y + 40, 0xFF393342);
             int filled = Math.round(126 * ratio);
-            if (filled > 0) context.fill(x, y + 25, x + filled, y + 28, color);
+            if (filled > 0) context.fill(x, y + 37, x + filled, y + 40, color);
         } else {
-            context.drawTextWithShadow(client.textRenderer, Text.literal("RIDING"), x, y + 13, 0xFFD8D2E2);
+            context.drawTextWithShadow(client.textRenderer, Text.literal("RIDING"), x, y + 25, 0xFFD8D2E2);
         }
     }
 }
