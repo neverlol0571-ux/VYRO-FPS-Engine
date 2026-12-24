@@ -82,7 +82,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("keybind_manager", "Интерфейс", "Keybind Manager", "Переназначает клавиши меню, меток и навигации.", true);
         add("quick_profiles", "Интерфейс", "Quick Profiles", "Переключает профили PvP, PvE и Survival.", true);
         add("module_search", "Интерфейс", "Module Search", "Ищет функции по названию, описанию и категории прямо в меню.", true);
-        add("minimal_hud", "Интерфейс", "Minimal HUD", "Скрывает выбранные второстепенные элементы HUD.", false);
+        add("minimal_hud", "Интерфейс", "Minimal HUD", "Скрывает второстепенные панели VYRO, сохраняя FPS и стандартный HUD Minecraft.", true);
 
         add("smart_fps", "Производительность", "Smart FPS Control", "Собирает время кадров, адаптирует бюджет фоновых задач и предлагает обратимые настройки.", true);
         add("freeze_monitor", "Производительность", "Freeze Monitor", "Показывает статистику длинных кадров и микрофризов в HUD.", true);
@@ -208,6 +208,8 @@ public final class VyroClickGui implements ClientModInitializer {
         context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y,
             client.getCurrentFps() >= 50 ? GREEN : client.getCurrentFps() >= 30 ? ORANGE : RED);
     }
+
+    public static boolean isMinimalHudEnabled() { return isEnabled("minimal_hud"); }
 
     private static boolean isEnabled(String id) {
         Feature feature = FEATURES.get(id);

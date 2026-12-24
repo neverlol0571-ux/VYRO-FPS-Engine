@@ -45,6 +45,7 @@ public final class PerformanceHud {
     }
 
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
+        if (VyroClickGui.isMinimalHudEnabled()) return;
         if (!frameMonitorEnabled && !memoryMonitorEnabled) return;
 
         MinecraftClient client = MinecraftClient.getInstance();

@@ -47,6 +47,7 @@ public final class FieldReadinessOverlay {
     }
 
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
+        if (VyroClickGui.isMinimalHudEnabled()) return;
         if (!enabled) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.options.hudHidden || client.player == null) return;

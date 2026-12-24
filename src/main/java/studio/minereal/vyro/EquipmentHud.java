@@ -155,6 +155,7 @@ public final class EquipmentHud {
     }
 
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
+        if (VyroClickGui.isMinimalHudEnabled()) return;
         if (!armorEnabled && !weaponEnabled && !potionsEnabled && !totemsEnabled && !durabilityWarningEnabled) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden) return;

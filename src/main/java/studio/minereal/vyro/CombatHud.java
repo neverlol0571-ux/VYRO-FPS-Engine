@@ -137,6 +137,7 @@ public final class CombatHud {
     }
 
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
+        if (VyroClickGui.isMinimalHudEnabled()) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden || client.currentScreen != null) return;
 
