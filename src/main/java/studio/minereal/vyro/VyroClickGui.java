@@ -68,6 +68,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("hit_indicator", "PvP", "Hit Indicator", "Даёт визуальное подтверждение обычного попадания.", true);
         add("totem_counter", "PvP", "Totem Counter", "Показывает количество тотемов в инвентаре.", true);
         add("combat_timer", "PvP", "Combat Timer", "Показывает таймер после последнего нанесённого или полученного удара.", true);
+        add("attack_cooldown", "PvP", "Attack Cooldown", "Показывает готовность обычной атаки Minecraft.", true);
         add("auto_sprint", "PvP", "Auto Sprint", "Автоматический бег; двойное нажатие W переключает режим ходьбы.", true);
 
         add("block_inspector", "PvE", "Block Inspector", "Показывает название блока под прицелом и его координаты.", true);
@@ -171,6 +172,7 @@ public final class VyroClickGui implements ClientModInitializer {
         CombatHud.setCpsEnabled(isEnabled("cps_counter"));
         CombatHud.setHitIndicatorEnabled(isEnabled("hit_indicator"));
         CombatHud.setCombatTimerEnabled(isEnabled("combat_timer"));
+        CombatHud.setAttackCooldownEnabled(isEnabled("attack_cooldown"));
         CombatHud.setReachEnabled(isEnabled("reach_display"));
         CombatHud.setTargetInfoEnabled(isEnabled("target_info"));
         AutoSprint.initialize();
@@ -281,6 +283,8 @@ public final class VyroClickGui implements ClientModInitializer {
             CombatHud.setHitIndicatorEnabled(enabled);
         } else if ("combat_timer".equals(feature.id)) {
             CombatHud.setCombatTimerEnabled(enabled);
+        } else if ("attack_cooldown".equals(feature.id)) {
+            CombatHud.setAttackCooldownEnabled(enabled);
         } else if ("reach_display".equals(feature.id)) {
             CombatHud.setReachEnabled(enabled);
         } else if ("target_info".equals(feature.id)) {
@@ -319,7 +323,7 @@ public final class VyroClickGui implements ClientModInitializer {
         java.util.Set<String> enabled = switch (normalized) {
             case "PVP" -> java.util.Set.of("armor_hud", "weapon_hud", "potion_tracker",
                 "cps_counter", "reach_display", "target_info", "hit_indicator", "totem_counter",
-                "combat_timer", "auto_sprint", "fps_counter", "readiness_panel");
+                "combat_timer", "attack_cooldown", "auto_sprint", "fps_counter", "readiness_panel");
             case "PVE" -> java.util.Set.of("armor_hud", "potion_tracker", "block_inspector", "smart_farm",
                 "mining_helper", "durability_warning", "death_coordinates", "waypoints",
                 "fps_counter", "readiness_panel", "minimap", "memory_monitor", "freeze_monitor", "entity_load_monitor", "chunk_optimizer", "smart_fps", "food_status");
@@ -369,6 +373,7 @@ public final class VyroClickGui implements ClientModInitializer {
         else if ("cps_counter".equals(feature.id)) CombatHud.setCpsEnabled(feature.enabled);
         else if ("hit_indicator".equals(feature.id)) CombatHud.setHitIndicatorEnabled(feature.enabled);
         else if ("combat_timer".equals(feature.id)) CombatHud.setCombatTimerEnabled(feature.enabled);
+        else if ("attack_cooldown".equals(feature.id)) CombatHud.setAttackCooldownEnabled(feature.enabled);
         else if ("reach_display".equals(feature.id)) CombatHud.setReachEnabled(feature.enabled);
         else if ("target_info".equals(feature.id)) CombatHud.setTargetInfoEnabled(feature.enabled);
         else if ("auto_sprint".equals(feature.id)) AutoSprint.setEnabled(feature.enabled);

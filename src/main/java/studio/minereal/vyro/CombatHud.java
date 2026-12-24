@@ -29,6 +29,7 @@ public final class CombatHud {
     private static boolean combatTimerEnabled;
     private static boolean reachEnabled;
     private static boolean targetInfoEnabled;
+    private static boolean attackCooldownEnabled;
     private static long lastCombatAtMillis;
     private static int lastPlayerHurtTime;
     private static boolean leftWasDown;
@@ -127,6 +128,10 @@ public final class CombatHud {
         targetInfoEnabled = enabled;
     }
 
+    public static void setAttackCooldownEnabled(boolean enabled) {
+        attackCooldownEnabled = enabled;
+    }
+
     public static void setCombatTimerEnabled(boolean enabled) {
         combatTimerEnabled = enabled;
         lastCombatAtMillis = 0L;
@@ -179,14 +184,16 @@ public final class CombatHud {
             renderTargetInfo(context, client, living, centerX);
         }
 
+        int statusY = centerY + 16;
+
         if (reachEnabled && client.crosshairTarget instanceof EntityHitResult hit) {
             double distance = client.player.distanceTo(hit.getEntity());
             String value = String.format(java.util.Locale.ROOT, "REACH  %.2fm", distance);
             int width = client.textRenderer.getWidth(value);
             int x = centerX - width / 2;
-            int y = centerY + 16;
-            context.fill(x - 4, y - 2, x + width + 4, y + client.textRenderer.fontHeight + 2, 0x99000000);
-            context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y, 0xFFF5F5F5);
+            context.fill(x - 4, statusY - 2, x + width + 4, statusY + client.textRenderer.fontHeight + 2, 0x99000000);
+            context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, statusY, 0xFFF5F5F5);
+            statusY += 16;
         }
 
         if (hitIndicatorEnabled && hitPulseTicks > 0) {
@@ -204,9 +211,9 @@ public final class CombatHud {
             String value = "CPS  L " + leftCps + "  R " + rightCps;
             int width = client.textRenderer.getWidth(value);
             int x = centerX - width / 2;
-            int y = centerY + 16;
-            context.fill(x - 4, y - 2, x + width + 4, y + client.textRenderer.fontHeight + 2, 0x99000000);
-            context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y, 0xFFF5F5F5);
+            context.fill(x - 4, statusY - 2, x + width + 4, statusY + client.textRenderer.fontHeight + 2, 0x99000000);
+            context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, statusY, 0xFFF5F5F5);
+            statusY += 16;
         }
 
         if (combatTimerEnabled && lastCombatAtMillis > 0L) {
@@ -216,12 +223,26 @@ public final class CombatHud {
                 String value = String.format(java.util.Locale.ROOT, "COMBAT  %.1fs", remaining / 1000.0);
                 int width = client.textRenderer.getWidth(value);
                 int x = centerX - width / 2;
-                int y = centerY + (cpsEnabled ? 30 : 16);
-                context.fill(x - 4, y - 2, x + width + 4, y + client.textRenderer.fontHeight + 2, 0x99000000);
-                context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y, 0xFFF97316);
+                context.fill(x - 4, statusY - 2, x + width + 4, statusY + client.textRenderer.fontHeight + 2, 0x99000000);
+                context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, statusY, 0xFFF97316);
+                statusY += 16;
             } else {
                 lastCombatAtMillis = 0L;
             }
+        }
+
+        if (attackCooldownEnabled) {
+            float progress = Math.max(0.0f, Math.min(1.0f, client.player.getAttackCooldownProgress(0.0f)));
+            String value = String.format(java.util.Locale.ROOT, "ATTACK  %d%%", Math.round(progress * 100.0f));
+            int width = Math.max(88, client.textRenderer.getWidth(value));
+            int x = centerX - width / 2;
+            context.fill(x - 4, statusY - 2, x + width + 4, statusY + 21, 0x99000000);
+            context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, statusY, 0xFFF5F5F5);
+            int barY = statusY + 12;
+            context.fill(x, barY, x + width, barY + 4, 0xFF393342);
+            int filled = Math.round(width * progress);
+            int color = progress >= 0.999f ? 0xFF72E0A2 : progress >= 0.5f ? 0xFFF97316 : 0xFFFFB347;
+            if (filled > 0) context.fill(x, barY, x + filled, barY + 4, color);
         }
     }
 }
