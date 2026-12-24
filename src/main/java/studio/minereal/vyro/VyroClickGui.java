@@ -54,6 +54,7 @@ public final class VyroClickGui implements ClientModInitializer {
     private static KeyBinding quickWaypointInputKey;
     private static KeyBinding previousWaypointKey;
     private static KeyBinding nextWaypointKey;
+    private static KeyBinding saveDeathWaypointKey;
     private static Path configPath;
     private static String activeProfile = "CUSTOM";
 
@@ -134,6 +135,12 @@ public final class VyroClickGui implements ClientModInitializer {
             GLFW.GLFW_KEY_RIGHT_BRACKET,
             KEY_CATEGORY
         ));
+        saveDeathWaypointKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.vyro_fps_engine.save_death_waypoint",
+            InputUtil.Type.KEYSYM,
+            GLFW.GLFW_KEY_K,
+            KEY_CATEGORY
+        ));
 
         HudLayout.initialize();
         FieldReadinessOverlay.initialize();
@@ -197,6 +204,14 @@ public final class VyroClickGui implements ClientModInitializer {
             if (client.currentScreen == null) {
                 while (previousWaypointKey.wasPressed()) Waypoints.selectPrevious();
                 while (nextWaypointKey.wasPressed()) Waypoints.selectNext();
+                while (saveDeathWaypointKey.wasPressed()) {
+                    if (client.player != null) {
+                        boolean saved = DeathCoordinates.addAsWaypoint();
+                        client.player.sendMessage(Text.literal(saved
+                            ? "§a[VYRO] Последняя смерть добавлена в метки."
+                            : "§e[VYRO] Нет доступной смерти в этом измерении или список меток заполнен."), true);
+                    }
+                }
             }
         });
     }
@@ -648,7 +663,8 @@ public final class VyroClickGui implements ClientModInitializer {
             new KeyEntry("waypoints", "Менеджер меток", openWaypointKey),
             new KeyEntry("quick_waypoint", "Быстрый ввод XYZ", quickWaypointInputKey),
             new KeyEntry("previous_waypoint", "Предыдущая метка", previousWaypointKey),
-            new KeyEntry("next_waypoint", "Следующая метка", nextWaypointKey)
+            new KeyEntry("next_waypoint", "Следующая метка", nextWaypointKey),
+            new KeyEntry("save_death_waypoint", "Сохранить последнюю смерть как метку", saveDeathWaypointKey)
         );
 
         KeybindScreen() { super(Text.literal("VYRO Keybind Manager")); }
@@ -657,7 +673,7 @@ public final class VyroClickGui implements ClientModInitializer {
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
             context.fill(0, 0, width, height, 0xB9000000);
             panelWidth = Math.min(390, width - 20);
-            panelHeight = Math.min(260, height - 20);
+            panelHeight = Math.min(300, height - 20);
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
             context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL);
@@ -715,6 +731,7 @@ public final class VyroClickGui implements ClientModInitializer {
                 quickWaypointInputKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_N));
                 previousWaypointKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_LEFT_BRACKET));
                 nextWaypointKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_RIGHT_BRACKET));
+                saveDeathWaypointKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_K));
                 KeyBinding.updateKeysByCode();
                 MinecraftClient.getInstance().options.write();
                 feedback = "Все клавиши восстановлены по умолчанию.";

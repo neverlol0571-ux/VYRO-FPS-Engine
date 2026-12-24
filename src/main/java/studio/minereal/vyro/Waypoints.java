@@ -59,6 +59,17 @@ public final class Waypoints {
         }
     }
 
+    /** Adds a named local waypoint, including one originating from a saved death position. */
+    public static boolean addNamedCoordinates(String name, double x, double y, double z, String dimension) {
+        if (MinecraftClient.getInstance().world == null || POINTS.size() >= MAX_WAYPOINTS
+            || !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
+            || Math.abs(x) > 30_000_000 || Math.abs(z) > 30_000_000) return false;
+        String safeDimension = dimension == null ? "" : dimension.trim();
+        if (safeDimension.length() > 128 || safeDimension.chars().anyMatch(Character::isISOControl)) return false;
+        add(name, x, y, z, safeDimension);
+        return true;
+    }
+
     public static int getWaypointCount() {
         return POINTS.size();
     }

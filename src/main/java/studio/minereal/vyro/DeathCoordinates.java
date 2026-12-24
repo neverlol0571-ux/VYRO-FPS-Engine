@@ -62,6 +62,15 @@ public final class DeathCoordinates {
         enabled = value;
     }
 
+    /** Copies the last death position into the normal waypoint list for navigation. */
+    public static boolean addAsWaypoint() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (!hasPosition || client.world == null) return false;
+        String currentWorld = client.world.getRegistryKey().getValue().toString();
+        if (!worldId.equals(currentWorld)) return false;
+        return Waypoints.addNamedCoordinates("Последняя_смерть", deathX, deathY, deathZ, worldId);
+    }
+
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
         if (!enabled || !hasPosition) return;
         MinecraftClient client = MinecraftClient.getInstance();
