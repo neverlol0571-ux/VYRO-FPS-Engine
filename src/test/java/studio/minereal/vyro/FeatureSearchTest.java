@@ -38,6 +38,26 @@ class FeatureSearchTest {
         assertFalse(FeatureSearch.shouldClearOnEscape(null));
     }
 
+    @Test void statusFilterIncludesAllEnabledOrDisabledModules() {
+        assertTrue(FeatureSearch.matchesStatus(true, "ALL"));
+        assertTrue(FeatureSearch.matchesStatus(false, "ALL"));
+        assertTrue(FeatureSearch.matchesStatus(true, "ON"));
+        assertFalse(FeatureSearch.matchesStatus(false, "ON"));
+        assertTrue(FeatureSearch.matchesStatus(false, "OFF"));
+        assertFalse(FeatureSearch.matchesStatus(true, "OFF"));
+        assertTrue(FeatureSearch.matchesStatus(false, null));
+    }
+
+    @Test void statusFilterCyclesAndHasReadableLabels() {
+        assertEquals("ON", FeatureSearch.nextStatusFilter("ALL"));
+        assertEquals("OFF", FeatureSearch.nextStatusFilter("ON"));
+        assertEquals("ALL", FeatureSearch.nextStatusFilter("OFF"));
+        assertEquals("ON", FeatureSearch.nextStatusFilter(null));
+        assertEquals("все модули", FeatureSearch.statusFilterLabel("ALL"));
+        assertEquals("только включённые", FeatureSearch.statusFilterLabel("ON"));
+        assertEquals("только выключенные", FeatureSearch.statusFilterLabel("OFF"));
+    }
+
     @Test void resultSummaryReportsVisibleRangeAndHandlesEmptyOrInvalidRanges() {
         assertEquals("Показано 1–5 из 12", FeatureSearch.resultSummary(12, 0, 5));
         assertEquals("Показано 6–10 из 12", FeatureSearch.resultSummary(12, 5, 5));

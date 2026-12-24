@@ -22,6 +22,30 @@ final class FeatureSearch {
         return !normalize(query).isEmpty();
     }
 
+    static boolean matchesStatus(boolean enabled, String filter) {
+        return switch (filter == null ? "ALL" : filter.toUpperCase(Locale.ROOT)) {
+            case "ON" -> enabled;
+            case "OFF" -> !enabled;
+            default -> true;
+        };
+    }
+
+    static String nextStatusFilter(String filter) {
+        return switch (filter == null ? "ALL" : filter.toUpperCase(Locale.ROOT)) {
+            case "ALL" -> "ON";
+            case "ON" -> "OFF";
+            default -> "ALL";
+        };
+    }
+
+    static String statusFilterLabel(String filter) {
+        return switch (filter == null ? "ALL" : filter.toUpperCase(Locale.ROOT)) {
+            case "ON" -> "только включённые";
+            case "OFF" -> "только выключенные";
+            default -> "все модули";
+        };
+    }
+
     static String resultSummary(int total, int offset, int pageSize) {
         if (total <= 0) return "Ничего не найдено";
         int start = Math.max(0, Math.min(offset, total - 1));

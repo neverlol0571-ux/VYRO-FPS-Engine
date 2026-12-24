@@ -974,6 +974,7 @@ public final class VyroClickGui implements ClientModInitializer {
     private static final class ClickScreen extends Screen {
         private String selectedCategory = "PvP";
         private String selectedDescriptionId;
+        private String statusFilter = "ALL";
         private TextFieldWidget searchField;
         private int panelX, panelY, panelWidth, panelHeight, listTop;
         private int rowHeight = 22, scrollOffset, visibleRows;
@@ -1009,6 +1010,7 @@ public final class VyroClickGui implements ClientModInitializer {
                 .filter(feature -> query.isEmpty()
                     ? feature.category.equals(selectedCategory)
                     : FeatureSearch.matches(feature.title, feature.description, feature.id, feature.category, query))
+                .filter(feature -> FeatureSearch.matchesStatus(feature.enabled, statusFilter))
                 .toList();
         }
 
@@ -1076,9 +1078,11 @@ public final class VyroClickGui implements ClientModInitializer {
             } else {
                 draw(context, FeatureSearch.resultSummary(visible.size(), scrollOffset, visibleRows),
                     panelX + 19, footerY + 5, WHITE);
-                draw(context, searchField != null && !searchField.getText().isBlank()
-                    ? "Поиск по всем категориям  •  ЛКМ — переключить"
-                    : "ЛКМ — включить/выключить   |   ПКМ — описание", panelX + 19, footerY + 18, MUTED);
+                draw(context, "T — фильтр: " + FeatureSearch.statusFilterLabel(statusFilter)
+                    + "  •  " + (searchField != null && !searchField.getText().isBlank()
+                        ? "поиск по всем категориям"
+                        : "ЛКМ — переключить  |  ПКМ — описание"),
+                    panelX + 19, footerY + 18, MUTED);
             }
             super.render(context, mouseX, mouseY, delta);
         }
@@ -1168,6 +1172,12 @@ public final class VyroClickGui implements ClientModInitializer {
             }
             if (key == GLFW.GLFW_KEY_F && searchField != null) {
                 searchField.setFocused(true);
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_T) {
+                statusFilter = FeatureSearch.nextStatusFilter(statusFilter);
+                selectedDescriptionId = null;
+                scrollOffset = 0;
                 return true;
             }
             if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
