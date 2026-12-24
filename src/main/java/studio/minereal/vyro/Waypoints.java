@@ -17,6 +17,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Properties;
 
@@ -44,14 +46,18 @@ public final class Waypoints {
     public static boolean addCoordinates(String input) {
         if (input == null || MinecraftClient.getInstance().world == null) return false;
         String[] values = input.trim().split("[,\\s]+");
-        if (values.length != 3 || POINTS.size() >= MAX_WAYPOINTS) return false;
+        if (values.length < 3 || POINTS.size() >= MAX_WAYPOINTS) return false;
         try {
-            double x = Double.parseDouble(values[0]);
-            double y = Double.parseDouble(values[1]);
-            double z = Double.parseDouble(values[2]);
+            int coordinateStart = values.length - 3;
+            double x = Double.parseDouble(values[coordinateStart]);
+            double y = Double.parseDouble(values[coordinateStart + 1]);
+            double z = Double.parseDouble(values[coordinateStart + 2]);
             if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
                 || Math.abs(x) > 30_000_000 || Math.abs(z) > 30_000_000) return false;
-            add("Метка_" + (POINTS.size() + 1), x, y, z,
+            String name = coordinateStart == 0
+                ? "Метка_" + (POINTS.size() + 1)
+                : sanitizeName(String.join("_", Arrays.copyOf(values, coordinateStart)));
+            add(name, x, y, z,
                 MinecraftClient.getInstance().world.getRegistryKey().getValue().toString());
             return true;
         } catch (NumberFormatException exception) {
@@ -121,6 +127,47 @@ public final class Waypoints {
         Point point = POINTS.get(index);
         String name = point.label.length() > 14 ? point.label.substring(0, 14) + "…" : point.label;
         return name + "  " + format(point.x) + " " + format(point.y) + " " + format(point.z);
+    }
+
+    /** Compact distance suffix for the waypoint manager; other dimensions are clearly separated. */
+    public static String getWaypointDistanceSummary(int index) {
+        if (index < 0 || index >= POINTS.size()) return "";
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.world == null) return "";
+        Point point = POINTS.get(index);
+        String currentDimension = client.world.getRegistryKey().getValue().toString();
+        if (!point.dimension.isEmpty() && !point.dimension.equals(currentDimension)) {
+            return " · ДРУГОЕ ИЗМЕРЕНИЕ";
+        }
+        double dx = point.x - client.player.getX();
+        double dy = point.y - client.player.getY();
+        double dz = point.z - client.player.getZ();
+        return " · " + Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz)) + "м";
+    }
+
+    /** Sorts current-dimension waypoints by distance while preserving the active point. */
+    public static void sortByDistance() {
+        if (POINTS.size() < 2) return;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.world == null) return;
+        Point active = POINTS.get(Math.min(selected, POINTS.size() - 1));
+        String currentDimension = client.world.getRegistryKey().getValue().toString();
+        double playerX = client.player.getX();
+        double playerY = client.player.getY();
+        double playerZ = client.player.getZ();
+        POINTS.sort(Comparator
+            .comparingInt((Point point) -> point.dimension.isEmpty()
+                || point.dimension.equals(currentDimension) ? 0 : 1)
+            .thenComparingDouble(point -> {
+                double dx = point.x - playerX;
+                double dy = point.y - playerY;
+                double dz = point.z - playerZ;
+                return dx * dx + dy * dy + dz * dz;
+            })
+            .thenComparing(point -> point.label, String.CASE_INSENSITIVE_ORDER));
+        selected = POINTS.indexOf(active);
+        if (selected < 0) selected = 0;
+        save();
     }
 
     public static String getWaypointDimensionStatus(int index) {

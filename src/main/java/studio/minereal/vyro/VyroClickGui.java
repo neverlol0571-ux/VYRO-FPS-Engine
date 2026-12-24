@@ -437,7 +437,7 @@ public final class VyroClickGui implements ClientModInitializer {
             coordinates = new TextFieldWidget(textRenderer, PANEL_X + 7, panelY + 18,
                 panelWidth - 14, 20, Text.literal("XYZ"));
             coordinates.setMaxLength(80);
-            coordinates.setPlaceholder(Text.literal("120 64 -350"));
+            coordinates.setPlaceholder(Text.literal("Дом 120 64 -350"));
             addDrawableChild(coordinates);
             setInitialFocus(coordinates);
         }
@@ -539,7 +539,7 @@ public final class VyroClickGui implements ClientModInitializer {
             context.drawTextWithShadow(textRenderer, Text.literal("КАРТА  •  УЖЕ ЗАГРУЖЕННЫЕ ЧАНКИ"),
                 panelX + 14, panelY + 30, WHITE);
             MiniMapHud.renderMapOnly(context, panelX + 14, panelY + mapTopOffset, mapCellSize);
-            context.drawTextWithShadow(textRenderer, Text.literal("КООРДИНАТЫ XYZ  ·  ENTER — СОХРАНИТЬ"),
+            context.drawTextWithShadow(textRenderer, Text.literal("ИМЯ (НЕОБЯЗАТЕЛЬНО) + XYZ  ·  ENTER — СОХРАНИТЬ"),
                 panelX + 14, panelY + inputLabelY, WHITE);
             super.render(context, mouseX, mouseY, delta);
             context.drawTextWithShadow(textRenderer, Text.literal(feedback),
@@ -568,16 +568,20 @@ public final class VyroClickGui implements ClientModInitializer {
                     boolean active = index == Waypoints.getSelectedIndex();
                     context.fill(panelX + 12, y, panelX + panelWidth - 12, y + 18,
                         active ? 0xFF3A2416 : 0xFF1C1C1C);
+                    String summary = Waypoints.getWaypointSummary(index)
+                        + Waypoints.getWaypointDistanceSummary(index);
                     context.drawTextWithShadow(textRenderer,
-                        Text.literal((active ? "▶ " : "  ") + Waypoints.getWaypointSummary(index)),
+                        Text.literal((active ? "▶ " : "  ") + summary),
                         panelX + 18, y + 5, active ? GREEN : WHITE);
                 }
                 context.disableScissor();
             }
             if (panelHeight >= 260) {
                 String dimensionState = Waypoints.getWaypointDimensionStatus(Waypoints.getSelectedIndex());
-                context.drawTextWithShadow(textRenderer, Text.literal(dimensionState + "  ·  M — закрыть"),
-                    panelX + 14, panelY + panelHeight - 20, dimensionState.equals("ДРУГАЯ РАЗМЕРНОСТЬ") ? ORANGE : MUTED);
+                context.drawTextWithShadow(textRenderer,
+                    Text.literal(dimensionState + "  ·  R — БЛИЖНИЕ  ·  DELETE — УДАЛИТЬ  ·  M — ЗАКРЫТЬ"),
+                    panelX + 14, panelY + panelHeight - 20,
+                    dimensionState.equals("ДРУГАЯ РАЗМЕРНОСТЬ") ? ORANGE : MUTED);
             }
         }
 
@@ -586,6 +590,13 @@ public final class VyroClickGui implements ClientModInitializer {
             int keyCode = input.key();
             if (keyCode == GLFW.GLFW_KEY_M) {
                 closeScreen();
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_R && (coordinates == null || !coordinates.isFocused())) {
+                Waypoints.sortByDistance();
+                waypointScrollOffset = 0;
+                revealSelectedWaypoint();
+                feedback = "Метки отсортированы по расстоянию";
                 return true;
             }
             // Backspace and Delete must remain available for editing the XYZ field.
