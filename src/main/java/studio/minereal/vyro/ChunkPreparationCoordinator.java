@@ -378,7 +378,7 @@ public final class ChunkPreparationCoordinator {
                 + MAX_PRIORITY_CANDIDATES_PER_SELECTION + "/selection | deadline stops " + deadlineScanStops
                 + " | last " + (lastPriorityScanNanos / 1_000_000.0) + " ms | max " + (maxPriorityScanNanos / 1_000_000.0) + " ms",
             "Last profile sample age: " + profileAge
-                + " | point-in-time only; no automatic refresh or block-update invalidation.",
+                + " | periodic age-based refresh; no immediate block-update invalidation.",
             "Metadata and distance priority only; no chunk requests, mesh building, or renderer changes."
         );
     }

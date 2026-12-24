@@ -14,6 +14,15 @@ public record ChunkSectionProfile(
     int randomFluidTickSections,
     long capturedAtNanos
 ) {
+    public ChunkSectionProfile {
+        if (sectionCount < 0
+            || nonEmptySections < 0 || nonEmptySections > sectionCount
+            || randomBlockTickSections < 0 || randomBlockTickSections > sectionCount
+            || randomFluidTickSections < 0 || randomFluidTickSections > sectionCount) {
+            throw new IllegalArgumentException("Section profile counts must be within sectionCount");
+        }
+    }
+
     private static final byte NON_EMPTY = 1;
     private static final byte RANDOM_BLOCK_TICKS = 1 << 1;
     private static final byte RANDOM_FLUID_TICKS = 1 << 2;
