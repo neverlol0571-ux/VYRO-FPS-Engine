@@ -4,6 +4,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
@@ -16,7 +17,10 @@ import java.util.List;
 public final class DiagnosticsScreen extends Screen {
     private static final int PANEL = 0xE0101018;
     private static final int ACCENT = 0xFFF97316;
+    private static final int LIST_TOP = 65;
+    private List<String> allLines = List.of();
     private List<String> lines = List.of();
+    private TextFieldWidget searchField;
     private int scroll;
     private String notice = "R — обновить  ·  C — копировать  ·  E — экспорт  ·  Esc — закрыть";
 
@@ -26,7 +30,14 @@ public final class DiagnosticsScreen extends Screen {
 
     @Override
     protected void init() {
-        lines = VyroFpsEngine.diagnosticScreenLines();
+        allLines = VyroFpsEngine.diagnosticScreenLines();
+        applyFilter();
+        searchField = new TextFieldWidget(textRenderer, 20, 38, Math.max(60, width - 40), 18,
+            Text.literal("Поиск"));
+        searchField.setMaxLength(80);
+        searchField.setPlaceholder(Text.literal("Поиск по диагностике…"));
+        searchField.setChangedListener(query -> applyFilter());
+        addDrawableChild(searchField);
         addDrawableChild(ButtonWidget.builder(Text.literal("Обновить"), button -> refresh())
             .dimensions(width - 154, 12, 68, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Копировать"), button -> copy())
@@ -38,8 +49,15 @@ public final class DiagnosticsScreen extends Screen {
         ).dimensions(width - 80, 12, 68, 20).build());
     }
 
+    private void applyFilter() {
+        String query = searchField == null ? "" : searchField.getText();
+        lines = DiagnosticsFilter.filter(allLines, query);
+        scroll = 0;
+    }
+
     private void refresh() {
-        lines = VyroFpsEngine.diagnosticScreenLines();
+        allLines = VyroFpsEngine.diagnosticScreenLines();
+        applyFilter();
         scroll = 0;
         notice = "Диагностика обновлена";
     }
@@ -66,10 +84,13 @@ public final class DiagnosticsScreen extends Screen {
         context.fill(10, 8, width - 10, 11, ACCENT);
         context.drawTextWithShadow(textRenderer, Text.literal("VYRO  /  ДИАГНОСТИКА"),
             20, 17, 0xFFFFFFFF);
+        context.drawTextWithShadow(textRenderer,
+            Text.literal("Найдено строк: " + lines.size() + " / " + allLines.size()),
+            20, 58, 0xFF9CA3AF);
 
         int lineHeight = 12;
-        int top = 43;
-        int visible = Math.max(1, (height - top - 18) / lineHeight);
+        int top = LIST_TOP;
+        int visible = Math.max(1, (height - LIST_TOP - 18) / lineHeight);
         int maxScroll = Math.max(0, lines.size() - visible);
         scroll = Math.max(0, Math.min(scroll, maxScroll));
         context.enableScissor(18, top - 3, width - 18, height - 14);
@@ -81,15 +102,16 @@ public final class DiagnosticsScreen extends Screen {
                 20, top + i * lineHeight, color);
         }
         context.disableScissor();
-        context.drawTextWithShadow(textRenderer,
-            Text.literal(notice + "  ·  " + (lines.isEmpty() ? "Нет данных" : (scroll + 1) + "/" + lines.size())),
+        String position = lines.isEmpty() ? "Нет совпадений" : (scroll + 1) + "–"
+            + Math.min(lines.size(), scroll + visible) + " / " + lines.size();
+        context.drawTextWithShadow(textRenderer, Text.literal(notice + "  ·  " + position),
             20, height - 20, 0xFF9CA3AF);
         super.render(context, mouseX, mouseY, delta);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        int visible = Math.max(1, (height - 43 - 18) / 12);
+        int visible = Math.max(1, (height - LIST_TOP - 18) / 12);
         int maxScroll = Math.max(0, lines.size() - visible);
         scroll = Math.max(0, Math.min(maxScroll,
             scroll - (int) Math.signum(verticalAmount) * 3));
@@ -100,8 +122,16 @@ public final class DiagnosticsScreen extends Screen {
     public boolean keyPressed(KeyInput input) {
         int key = input.key();
         if (key == GLFW.GLFW_KEY_ESCAPE) {
+            if (searchField != null && searchField.isFocused() && !searchField.getText().isEmpty()) {
+                searchField.setText("");
+                searchField.setFocused(false);
+                return true;
+            }
             close();
             return true;
+        }
+        if (searchField != null && searchField.isFocused()) {
+            return super.keyPressed(input);
         }
         if (key == GLFW.GLFW_KEY_R) {
             refresh();
@@ -115,7 +145,7 @@ public final class DiagnosticsScreen extends Screen {
             export();
             return true;
         }
-        int visible = Math.max(1, (height - 43 - 18) / 12);
+        int visible = Math.max(1, (height - LIST_TOP - 18) / 12);
         int maxScroll = Math.max(0, lines.size() - visible);
         if (key == GLFW.GLFW_KEY_PAGE_UP || key == GLFW.GLFW_KEY_PAGE_DOWN
             || key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN
