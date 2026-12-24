@@ -49,7 +49,7 @@ public final class DiagnosticsScreen extends Screen {
             String line = lines.get(i + scroll);
             boolean heading = line.startsWith("---") || line.contains("VYRO FPS Engine");
             int color = heading ? ACCENT : 0xFFE5E7EB;
-            context.drawTextWithShadow(textRenderer, Text.literal(line),
+            context.drawTextWithShadow(textRenderer, Text.literal(textRenderer.trimToWidth(line, Math.max(40, width - 42))),
                 20, top + i * lineHeight, color);
         }
         context.disableScissor();
