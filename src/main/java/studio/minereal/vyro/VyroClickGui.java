@@ -857,12 +857,26 @@ public final class VyroClickGui implements ClientModInitializer {
                 if (selected != null) {
                     if (key == GLFW.GLFW_KEY_BACKSPACE) {
                         selected.binding.setBoundKey(InputUtil.UNKNOWN_KEY);
+                        KeyBinding.updateKeysByCode();
+                        MinecraftClient.getInstance().options.write();
+                        feedback = selected.title + " — клавиша сброшена.";
                     } else {
-                        selected.binding.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(key));
+                        InputUtil.Key candidate = InputUtil.Type.KEYSYM.createFromCode(key);
+                        KeyEntry conflict = entries.stream()
+                            .filter(entry -> entry != selected
+                                && !InputUtil.UNKNOWN_KEY.equals(candidate)
+                                && candidate.equals(entry.binding.getBoundKey()))
+                            .findFirst().orElse(null);
+                        if (conflict != null) {
+                            feedback = "Конфликт: клавиша уже назначена — " + conflict.title;
+                            listeningId = null;
+                            return true;
+                        }
+                        selected.binding.setBoundKey(candidate);
+                        KeyBinding.updateKeysByCode();
+                        MinecraftClient.getInstance().options.write();
+                        feedback = selected.title + " — " + selected.binding.getBoundKeyLocalizedText().getString();
                     }
-                    KeyBinding.updateKeysByCode();
-                    MinecraftClient.getInstance().options.write();
-                    feedback = selected.title + " — " + selected.binding.getBoundKeyLocalizedText().getString();
                 }
                 listeningId = null;
                 return true;
