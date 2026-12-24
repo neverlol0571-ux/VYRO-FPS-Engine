@@ -36,6 +36,21 @@ class BoundedMemoryCacheTest {
     }
 
     @Test
+    void preventsWeightOverflowBeforeInsertingLargeEntries() {
+        long entryWeight = Long.MAX_VALUE / 2L + 1L;
+        var cache = new BoundedMemoryCache<Integer, String>(
+            4, Long.MAX_VALUE, ignored -> entryWeight);
+
+        assertTrue(cache.put(1, "first"));
+        assertTrue(cache.put(2, "second"));
+
+        assertFalse(cache.containsKey(1));
+        assertTrue(cache.containsKey(2));
+        assertEquals(entryWeight, cache.estimatedWeight());
+        assertEquals(1L, cache.evictionCount());
+    }
+
+    @Test
     void membershipCheckDoesNotRefreshLruPosition() {
         var cache = new BoundedMemoryCache<Integer, String>(2, 10L, value -> 1L);
         cache.put(1, "one");

@@ -38,10 +38,14 @@ public final class BoundedMemoryCache<K, V> {
 
         Entry<V> previous = entries.remove(key);
         if (previous != null) currentWeight -= previous.weight;
+
+        // Make room before adding so currentWeight + weight can never overflow.
+        while (entries.size() >= maxEntries || currentWeight > maxWeight - weight) {
+            evictOldest();
+        }
         entries.put(key, new Entry<>(value, weight));
         currentWeight += weight;
-        trim();
-        return entries.containsKey(key);
+        return true;
     }
 
     public synchronized boolean containsKey(K key) {
@@ -70,13 +74,11 @@ public final class BoundedMemoryCache<K, V> {
         return evictions;
     }
 
-    private void trim() {
-        while (entries.size() > maxEntries || currentWeight > maxWeight) {
-            Map.Entry<K, Entry<V>> eldest = entries.entrySet().iterator().next();
-            currentWeight -= eldest.getValue().weight;
-            entries.remove(eldest.getKey());
-            evictions++;
-        }
+    private void evictOldest() {
+        Map.Entry<K, Entry<V>> eldest = entries.entrySet().iterator().next();
+        currentWeight -= eldest.getValue().weight;
+        entries.remove(eldest.getKey());
+        evictions++;
     }
 
     private record Entry<V>(V value, long weight) {}
