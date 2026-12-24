@@ -60,6 +60,10 @@ public final class VyroClickGui implements ClientModInitializer {
     private static Path configPath;
     private static String activeProfile = "CUSTOM";
     private static boolean initialized;
+    private static long lastFpsFrameNanos;
+    private static long lastFpsTextUpdateNanos;
+    private static double smoothedFps;
+    private static int cachedFpsValue;
 
     static {
         add("armor_hud", "PvP", "Armor HUD", "Показывает прочность каждой части брони отдельно.", true);
@@ -261,13 +265,33 @@ public final class VyroClickGui implements ClientModInitializer {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden) return;
 
-        String value = client.getCurrentFps() + " FPS";
+        // Sample actual HUD frame intervals instead of relying on Minecraft's
+        // coarser built-in FPS display update cadence.
+        long now = System.nanoTime();
+        if (lastFpsFrameNanos != 0L) {
+            long frameNanos = now - lastFpsFrameNanos;
+            if (frameNanos > 0L && frameNanos < 5_000_000_000L) {
+                double instantFps = 1_000_000_000.0 / frameNanos;
+                if (Double.isFinite(instantFps) && instantFps > 0.0 && instantFps < 1000.0) {
+                    smoothedFps = smoothedFps == 0.0
+                        ? instantFps : smoothedFps * 0.82 + instantFps * 0.18;
+                }
+            }
+        }
+        lastFpsFrameNanos = now;
+        if (smoothedFps <= 0.0) return;
+
+        if (now - lastFpsTextUpdateNanos >= 250_000_000L) {
+            cachedFpsValue = (int) Math.round(smoothedFps);
+            lastFpsTextUpdateNanos = now;
+        }
+        String value = cachedFpsValue + " FPS";
         int width = client.textRenderer.getWidth(value);
         int x = (client.getWindow().getScaledWidth() - width) / 2;
         int y = client.getWindow().getScaledHeight() - 69;
-        // FPS value only; colored text is the sole status indicator.
-        context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y,
-            client.getCurrentFps() >= 50 ? GREEN : client.getCurrentFps() >= 30 ? ORANGE : RED);
+        // Text and its value only; color is the sole status indicator.
+        int color = cachedFpsValue >= 50 ? GREEN : cachedFpsValue >= 30 ? ORANGE : RED;
+        context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y, color);
     }
 
     public static boolean isMinimalHudEnabled() { return isEnabled("minimal_hud"); }
