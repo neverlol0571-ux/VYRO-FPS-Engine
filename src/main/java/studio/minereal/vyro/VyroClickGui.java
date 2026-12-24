@@ -48,7 +48,7 @@ public final class VyroClickGui implements ClientModInitializer {
     private static final int PANEL_ALT = 0xFF202020;
 
     private static final Map<String, Feature> FEATURES = new LinkedHashMap<>();
-    private static final KeyBinding.Category KEY_CATEGORY = KeyBinding.Category.create(Identifier.of(MOD_ID, "main"));
+    private static final KeyBinding.Category KEY_CATEGORY = KeyBinding.Category.create(Identifier.of(MOD_ID, "controls"));
     private static final List<String> CATEGORIES = List.of("PvP", "PvE", "Интерфейс", "Производительность");
     private static KeyBinding openMenuKey;
     private static KeyBinding openWaypointKey;
@@ -58,6 +58,7 @@ public final class VyroClickGui implements ClientModInitializer {
     private static KeyBinding saveDeathWaypointKey;
     private static Path configPath;
     private static String activeProfile = "CUSTOM";
+    private static boolean initialized;
 
     static {
         add("armor_hud", "PvP", "Armor HUD", "Показывает прочность каждой части брони отдельно.", true);
@@ -108,6 +109,11 @@ public final class VyroClickGui implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        if (initialized) {
+            VyroFpsEngine.LOGGER.warn("VYRO Click GUI initialization was requested more than once; skipping duplicate registrations.");
+            return;
+        }
+        initialized = true;
         configPath = net.fabricmc.loader.api.FabricLoader.getInstance()
             .getConfigDir().resolve("vyro-fps-engine-ui.properties");
         loadConfig();
