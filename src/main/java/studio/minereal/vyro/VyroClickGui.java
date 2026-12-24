@@ -684,7 +684,7 @@ public final class VyroClickGui implements ClientModInitializer {
                     if (key == GLFW.GLFW_KEY_BACKSPACE) {
                         selected.binding.setBoundKey(InputUtil.UNKNOWN_KEY);
                     } else {
-                        selected.binding.setBoundKey(InputUtil.fromKeyCode(key, input.scancode()));
+                        selected.binding.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(key));
                     }
                     KeyBinding.updateKeysByCode();
                     MinecraftClient.getInstance().options.write();
