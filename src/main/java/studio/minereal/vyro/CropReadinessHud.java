@@ -7,6 +7,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.state.property.IntProperty;
 import net.minecraft.state.property.Property;
 import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
@@ -74,22 +75,18 @@ public final class CropReadinessHud {
     private static Growth findGrowth(BlockState state) {
         for (Property<?> property : state.getProperties()) {
             if (!"age".equals(property.getName())) continue;
-            return readAge(state, property);
+            if (property instanceof IntProperty ageProperty) return readAge(state, ageProperty);
+            return null;
         }
         return null;
     }
 
-    @SuppressWarnings("unchecked")
-    private static Growth readAge(BlockState state, Property<?> property) {
-        if (!(property.getValues() instanceof Collection<?> values)) return null;
+    private static Growth readAge(BlockState state, IntProperty property) {
+        Collection<Integer> values = property.getValues();
         int maxAge = -1;
-        for (Object value : values) {
-            if (value instanceof Integer age) maxAge = Math.max(maxAge, age);
-        }
+        for (int value : values) maxAge = Math.max(maxAge, value);
         if (maxAge < 1) return null;
-        Object current = state.get((Property<Object>) property);
-        if (!(current instanceof Integer age)) return null;
-        return new Growth(age, maxAge);
+        return new Growth(state.get(property), maxAge);
     }
 
     private record Growth(int age, int maxAge) {}
