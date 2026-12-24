@@ -16,7 +16,8 @@ public final class HudEditorScreen extends Screen {
         new Element("performance", "PERFORMANCE", 294, 59, Anchor.BOTTOM_LEFT),
         new Element("readiness", "READINESS", 112, 43, Anchor.BOTTOM_LEFT),
         new Element("fps", "FPS COUNTER", 94, 20, Anchor.BOTTOM_CENTER),
-        new Element("crop", "SMART FARM", 190, 31, Anchor.CENTER)
+        new Element("crop", "SMART FARM", 190, 31, Anchor.CENTER),
+        new Element("minimap", "MINIMAP", 112, 129, Anchor.TOP_RIGHT)
     );
 
     private Element dragging;
@@ -152,6 +153,7 @@ public final class HudEditorScreen extends Screen {
             case "crop" -> {
                 context.drawText(textRenderer, Text.literal("WHEAT  READY TO HARVEST"), x + 6, y + 22, 0xFFB7E58B, false);
             }
+            case "minimap" -> MiniMapHud.renderMapOnly(context, x + 6, y + 22, 3);
             default -> { }
         }
     }
@@ -167,12 +169,13 @@ public final class HudEditorScreen extends Screen {
             case TOP_LEFT -> { defaultX = 8; defaultY = 8; }
             case BOTTOM_LEFT -> { defaultX = 7; defaultY = Math.max(8, height - element.height - 78); }
             case BOTTOM_CENTER -> { defaultX = (width - element.width) / 2; defaultY = Math.max(8, height - 57); }
+            case TOP_RIGHT -> { defaultX = Math.max(8, width - element.width - 8); defaultY = 8; }
             case CENTER -> { defaultX = (width - element.width) / 2; defaultY = Math.max(8, height / 2 + 22); }
             default -> { defaultX = 8; defaultY = 8; }
         }
         return HudLayout.position(element.id, defaultX, defaultY, element.width, element.height, width, height);
     }
 
-    private enum Anchor { TOP_LEFT, BOTTOM_LEFT, BOTTOM_CENTER, CENTER }
+    private enum Anchor { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_CENTER, CENTER }
     private record Element(String id, String label, int width, int height, Anchor anchor) {}
 }

@@ -161,14 +161,19 @@ public final class MiniMapHud {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.world == null || client.options.hudHidden) return;
 
-        int left = 7;
-        int top = 7;
         int frameWidth = MAP_SIZE + 12;
         int frameHeight = MAP_SIZE + 29;
+        int screenWidth = client.getWindow().getScaledWidth();
+        int screenHeight = client.getWindow().getScaledHeight();
+        int[] position = HudLayout.position("minimap",
+            Math.max(7, screenWidth - frameWidth - 7), 7,
+            frameWidth, frameHeight, screenWidth, screenHeight);
+        int left = position[0];
+        int top = position[1];
         // Transparent minimap panel background.
         context.fill(left, top, left + frameWidth, top + 2, 0xFFFF7A18);
         context.drawTextWithShadow(client.textRenderer,
-            net.minecraft.text.Text.literal("VYRO MAP  •  12 CHUNKS"),
+            net.minecraft.text.Text.literal("VYRO MAP  •  25×25"),
             left + 6, top + 5, 0xFFFFFFFF);
 
         int mapLeft = left + 6;
