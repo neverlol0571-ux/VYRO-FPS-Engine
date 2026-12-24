@@ -44,7 +44,7 @@ public final class MiniMapHud {
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
             Identifier.of(VyroFpsEngine.MOD_ID, "minimap"),
-            MiniMapHud::render
+            (context, tickCounter) -> HudScale.renderScaled(context, () -> MiniMapHud.render(context, tickCounter))
         );
         ClientTickEvents.END_CLIENT_TICK.register(MiniMapHud::tick);
     }

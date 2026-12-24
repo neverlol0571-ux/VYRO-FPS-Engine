@@ -61,7 +61,7 @@ public final class BlockInspector {
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
             Identifier.of(MOD_ID, "block_inspector"),
-            BlockInspector::render
+            (context, tickCounter) -> HudScale.renderScaled(context, () -> BlockInspector.render(context, tickCounter))
         );
     }
 

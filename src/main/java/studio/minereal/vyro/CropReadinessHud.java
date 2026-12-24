@@ -32,7 +32,7 @@ public final class CropReadinessHud {
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
             Identifier.of(MOD_ID, "crop_readiness"),
-            CropReadinessHud::render
+            (context, tickCounter) -> HudScale.renderScaled(context, () -> CropReadinessHud.render(context, tickCounter))
         );
     }
 

@@ -30,7 +30,7 @@ public final class FieldReadinessOverlay {
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
             Identifier.of(MOD_ID, "field_readiness"),
-            FieldReadinessOverlay::render
+            (context, tickCounter) -> HudScale.renderScaled(context, () -> FieldReadinessOverlay.render(context, tickCounter))
         );
     }
 

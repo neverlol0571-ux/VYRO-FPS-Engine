@@ -99,7 +99,7 @@ public final class CombatHud {
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.CROSSHAIR,
             Identifier.of(MOD_ID, "combat_hud"),
-            CombatHud::render
+            (context, tickCounter) -> HudScale.renderScaled(context, () -> CombatHud.render(context, tickCounter))
         );
     }
 

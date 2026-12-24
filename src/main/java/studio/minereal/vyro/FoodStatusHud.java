@@ -35,7 +35,7 @@ public final class FoodStatusHud {
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
             Identifier.of(MOD_ID, "food_status"),
-            FoodStatusHud::render
+            (context, tickCounter) -> HudScale.renderScaled(context, () -> FoodStatusHud.render(context, tickCounter))
         );
     }
 

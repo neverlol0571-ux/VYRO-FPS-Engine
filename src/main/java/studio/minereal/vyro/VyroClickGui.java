@@ -86,7 +86,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("fps_counter", "Интерфейс", "FPS Counter", "Показывает текущий FPS.", true);
         add("readiness_panel", "Интерфейс", "Readiness Panel", "Показывает локальные HP, броню, пинг и прочность каждой части брони.", true);
         add("hud_editor", "Интерфейс", "HUD Editor", "Открывает редактор: перетаскивание панелей HUD и сохранение расположения.", true);
-        add("hud_scale", "Интерфейс", "HUD Scale", "Изменяет размер элементов интерфейса.", false);
+        add("hud_scale", "Интерфейс", "HUD Scale", "Настраивает масштаб всех панелей VYRO отдельно от стандартного HUD Minecraft.", true);
         add("keybind_manager", "Интерфейс", "Keybind Manager", "Переназначает клавиши меню, меток и навигации.", true);
         add("quick_profiles", "Интерфейс", "Quick Profiles", "Переключает профили PvP, PvE и Survival.", true);
         add("module_search", "Интерфейс", "Module Search", "Ищет функции по названию, описанию и категории прямо в меню.", true);
@@ -109,6 +109,7 @@ public final class VyroClickGui implements ClientModInitializer {
         configPath = net.fabricmc.loader.api.FabricLoader.getInstance()
             .getConfigDir().resolve("vyro-fps-engine-ui.properties");
         loadConfig();
+        HudScale.initialize();
 
         openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.vyro_fps_engine.open_menu",
@@ -194,7 +195,7 @@ public final class VyroClickGui implements ClientModInitializer {
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
             Identifier.of(MOD_ID, "click_gui_fps"),
-            VyroClickGui::renderFpsCounter
+            (context, tickCounter) -> HudScale.renderScaled(context, () -> VyroClickGui.renderFpsCounter(context, tickCounter))
         );
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -1068,6 +1069,10 @@ public final class VyroClickGui implements ClientModInitializer {
                     }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "quick_profiles".equals(feature.id)) {
                         MinecraftClient.getInstance().setScreen(new ProfileScreen());
+                        return true;
+                    }
+                    if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "hud_scale".equals(feature.id)) {
+                        MinecraftClient.getInstance().setScreen(new HudScaleScreen());
                         return true;
                     }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "hud_editor".equals(feature.id)) {

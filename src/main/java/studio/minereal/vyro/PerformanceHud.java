@@ -31,7 +31,7 @@ public final class PerformanceHud {
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
             Identifier.of(MOD_ID, "performance_monitor"),
-            PerformanceHud::render
+            (context, tickCounter) -> HudScale.renderScaled(context, () -> PerformanceHud.render(context, tickCounter))
         );
     }
 

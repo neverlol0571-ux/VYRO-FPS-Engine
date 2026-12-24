@@ -47,7 +47,7 @@ public final class EquipmentHud {
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
             Identifier.of(MOD_ID, "equipment_hud"),
-            EquipmentHud::render
+            (context, tickCounter) -> HudScale.renderScaled(context, () -> EquipmentHud.render(context, tickCounter))
         );
     }
 

@@ -22,12 +22,12 @@ public final class SurvivalStatusHud {
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
             Identifier.of(MOD_ID, "oxygen_status"),
-            SurvivalStatusHud::renderOxygen
+            (context, tickCounter) -> HudScale.renderScaled(context, () -> SurvivalStatusHud.renderOxygen(context, tickCounter))
         );
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
             Identifier.of(MOD_ID, "mount_status"),
-            SurvivalStatusHud::renderMount
+            (context, tickCounter) -> HudScale.renderScaled(context, () -> SurvivalStatusHud.renderMount(context, tickCounter))
         );
     }
 
