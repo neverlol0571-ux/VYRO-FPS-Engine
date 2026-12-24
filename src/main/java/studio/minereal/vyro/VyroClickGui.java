@@ -304,6 +304,13 @@ public final class VyroClickGui implements ClientModInitializer {
     private static void setEnabled(Feature feature, boolean enabled) {
         if (!feature.implemented) return;
         feature.enabled = enabled;
+        if ("fps_counter".equals(feature.id)) {
+            // Do not carry a stale smoothed value across HUD disable/enable cycles.
+            lastFpsFrameNanos = 0L;
+            lastFpsTextUpdateNanos = 0L;
+            smoothedFps = 0.0;
+            cachedFpsValue = 0;
+        }
         activeProfile = "CUSTOM";
         if ("readiness_panel".equals(feature.id)) {
             FieldReadinessOverlay.setEnabled(enabled);
