@@ -22,12 +22,15 @@ public final class ChunkPreparationCoordinator {
     private static final int MAX_PENDING_CHUNKS = 512;
     private static final int MAX_CHUNKS_PER_SLICE = 8;
     private static final int MAX_PRIORITY_CANDIDATES_PER_SELECTION = 64;
+    private static final long PROFILE_REFRESH_INTERVAL_NANOS = 15_000_000_000L;
     private static final long CACHE_WEIGHT_PER_ENTRY = 48L;
 
     private static final Set<Long> LOADED_KEYS = new LinkedHashSet<>();
     private static final BoundedChunkWorkQueue PENDING = new BoundedChunkWorkQueue(MAX_PENDING_CHUNKS);
     // Deadline-expired profiles wait until the current pending batch drains.
     private static final BoundedChunkWorkQueue DEFERRED = new BoundedChunkWorkQueue(MAX_PENDING_CHUNKS);
+    // Rotating bounded sample of recently loaded chunks; one key is inspected per client tick.
+    private static final BoundedChunkWorkQueue PROFILE_REFRESH_SCAN = new BoundedChunkWorkQueue(MAX_PENDING_CHUNKS);
     private static final BoundedMemoryCache<Long, ChunkPriority> PRIORITIES =
         new BoundedMemoryCache<>(1024, 1024L * CACHE_WEIGHT_PER_ENTRY,
             ignored -> CACHE_WEIGHT_PER_ENTRY);
@@ -55,6 +58,8 @@ public final class ChunkPreparationCoordinator {
     private static long profileMisses;
     private static long profileDeadlineSkips;
     private static long deferredRetryDrops;
+    private static long profileRefreshQueued;
+    private static long profileRefreshScanEvictions;
     private static ChunkSectionProfile lastProfile;
 
     private ChunkPreparationCoordinator() {}
@@ -65,6 +70,10 @@ public final class ChunkPreparationCoordinator {
         long key = pack(chunk.getPos().x, chunk.getPos().z);
         if (!LOADED_KEYS.add(key)) return;
         loadedEvents++;
+        if (!PROFILE_REFRESH_SCAN.add(key)) {
+            PROFILE_REFRESH_SCAN.removeOldest();
+            if (PROFILE_REFRESH_SCAN.add(key)) profileRefreshScanEvictions++;
+        }
 
         while (LOADED_KEYS.size() > MAX_TRACKED_CHUNKS) {
             Long oldest = LOADED_KEYS.iterator().next();
@@ -74,6 +83,7 @@ public final class ChunkPreparationCoordinator {
             PROFILE_CAPTURES.invalidate(oldest);
             PENDING.remove(oldest);
             DEFERRED.remove(oldest);
+            PROFILE_REFRESH_SCAN.remove(oldest);
             droppedEvents++;
         }
 
@@ -98,6 +108,7 @@ public final class ChunkPreparationCoordinator {
         PROFILE_CAPTURES.invalidate(key);
         PENDING.remove(key);
         DEFERRED.remove(key);
+        PROFILE_REFRESH_SCAN.remove(key);
     }
 
     /** Called on the client thread after the scheduler tick. */
@@ -108,9 +119,9 @@ public final class ChunkPreparationCoordinator {
             drainScheduled = false;
             return;
         }
-        if (client.world == null || client.player == null || drainScheduled) {
-            return;
-        }
+        if (client.world == null || client.player == null) return;
+        scanOneProfileForRefresh();
+        if (drainScheduled) return;
         // Retry deferred candidates only after the current batch has had a chance
         // to progress, preventing one expensive profile from monopolizing slices.
         if (PENDING.isEmpty()) {
@@ -124,6 +135,22 @@ public final class ChunkPreparationCoordinator {
         long generation = DRAIN_GENERATION.current();
         drainScheduled = BackgroundTaskScheduler.submit(
             deadlineNanos -> runSliceSafely(deadlineNanos, generation));
+    }
+
+    /** Rotates through a bounded sample and re-queues profiles that have aged out. */
+    private static void scanOneProfileForRefresh() {
+        Long key = PROFILE_REFRESH_SCAN.removeOldest();
+        if (key == null) return;
+        if (LOADED_KEYS.contains(key)) {
+            ChunkSectionProfile profile = SECTION_PROFILES.get(key);
+            boolean stale = profile == null
+                || System.nanoTime() - profile.capturedAtNanos() >= PROFILE_REFRESH_INTERVAL_NANOS;
+            if (stale && !PENDING.contains(key) && !DEFERRED.contains(key)
+                && !PROFILE_CAPTURES.containsKey(key) && PENDING.size() < MAX_PENDING_CHUNKS) {
+                if (PENDING.add(key)) profileRefreshQueued++;
+            }
+            PROFILE_REFRESH_SCAN.add(key);
+        }
     }
 
     private static boolean runSliceSafely(long deadlineNanos, long generation) throws Exception {
@@ -238,6 +265,7 @@ public final class ChunkPreparationCoordinator {
         LOADED_KEYS.clear();
         PENDING.clear();
         DEFERRED.clear();
+        PROFILE_REFRESH_SCAN.clear();
         PRIORITIES.clear();
         SECTION_PROFILES.clear();
         PROFILE_CAPTURES.clear();
@@ -295,6 +323,10 @@ public final class ChunkPreparationCoordinator {
                     + lastProfile.randomBlockTickSections() + "/" + lastProfile.randomFluidTickSections()),
             "Resumable captures: " + PROFILE_CAPTURES.size() + "/512 in progress"
                 + " | cursor cache evictions " + PROFILE_CAPTURES.evictionCount(),
+            "Profile refresh: " + profileRefreshQueued + " queued | rotating scan "
+                + PROFILE_REFRESH_SCAN.size() + "/" + MAX_PENDING_CHUNKS
+                + " | scan replacements " + profileRefreshScanEvictions
+                + " | refresh interval 15 s (one candidate checked per client tick)",
             "Priority scan: candidates " + priorityCandidatesScanned + " | cap "
                 + MAX_PRIORITY_CANDIDATES_PER_SELECTION + "/selection | deadline stops " + deadlineScanStops
                 + " | last " + (lastPriorityScanNanos / 1_000_000.0) + " ms | max " + (maxPriorityScanNanos / 1_000_000.0) + " ms",
