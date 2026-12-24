@@ -47,6 +47,7 @@ public final class VyroClickGui implements ClientModInitializer {
     private static final int PANEL_ALT = 0xFF202020;
 
     private static final Map<String, Feature> FEATURES = new LinkedHashMap<>();
+    private static final KeyBinding.Category KEY_CATEGORY = KEY_CATEGORY;
     private static final List<String> CATEGORIES = List.of("PvP", "PvE", "Интерфейс", "Производительность");
     private static KeyBinding openMenuKey;
     private static KeyBinding openWaypointKey;
@@ -103,31 +104,31 @@ public final class VyroClickGui implements ClientModInitializer {
             "key.vyro_fps_engine.open_menu",
             InputUtil.Type.KEYSYM,
             GLFW.GLFW_KEY_G,
-            KeyBinding.Category.create(Identifier.of(MOD_ID, "main"))
+            KEY_CATEGORY
         ));
         openWaypointKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.vyro_fps_engine.waypoints",
             InputUtil.Type.KEYSYM,
             GLFW.GLFW_KEY_M,
-            KeyBinding.Category.create(Identifier.of(MOD_ID, "main"))
+            KEY_CATEGORY
         ));
         quickWaypointInputKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.vyro_fps_engine.quick_waypoint",
             InputUtil.Type.KEYSYM,
             GLFW.GLFW_KEY_N,
-            KeyBinding.Category.create(Identifier.of(MOD_ID, "main"))
+            KEY_CATEGORY
         ));
         previousWaypointKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.vyro_fps_engine.previous_waypoint",
             InputUtil.Type.KEYSYM,
             GLFW.GLFW_KEY_LEFT_BRACKET,
-            KeyBinding.Category.create(Identifier.of(MOD_ID, "main"))
+            KEY_CATEGORY
         ));
         nextWaypointKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.vyro_fps_engine.next_waypoint",
             InputUtil.Type.KEYSYM,
             GLFW.GLFW_KEY_RIGHT_BRACKET,
-            KeyBinding.Category.create(Identifier.of(MOD_ID, "main"))
+            KEY_CATEGORY
         ));
 
         FieldReadinessOverlay.initialize();
