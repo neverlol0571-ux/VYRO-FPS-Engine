@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 class VnaeAiRuntimeTest {
@@ -86,12 +87,12 @@ class VnaeAiRuntimeTest {
         VnaeAiMemoryBudget budget = new VnaeAiMemoryBudget(100);
         VnaeAiRuntime runtime = new VnaeAiRuntime(budget);
         AtomicBoolean modelClosed = new AtomicBoolean();
-        CountDownLatch attempts = new CountDownLatch(3);
+        AtomicInteger failures = new AtomicInteger();
         VnaeAiModel failing = new VnaeAiModel() {
             @Override public String modelId() { return "failing-test-model"; }
             @Override public long residentBytes() { return 40; }
             @Override public VnaeAiProposal infer(VnaeAiObservation observation) {
-                attempts.countDown();
+                failures.incrementAndGet();
                 throw new IllegalStateException("synthetic inference failure");
             }
             @Override public void close() { modelClosed.set(true); }
@@ -102,9 +103,11 @@ class VnaeAiRuntimeTest {
             for (int i = 0; i < 3; i++) {
                 long now = 1_000_000_000L + i * VnaeAiRuntime.MIN_INFERENCE_INTERVAL_NANOS;
                 assertTrue(runtime.requestInference(observation, now));
-                assertTrue(attempts.await(1, TimeUnit.SECONDS));
                 long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1);
+                while (failures.get() < i + 1 && System.nanoTime() < deadline) Thread.sleep(2);
+                assertEquals(i + 1, failures.get(), "each scheduled inference must actually execute");
                 while (runtime.isInferenceInFlight() && System.nanoTime() < deadline) Thread.sleep(2);
+                assertFalse(runtime.isInferenceInFlight(), "worker must finish before the next request");
             }
             assertFalse(runtime.isModelLoaded(), "three consecutive failures must unload the model");
             assertTrue(modelClosed.get());
