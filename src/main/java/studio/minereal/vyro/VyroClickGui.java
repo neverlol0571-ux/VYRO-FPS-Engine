@@ -99,6 +99,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("memory_monitor", "Производительность", "Memory Monitor", "Показывает использование памяти JVM в компактной панели HUD.", true);
         add("entity_load_monitor", "Производительность", "Entity Load Monitor", "Сэмплирует агрегированное количество сущностей и игроков раз в секунду, показывая нагрузку без обхода сущностей.", true);
         add("minimap", "Производительность", "MiniMap", "Локальная карта только уже загруженных клиентом чанков.", true);
+        add("diagnostics", "Производительность", "Diagnostics", "Открывает локальную диагностику, копирование и экспорт отчёта.", true);
     }
 
     private static void add(String id, String category, String title, String description, boolean implemented) {
@@ -1001,7 +1002,7 @@ public final class VyroClickGui implements ClientModInitializer {
         private static boolean isActionFeature(String id) {
             return "module_search".equals(id) || "keybind_manager".equals(id)
                 || "quick_profiles".equals(id) || "hud_scale".equals(id)
-                || "hud_editor".equals(id);
+                || "hud_editor".equals(id) || "diagnostics".equals(id);
         }
 
         private List<Feature> filteredFeatures() {
@@ -1132,6 +1133,10 @@ public final class VyroClickGui implements ClientModInitializer {
                     }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "hud_editor".equals(feature.id)) {
                         MinecraftClient.getInstance().setScreen(new HudEditorScreen());
+                        return true;
+                    }
+                    if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "diagnostics".equals(feature.id)) {
+                        MinecraftClient.getInstance().setScreen(new DiagnosticsScreen());
                         return true;
                     }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && feature.implemented)

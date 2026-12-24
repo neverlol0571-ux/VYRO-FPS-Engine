@@ -6,6 +6,8 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 
 /** Read-only, scrollable in-game view of the same local diagnostics used by the report exporter. */
@@ -31,6 +33,15 @@ public final class DiagnosticsScreen extends Screen {
             MinecraftClient.getInstance().keyboard.setClipboard(String.join("\n", lines));
             notice = "Диагностика скопирована в буфер обмена";
         }).dimensions(width - 228, 12, 68, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Экспорт"), button -> {
+            try {
+                Path report = VyroFpsEngine.exportDiagnostics();
+                notice = "Отчёт сохранён: " + report.getFileName();
+            } catch (IOException failure) {
+                VyroFpsEngine.LOGGER.warn("Could not export diagnostics from screen", failure);
+                notice = "Не удалось сохранить отчёт — проверьте latest.log";
+            }
+        }).dimensions(width - 302, 12, 68, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), button ->
             MinecraftClient.getInstance().setScreen(null)
         ).dimensions(width - 80, 12, 68, 20).build());

@@ -423,6 +423,12 @@ public final class VyroFpsEngine implements ClientModInitializer {
         );
     }
 
+    public static Path exportDiagnostics() throws IOException {
+        return DiagnosticsExporter.export(
+            FabricLoader.getInstance().getConfigDir().resolve("vyro-diagnostics"),
+            diagnosticScreenLines(), Instant.now());
+    }
+
     static List<String> diagnosticScreenLines() {
         List<String> lines = new ArrayList<>();
         sendStatus(line -> lines.add(line.getString()));
