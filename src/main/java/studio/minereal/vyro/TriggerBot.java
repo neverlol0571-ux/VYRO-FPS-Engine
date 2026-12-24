@@ -24,6 +24,8 @@ public final class TriggerBot {
         .resolve("vyro-trigger-bot.properties");
     private static boolean initialized;
     private static boolean enabled;
+    // Module availability and automatic-hit permission are deliberately independent.
+    private static boolean autoAttackEnabled = true;
     private static int delayMs = 50;
     private static UUID trackedTarget;
     private static long targetSinceNanos;
@@ -49,6 +51,18 @@ public final class TriggerBot {
         return enabled;
     }
 
+    public static boolean isAutoAttackEnabled() {
+        return autoAttackEnabled;
+    }
+
+    public static void setAutoAttackEnabled(boolean value) {
+        autoAttackEnabled = value;
+        trackedTarget = null;
+        targetSinceNanos = 0L;
+        nextAttackNanos = 0L;
+        save();
+    }
+
     public static int getDelayMs() {
         return delayMs;
     }
@@ -59,7 +73,7 @@ public final class TriggerBot {
     }
 
     private static void tick(MinecraftClient client) {
-        if (!enabled || client.player == null || client.world == null
+        if (!enabled || !autoAttackEnabled || client.player == null || client.world == null
             || client.interactionManager == null || client.currentScreen != null
            ) {
             trackedTarget = null;
@@ -101,6 +115,7 @@ public final class TriggerBot {
             properties.load(input);
             delayMs = Math.max(0, Math.min(200,
                 Integer.parseInt(properties.getProperty("delay_ms", "50"))));
+            autoAttackEnabled = Boolean.parseBoolean(properties.getProperty("auto_attack_enabled", "true"));
         } catch (IOException | NumberFormatException exception) {
             delayMs = 50;
             VyroFpsEngine.LOGGER.warn("Could not load Trigger Bot settings; using 50 ms delay", exception);
@@ -110,6 +125,7 @@ public final class TriggerBot {
     private static void save() {
         Properties properties = new Properties();
         properties.setProperty("delay_ms", Integer.toString(delayMs));
+        properties.setProperty("auto_attack_enabled", Boolean.toString(autoAttackEnabled));
         Path temporary = CONFIG.resolveSibling(CONFIG.getFileName() + ".tmp");
         try {
             Files.createDirectories(CONFIG.getParent());

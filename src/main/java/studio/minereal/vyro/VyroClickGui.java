@@ -78,7 +78,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("combat_timer", "PvP", "Combat Timer", "Показывает таймер после последнего нанесённого или полученного удара.", true);
         add("attack_cooldown", "PvP", "Attack Cooldown", "Показывает готовность обычной атаки Minecraft.", true);
         add("auto_sprint", "PvP", "Auto Sprint", "Автоматический бег; двойное нажатие W включает, тройное выключает.", true);
-        add("trigger_bot", "PvP", "Trigger Bot", "Автоматическая обычная атака по игроку под прицелом; задержка: /vyrofps triggerdelay 0..200.", true);
+        add("trigger_bot", "PvP", "Trigger Bot", "Модуль включается в меню. B переключает только автоматические удары по игроку под прицелом; задержка: /vyrofps triggerdelay 0..200.", true);
         add("auto_fish", "PvE", "AutoFish", "Автоматически реагирует на поклёвку и повторно забрасывает удочку.", true);
 
         add("block_inspector", "PvE", "Block Inspector", "Показывает название блока под прицелом и его координаты.", true);
@@ -237,8 +237,15 @@ public final class VyroClickGui implements ClientModInitializer {
                 }
             }
             while (triggerBotKey.wasPressed()) {
-                Feature trigger = FEATURES.get("trigger_bot");
-                if (trigger != null) setEnabled(trigger, !trigger.enabled);
+                // B controls only the auto-hit permission. The module itself is
+                // enabled/disabled exclusively from the VYRO module menu.
+                boolean autoHit = !TriggerBot.isAutoAttackEnabled();
+                TriggerBot.setAutoAttackEnabled(autoHit);
+                if (client.player != null) {
+                    client.player.sendMessage(Text.literal(autoHit
+                        ? "§a[VYRO] Trigger Bot: AUTO-HIT ON"
+                        : "§e[VYRO] Trigger Bot: AUTO-HIT OFF"), true);
+                }
             }
             while (openWaypointKey.wasPressed()) {
                 if (client.currentScreen == null) client.setScreen(new WaypointScreen());
@@ -821,7 +828,7 @@ public final class VyroClickGui implements ClientModInitializer {
             new KeyEntry("previous_waypoint", "Предыдущая метка", previousWaypointKey),
             new KeyEntry("next_waypoint", "Следующая метка", nextWaypointKey),
             new KeyEntry("save_death_waypoint", "Сохранить последнюю смерть как метку", saveDeathWaypointKey),
-            new KeyEntry("trigger_bot", "Trigger Bot: вкл./выкл.", triggerBotKey)
+            new KeyEntry("trigger_bot", "Trigger Bot: автоудары ON/OFF (B)", triggerBotKey)
         );
 
         KeybindScreen() { super(Text.literal("VYRO Keybind Manager")); }
@@ -1045,12 +1052,16 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         protected void init() {
-            panelWidth = Math.max(180, Math.min(width - 16, (int) (width * 0.67)));
+            panelWidth = Math.max(220, Math.min(width - 16, (int) (width * 0.67)));
             panelHeight = Math.max(150, Math.min(height - 16, (int) (height * 0.67)));
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
-            searchField = new TextFieldWidget(textRenderer, panelX + 12, panelY + 62,
-                panelWidth - 24, 20, Text.literal("Поиск модулей"));
+            int sidebarWidth = Math.max(54, Math.min(68, panelWidth / 4));
+            int rightWidth = Math.max(62, Math.min(78, panelWidth / 4));
+            int contentLeft = panelX + sidebarWidth + 8;
+            int contentWidth = Math.max(56, panelWidth - sidebarWidth - rightWidth - 26);
+            searchField = new TextFieldWidget(textRenderer, contentLeft, panelY + 31,
+                contentWidth, 18, Text.literal("Поиск модулей"));
             searchField.setMaxLength(48);
             searchField.setPlaceholder(Text.literal("Поиск: броня, карта, фризы..."));
             searchField.setChangedListener(query -> {
@@ -1078,96 +1089,142 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            // Transparent screen overlay: keep the world visible.
-            panelWidth = Math.max(180, Math.min(width - 16, (int) (width * 0.67)));
+            panelWidth = Math.max(220, Math.min(width - 16, (int) (width * 0.67)));
             panelHeight = Math.max(150, Math.min(height - 16, (int) (height * 0.67)));
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
-            if (searchField != null) searchField.setPosition(panelX + 12, panelY + 62);
-            context.fill(panelX - 3, panelY - 3, panelX + panelWidth + 3, panelY + panelHeight + 3, 0x48000000);
-            context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL);
-            context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
-            context.fill(panelX, panelY + 3, panelX + 2, panelY + panelHeight - 2, 0x887C3AED);
-            context.fill(panelX + panelWidth - 2, panelY + 3, panelX + panelWidth, panelY + panelHeight - 2, 0x887C3AED);
-            context.fill(panelX + 10, panelY + 31, panelX + panelWidth - 10, panelY + 32, 0x44FFFFFF);
-            draw(context, "VYRO", panelX + 13, panelY + 9, ORANGE);
-            draw(context, "FPS ENGINE  /  CONTROL CENTER", panelX + 51, panelY + 10, WHITE);
-            drawRight(context, FEATURES.size() + " MODULES   •   G / ESC", panelX + panelWidth - 13, panelY + 10, MUTED);
 
-            int tabY = panelY + 38, tabWidth = (panelWidth - 24) / CATEGORIES.size();
+            int sidebarWidth = Math.max(54, Math.min(68, panelWidth / 4));
+            int rightWidth = Math.max(62, Math.min(78, panelWidth / 4));
+            int sidebarRight = panelX + sidebarWidth;
+            int contentLeft = sidebarRight + 8;
+            int contentRight = panelX + panelWidth - rightWidth - 8;
+            int rightLeft = contentRight + 8;
+            int contentWidth = Math.max(56, contentRight - contentLeft);
+
+            if (searchField != null) searchField.setPosition(contentLeft, panelY + 31);
+            panelHeight = Math.max(panelHeight, 150);
+
+            // Main glass-black frame, with the selected VYRO purple/orange identity.
+            context.fill(panelX - 3, panelY - 3, panelX + panelWidth + 3, panelY + panelHeight + 3, 0x52000000);
+            context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xD0090A10);
+            context.fill(panelX, panelY, panelX + panelWidth, panelY + 2, ORANGE);
+            context.fill(panelX, panelY + 2, sidebarRight, panelY + panelHeight, 0xF00D0D16);
+            context.fill(sidebarRight, panelY + 2, sidebarRight + 1, panelY + panelHeight, 0xFF3B3155);
+            context.fill(rightLeft, panelY + 2, rightLeft + 1, panelY + panelHeight, 0xFF3B3155);
+            context.fill(panelX + 1, panelY + 2, panelX + panelWidth - 1, panelY + panelHeight - 1, 0x16000000);
+
+            draw(context, "VYRO", panelX + 9, panelY + 10, ORANGE);
+            draw(context, "FPS", panelX + 9, panelY + 22, 0xFFB7A1FF);
+            context.fill(panelX + 8, panelY + 34, sidebarRight - 8, panelY + 35, 0x664F3D75);
+            draw(context, "MENU", panelX + 9, panelY + 41, MUTED);
+
+            // Vertical category rail.
+            int categoryTop = panelY + 57;
             for (int i = 0; i < CATEGORIES.size(); i++) {
                 String category = CATEGORIES.get(i);
-                int x = panelX + 12 + i * tabWidth;
+                int y = categoryTop + i * 18;
                 boolean selected = category.equals(selectedCategory);
-                boolean hoveredTab = mouseX >= x && mouseX < x + tabWidth - 4 && mouseY >= tabY && mouseY < tabY + 23;
+                boolean hovered = mouseX >= panelX + 4 && mouseX < sidebarRight - 4
+                    && mouseY >= y - 3 && mouseY < y + 14;
                 if (selected) {
-                    context.fill(x, tabY, x + tabWidth - 4, tabY + 23, 0xAA3A2416);
-                    context.fill(x, tabY + 21, x + tabWidth - 4, tabY + 23, ORANGE);
-                } else if (hoveredTab) context.fill(x, tabY, x + tabWidth - 4, tabY + 23, 0x553F3F46);
-                drawCentered(context, category, x + (tabWidth - 4) / 2, tabY + 7, selected ? WHITE : MUTED);
+                    context.fill(panelX + 5, y - 3, sidebarRight - 5, y + 14, 0xAA34244F);
+                    context.fill(panelX + 5, y - 3, panelX + 7, y + 14, 0xFF9B78FF);
+                } else if (hovered) {
+                    context.fill(panelX + 5, y - 3, sidebarRight - 5, y + 14, 0x443B3548);
+                }
+                String label = switch (category) {
+                    case "Навигация" -> "MAP";
+                    case "Интерфейс" -> "HUD";
+                    case "Производительность" -> "PERF";
+                    default -> category.toUpperCase(java.util.Locale.ROOT);
+                };
+                draw(context, textRenderer.trimToWidth(label, sidebarWidth - 16),
+                    panelX + 11, y + 1, selected ? WHITE : MUTED);
             }
 
-            listTop = tabY + 52;
-            int listBottom = panelY + panelHeight - 49;
+            draw(context, "CONTROL CENTER", contentLeft, panelY + 10, WHITE);
+            drawRight(context, FEATURES.size() + " MODULES", contentRight, panelY + 10, MUTED);
+            context.fill(contentLeft, panelY + 25, contentRight, panelY + 26, 0x553F315E);
+            listTop = panelY + 54;
+            int listBottom = panelY + panelHeight - 29;
             visibleRows = Math.max(1, (listBottom - listTop) / rowHeight);
             List<Feature> visible = filteredFeatures();
             scrollOffset = Math.min(scrollOffset, Math.max(0, visible.size() - visibleRows));
-            context.enableScissor(panelX + 12, listTop, panelX + panelWidth - 12, listBottom);
+            context.enableScissor(contentLeft, listTop, contentRight, listBottom);
             for (int i = scrollOffset; i < Math.min(visible.size(), scrollOffset + visibleRows); i++) {
                 Feature feature = visible.get(i);
                 int visibleRow = i - scrollOffset, y = listTop + visibleRow * rowHeight;
-                boolean hovered = mouseX >= panelX + 12 && mouseX <= panelX + panelWidth - 12
+                boolean hovered = mouseX >= contentLeft && mouseX <= contentRight
                     && mouseY >= y && mouseY < y + rowHeight;
-                boolean keyboardSelected = feature.id.equals(selectedDescriptionId);
-                int cardLeft = panelX + 12, cardRight = panelX + panelWidth - 12;
-                if (keyboardSelected) {
-                    context.fill(cardLeft, y, cardRight, y + rowHeight - 2, 0xAA382516);
-                    context.fill(cardLeft, y, cardLeft + 2, y + rowHeight - 2, ORANGE);
-                } else if (hovered) context.fill(cardLeft, y, cardRight, y + rowHeight - 2, 0x663B3544);
-                else if ((visibleRow & 1) == 1) context.fill(cardLeft, y, cardRight, y + rowHeight - 2, 0x241F1F2F);
+                boolean selected = feature.id.equals(selectedDescriptionId);
+                if (selected) {
+                    context.fill(contentLeft, y, contentRight, y + rowHeight - 2, 0xAA34244F);
+                    context.fill(contentLeft, y, contentLeft + 2, y + rowHeight - 2, 0xFF9B78FF);
+                } else if (hovered) {
+                    context.fill(contentLeft, y, contentRight, y + rowHeight - 2, 0x663B3544);
+                } else if ((visibleRow & 1) == 1) {
+                    context.fill(contentLeft, y, contentRight, y + rowHeight - 2, 0x241F1F2F);
+                }
                 int indicator = feature.enabled ? GREEN : feature.implemented ? 0xFF77717F : 0xFF555555;
-                context.fill(cardLeft + 5, y + 6, cardLeft + 7, y + rowHeight - 8, indicator);
-                draw(context, feature.title, panelX + 23, y + 8, feature.implemented ? WHITE : 0xFFB0B0B0);
-                String state = !feature.implemented ? "PLANNED" : isActionFeature(feature.id) ? "OPEN" : (feature.enabled ? "ON" : "OFF");
-                int stateColor = !feature.implemented ? ORANGE : feature.enabled ? GREEN : isActionFeature(feature.id) ? 0xFFB8A7D9 : MUTED;
-                int stateWidth = textRenderer.getWidth(state);
-                int pillRight = cardRight - 6, pillLeft = pillRight - stateWidth - 12;
-                int pillColor = feature.enabled ? 0x553D7C35 : !feature.implemented ? 0x554B2D16 : 0x443F3B48;
-                context.fill(pillLeft, y + 4, pillRight, y + rowHeight - 6, pillColor);
-                drawCentered(context, state, pillLeft + (pillRight - pillLeft) / 2, y + 8, stateColor);
+                context.fill(contentLeft + 5, y + 6, contentLeft + 7, y + rowHeight - 8, indicator);
+                String state = !feature.implemented ? "PLAN" : isActionFeature(feature.id) ? "OPEN" : (feature.enabled ? "ON" : "OFF");
+                int stateWidth = Math.min(textRenderer.getWidth(state), Math.max(18, contentWidth / 3));
+                int pillRight = contentRight - 4, pillLeft = pillRight - stateWidth - 8;
+                context.fill(pillLeft, y + 4, pillRight, y + rowHeight - 6,
+                    feature.enabled ? 0x553D7C35 : 0x443F3B48);
+                drawCentered(context, state, pillLeft + (pillRight - pillLeft) / 2, y + 8,
+                    feature.enabled ? GREEN : MUTED);
+                String title = textRenderer.trimToWidth(feature.title, Math.max(12, pillLeft - contentLeft - 15));
+                draw(context, title, contentLeft + 11, y + 8, feature.implemented ? WHITE : MUTED);
             }
             context.disableScissor();
 
-            int footerY = panelY + panelHeight - 43;
-            context.fill(panelX + 12, footerY - 4, panelX + panelWidth - 12, footerY - 3, 0x44FFFFFF);
-            // Transparent footer surface.
+            // Compact live-status cards on the right, matching the chosen VYRO dashboard layout.
+            draw(context, "LIVE", rightLeft + 7, panelY + 10, 0xFFB7A1FF);
+            int cardTop = panelY + 25;
+            int cardWidth = Math.max(48, panelX + panelWidth - rightLeft - 8);
+            context.fill(rightLeft + 5, cardTop, rightLeft + cardWidth, cardTop + 29, 0x88302A40);
+            draw(context, "FPS", rightLeft + 10, cardTop + 4, MUTED);
+            draw(context, cachedFpsValue > 0 ? Integer.toString(cachedFpsValue) : "—",
+                rightLeft + 10, cardTop + 15,
+                cachedFpsValue >= 50 ? GREEN : cachedFpsValue >= 30 ? ORANGE : RED);
+
+            long usedMb = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024L * 1024L);
+            context.fill(rightLeft + 5, cardTop + 34, rightLeft + cardWidth, cardTop + 63, 0x88302A40);
+            draw(context, "RAM", rightLeft + 10, cardTop + 38, MUTED);
+            draw(context, usedMb + " MB", rightLeft + 10, cardTop + 49, WHITE);
+
+            long activeModules = FEATURES.values().stream().filter(feature -> feature.enabled).count();
+            context.fill(rightLeft + 5, cardTop + 68, rightLeft + cardWidth, cardTop + 97, 0x88302A40);
+            draw(context, "ACTIVE", rightLeft + 10, cardTop + 72, MUTED);
+            draw(context, activeModules + "/" + FEATURES.size(), rightLeft + 10, cardTop + 83, GREEN);
+
+            if (isEnabled("trigger_bot")) {
+                context.fill(rightLeft + 5, cardTop + 102, rightLeft + cardWidth, cardTop + 125, 0x88302A40);
+                draw(context, "TRIGGER", rightLeft + 10, cardTop + 106, MUTED);
+                draw(context, TriggerBot.isAutoAttackEnabled() ? "AUTO ON" : "AUTO OFF",
+                    rightLeft + 10, cardTop + 116, TriggerBot.isAutoAttackEnabled() ? GREEN : ORANGE);
+            }
+
+            int footerY = panelY + panelHeight - 22;
+            context.fill(contentLeft, footerY - 5, panelX + panelWidth - 8, footerY - 4, 0x553F315E);
             Feature selected = selectedDescriptionId == null ? null : FEATURES.get(selectedDescriptionId);
             if (selected != null) {
-                draw(context, selected.title + ": " + selected.description, panelX + 19, footerY + 5, WHITE);
+                String detail = selected.title + ": " + selected.description;
+                draw(context, textRenderer.trimToWidth(detail, Math.max(40, contentWidth + rightWidth - 18)),
+                    contentLeft + 2, footerY + 1, WHITE);
                 if ("trigger_bot".equals(selected.id)) {
-                    draw(context, "Задержка: " + TriggerBot.getDelayMs() + " мс  ·  − / + изменить (0–200 мс)",
-                        panelX + 19, footerY + 18, MUTED);
-                } else if ("auto_fish".equals(selected.id)) {
-                    draw(context, "Auto Switch: " + (AutoFish.isAutoSwitch() ? "ON" : "OFF")
-                        + "  ·  Auto Toggle: " + (AutoFish.isAutoToggle() ? "ON" : "OFF"),
-                        panelX + 19, footerY + 18, MUTED);
+                    draw(context, "B: AUTO-HIT " + (TriggerBot.isAutoAttackEnabled() ? "ON" : "OFF")
+                        + "  ·  " + TriggerBot.getDelayMs() + "ms  (−/+)",
+                        contentLeft + 2, footerY + 11, MUTED);
                 } else {
-                    draw(context, !selected.implemented
-                        ? "Модуль запланирован; переключатель появится после реализации."
-                        : isActionFeature(selected.id) ? "ЛКМ — открыть или перейти к функции  •  ПКМ — описание"
-                        : "ЛКМ — переключить  •  ПКМ — описание", panelX + 19, footerY + 18, MUTED);
+                    draw(context, "ЛКМ — действие  ·  ПКМ — описание  ·  G / ESC",
+                        contentLeft + 2, footerY + 11, MUTED);
                 }
-            } else if (visible.isEmpty()) {
-                draw(context, FeatureSearch.resultSummary(0, scrollOffset, visibleRows),
-                    panelX + 19, footerY + 10, MUTED);
             } else {
-                draw(context, FeatureSearch.resultSummary(visible.size(), scrollOffset, visibleRows),
-                    panelX + 19, footerY + 5, WHITE);
-                draw(context, "T — фильтр: " + FeatureSearch.statusFilterLabel(statusFilter)
-                    + "  •  " + (searchField != null && !searchField.getText().isBlank()
-                        ? "поиск по всем категориям"
-                        : "ЛКМ — переключить  |  ПКМ — описание"),
-                    panelX + 19, footerY + 18, MUTED);
+                draw(context, "ЛКМ — выбрать / переключить   ·   ПКМ — описание",
+                    contentLeft + 2, footerY + 4, MUTED);
             }
             super.render(context, mouseX, mouseY, delta);
         }
@@ -1175,12 +1232,16 @@ public final class VyroClickGui implements ClientModInitializer {
         @Override
         public boolean mouseClicked(Click click, boolean doubled) {
             double mouseX = click.x(), mouseY = click.y();
-            int button = click.button(), tabY = panelY + 38;
-            int tabWidth = (panelWidth - 24) / CATEGORIES.size();
-            if (mouseY >= tabY && mouseY < tabY + 22) {
+            int button = click.button();
+            int sidebarWidth = Math.max(54, Math.min(68, panelWidth / 4));
+            int rightWidth = Math.max(62, Math.min(78, panelWidth / 4));
+            int contentLeft = panelX + sidebarWidth + 8;
+            int contentRight = panelX + panelWidth - rightWidth - 8;
+            int categoryTop = panelY + 57;
+            if (mouseX >= panelX + 4 && mouseX < panelX + sidebarWidth - 4) {
                 for (int i = 0; i < CATEGORIES.size(); i++) {
-                    int x = panelX + 12 + i * tabWidth;
-                    if (mouseX >= x && mouseX < x + tabWidth - 4) {
+                    int y = categoryTop + i * 18;
+                    if (mouseY >= y - 3 && mouseY < y + 14) {
                         selectedCategory = CATEGORIES.get(i);
                         if (searchField != null) searchField.setText("");
                         selectedDescriptionId = null;
@@ -1190,8 +1251,8 @@ public final class VyroClickGui implements ClientModInitializer {
                 }
             }
             List<Feature> visible = filteredFeatures();
-            int listBottom = panelY + panelHeight - 49;
-            if (mouseX >= panelX + 12 && mouseX <= panelX + panelWidth - 12
+            int listBottom = panelY + panelHeight - 29;
+            if (mouseX >= contentLeft && mouseX <= contentRight
                 && mouseY >= listTop && mouseY < listBottom) {
                 int index = scrollOffset + (int) ((mouseY - listTop) / rowHeight);
                 if (index >= 0 && index < visible.size()) {
@@ -1233,8 +1294,12 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-            int listBottom = panelY + panelHeight - 49;
-            if (mouseX >= panelX + 12 && mouseX <= panelX + panelWidth - 12
+            int sidebarWidth = Math.max(54, Math.min(68, panelWidth / 4));
+            int rightWidth = Math.max(62, Math.min(78, panelWidth / 4));
+            int contentLeft = panelX + sidebarWidth + 8;
+            int contentRight = panelX + panelWidth - rightWidth - 8;
+            int listBottom = panelY + panelHeight - 29;
+            if (mouseX >= contentLeft && mouseX <= contentRight
                 && mouseY >= listTop && mouseY < listBottom) {
                 int maxOffset = Math.max(0, filteredFeatures().size() - visibleRows);
                 int step = verticalAmount > 0 ? -1 : verticalAmount < 0 ? 1 : 0;
