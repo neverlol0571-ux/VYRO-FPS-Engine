@@ -13,6 +13,8 @@ on:
       - 'src/main/java/studio/minereal/vyro/VnaeAiModel.java'
       - 'src/main/java/studio/minereal/vyro/VnaeAiObservation.java'
       - 'src/main/java/studio/minereal/vyro/VnaeAiProposal.java'
+      - 'src/test/java/studio/minereal/vyro/VnaeAiOnnxContractTest.java'
+      - 'src/test/java/studio/minereal/vyro/VnaeOnnxFileModelProviderTest.java'
       - '.github/workflows/native-plugin.yml'
   pull_request:
     branches: [ main ]
@@ -26,6 +28,8 @@ on:
       - 'src/main/java/studio/minereal/vyro/VnaeAiModel.java'
       - 'src/main/java/studio/minereal/vyro/VnaeAiObservation.java'
       - 'src/main/java/studio/minereal/vyro/VnaeAiProposal.java'
+      - 'src/test/java/studio/minereal/vyro/VnaeAiOnnxContractTest.java'
+      - 'src/test/java/studio/minereal/vyro/VnaeOnnxFileModelProviderTest.java'
       - '.github/workflows/native-plugin.yml'
   workflow_dispatch:
 
