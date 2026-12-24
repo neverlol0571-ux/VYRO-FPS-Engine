@@ -211,9 +211,9 @@ public final class ChunkPreparationCoordinator {
                     // batch has been processed. Complete this scheduler task now:
                     // returning false would let the scheduler retry it in the
                     // same tick and repeatedly select the same nearest chunk.
-                    if (!DEFERRED.add(key)) {
-                        // The retry queue is deliberately bounded; make overflow visible
-                        // rather than silently pretending the candidate was retained.
+                    if (!deferCaptureForRetry(DEFERRED, PROFILE_CAPTURES, key)) {
+                        // Do not strand a resumable cursor when the bounded retry queue is full.
+                        // The rotating refresh scan can safely start a fresh capture later.
                         deferredRetryDrops++;
                         droppedEvents++;
                     }
@@ -234,6 +234,18 @@ public final class ChunkPreparationCoordinator {
         boolean complete = PENDING.isEmpty();
         if (complete && DRAIN_GENERATION.isCurrent(generation)) drainScheduled = false;
         return complete;
+    }
+
+    /**
+     * Retains a partial cursor only when its key was successfully queued for a later retry.
+     * On overflow, discard the cursor so the rotating refresh scan can retry from section zero.
+     */
+    static boolean deferCaptureForRetry(BoundedChunkWorkQueue deferred,
+                                        BoundedMemoryCache<Long, ChunkSectionProfileCapture> captures,
+                                        long key) {
+        if (deferred.add(key)) return true;
+        captures.invalidate(key);
+        return false;
     }
 
     /** Selects the best candidate scanned before the shared scheduler deadline. */
