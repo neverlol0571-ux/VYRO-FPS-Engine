@@ -81,7 +81,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("durability_warning", "PvE", "Durability Warning", "Предупреждает, когда прочность предмета в руке опускается до 20% или ниже.", true);
         add("death_coordinates", "PvE", "Death Coordinates", "Сохраняет координаты последней смерти в текущем мире.", true);
         add("waypoints", "PvE", "Waypoints & Navigation", "Сохраняет несколько локальных точек и показывает направление, расстояние и XYZ.", true);
-        add("dynamic_hand_light", "PvE", "Dynamic Hand Light", "Освещает окружение предметом в правой руке, если он излучает свет.", false);
+        add("dynamic_hand_light", "PvE", "Dynamic Hand Light", "Управляет динамическим светом предмета в руке через совместимый мод LambDynamicLights.", true);
 
         add("fps_counter", "Интерфейс", "FPS Counter", "Показывает текущий FPS.", true);
         add("readiness_panel", "Интерфейс", "Readiness Panel", "Показывает локальные HP, броню, пинг и прочность каждой части брони.", true);
@@ -110,6 +110,10 @@ public final class VyroClickGui implements ClientModInitializer {
             .getConfigDir().resolve("vyro-fps-engine-ui.properties");
         loadConfig();
         HudScale.initialize();
+        if (isEnabled("dynamic_hand_light") && !DynamicHandLight.setEnabled(true)) {
+            FEATURES.get("dynamic_hand_light").enabled = false;
+            saveConfig();
+        }
 
         openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.vyro_fps_engine.open_menu",
@@ -289,6 +293,14 @@ public final class VyroClickGui implements ClientModInitializer {
             MiniMapHud.setEnabled(enabled);
         } else if ("chunk_optimizer".equals(feature.id)) {
             ChunkPreparationCoordinator.setEnabled(enabled);
+        } else if ("dynamic_hand_light".equals(feature.id)) {
+            if (!DynamicHandLight.setEnabled(enabled)) {
+                feature.enabled = false;
+                MinecraftClient client = MinecraftClient.getInstance();
+                if (client.player != null) {
+                    client.player.sendMessage(Text.literal("§e[VYRO] Для Dynamic Hand Light нужен установленный Fabric-мод LambDynamicLights."), true);
+                }
+            }
         } else if ("smart_fps".equals(feature.id)) {
             setSmartFpsEnabled(enabled);
         } else if ("cps_counter".equals(feature.id)) {
@@ -386,6 +398,9 @@ public final class VyroClickGui implements ClientModInitializer {
         else if ("waypoints".equals(feature.id)) Waypoints.setEnabled(feature.enabled);
         else if ("minimap".equals(feature.id)) MiniMapHud.setEnabled(feature.enabled);
         else if ("chunk_optimizer".equals(feature.id)) ChunkPreparationCoordinator.setEnabled(feature.enabled);
+        else if ("dynamic_hand_light".equals(feature.id)) {
+            if (!DynamicHandLight.setEnabled(feature.enabled)) feature.enabled = false;
+        }
         else if ("smart_fps".equals(feature.id)) setSmartFpsEnabled(feature.enabled);
         else if ("cps_counter".equals(feature.id)) CombatHud.setCpsEnabled(feature.enabled);
         else if ("hit_indicator".equals(feature.id)) CombatHud.setHitIndicatorEnabled(feature.enabled);
