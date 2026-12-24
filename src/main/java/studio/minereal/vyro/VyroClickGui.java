@@ -215,6 +215,7 @@ public final class VyroClickGui implements ClientModInitializer {
     private static void setEnabled(Feature feature, boolean enabled) {
         if (!feature.implemented) return;
         feature.enabled = enabled;
+        activeProfile = "CUSTOM";
         if ("readiness_panel".equals(feature.id)) {
             FieldReadinessOverlay.setEnabled(enabled);
         } else if ("armor_hud".equals(feature.id)) {
@@ -729,7 +730,13 @@ public final class VyroClickGui implements ClientModInitializer {
             context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
             context.drawTextWithShadow(textRenderer, Text.literal("VYRO  QUICK PROFILES"),
                 panelX + 14, panelY + 14, ORANGE);
-            context.drawTextWithShadow(textRenderer, Text.literal("Выбери набор модулей · Esc — назад"),
+            String profileLabel = switch (activeProfile) {
+                case "PVP" -> "PvP";
+                case "PVE" -> "PvE";
+                case "SURVIVAL" -> "Survival";
+                default -> "Custom";
+            };
+            context.drawTextWithShadow(textRenderer, Text.literal("Активный профиль: " + profileLabel + " · Esc — назад"),
                 panelX + 14, panelY + 31, MUTED);
             int top = panelY + 56;
             for (int i = 0; i < ids.length; i++) {
