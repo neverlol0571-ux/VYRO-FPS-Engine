@@ -368,6 +368,8 @@ public final class VyroClickGui implements ClientModInitializer {
             CombatHud.setTargetInfoEnabled(enabled);
         } else if ("auto_sprint".equals(feature.id)) {
             AutoSprint.setEnabled(enabled);
+        } else if ("trigger_bot".equals(feature.id)) {
+            TriggerBot.setEnabled(enabled);
         } else if ("freeze_monitor".equals(feature.id)) {
             PerformanceHud.setFrameMonitorEnabled(enabled);
         } else if ("memory_monitor".equals(feature.id)) {
