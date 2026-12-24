@@ -21,6 +21,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -382,6 +385,41 @@ public final class VyroFpsEngine implements ClientModInitializer {
                         sendCompatibility(context.getSource()::sendFeedback);
                         sendModInventory(context.getSource()::sendFeedback);
                         return 1;
+                    }))
+                .then(ClientCommandManager.literal("export")
+                    .executes(context -> {
+                        List<String> report = new ArrayList<>();
+                        report.add("VYRO FPS Engine diagnostic export");
+                        report.add("Minecraft client runtime snapshot; no player names, chat, coordinates, or network payloads are included.");
+                        sendStatus(line -> report.add(line.getString()));
+                        report.add("--- Frame and heap ---");
+                        report.addAll(FrameTelemetry.snapshotLines());
+                        report.add("--- Entity load ---");
+                        report.addAll(EntityTelemetry.statusLines());
+                        report.add("--- Scheduler ---");
+                        report.addAll(BackgroundTaskScheduler.statusLines());
+                        report.add("--- Loaded chunk metadata ---");
+                        report.addAll(ChunkPreparationCoordinator.statusLines());
+                        report.add("--- VNAE ---");
+                        report.addAll(VnaeController.statusLines());
+                        report.add("--- Compatibility ---");
+                        sendCompatibility(line -> report.add(line.getString()));
+                        report.add("--- Loaded mods ---");
+                        sendModInventory(line -> report.add(line.getString()));
+                        try {
+                            Path file = DiagnosticsExporter.export(
+                                FabricLoader.getInstance().getConfigDir().resolve("vyro-diagnostics"),
+                                report, Instant.now());
+                            context.getSource().sendFeedback(Text.literal(
+                                "VYRO diagnostics exported: " + file.getFileName()
+                                    + " (config/vyro-diagnostics)"));
+                            return 1;
+                        } catch (IOException exception) {
+                            LOGGER.warn("Could not export VYRO diagnostics", exception);
+                            context.getSource().sendFeedback(Text.literal(
+                                "VYRO diagnostics export failed. Check the game log."));
+                            return 0;
+                        }
                     }))
             )
         );
