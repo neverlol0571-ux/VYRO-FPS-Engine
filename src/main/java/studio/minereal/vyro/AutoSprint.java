@@ -37,7 +37,8 @@ public final class AutoSprint {
 
     public static void setEnabled(boolean value) {
         enabled = value;
-        walkMode = false;
+        // Start in walk mode: double-tap W explicitly enables auto sprint.
+        walkMode = value;
         forwardWasDown = false;
         lastForwardPress = 0L;
         forwardTapCount = 0;

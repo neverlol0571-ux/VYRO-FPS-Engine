@@ -1097,6 +1097,11 @@ public final class VyroClickGui implements ClientModInitializer {
             } else if (visible.isEmpty()) {
                 draw(context, FeatureSearch.resultSummary(0, scrollOffset, visibleRows),
                     panelX + 19, footerY + 10, MUTED);
+            } else if (selected != null && "trigger_bot".equals(selected.id)) {
+                draw(context, "Trigger Bot · задержка: " + TriggerBot.getDelayMs() + " мс",
+                    panelX + 19, footerY + 5, WHITE);
+                draw(context, "Клавиши − / + изменяют задержку от 0 до 200 мс.",
+                    panelX + 19, footerY + 18, MUTED);
             } else {
                 draw(context, FeatureSearch.resultSummary(visible.size(), scrollOffset, visibleRows),
                     panelX + 19, footerY + 5, WHITE);
@@ -1204,6 +1209,13 @@ public final class VyroClickGui implements ClientModInitializer {
                 statusFilter = FeatureSearch.nextStatusFilter(statusFilter);
                 selectedDescriptionId = null;
                 scrollOffset = 0;
+                return true;
+            }
+            if ("trigger_bot".equals(selectedDescriptionId)
+                && (key == GLFW.GLFW_KEY_MINUS || key == GLFW.GLFW_KEY_KP_SUBTRACT
+                    || key == GLFW.GLFW_KEY_EQUAL || key == GLFW.GLFW_KEY_KP_ADD)) {
+                int delta = (key == GLFW.GLFW_KEY_MINUS || key == GLFW.GLFW_KEY_KP_SUBTRACT) ? -10 : 10;
+                TriggerBot.setDelayMs(TriggerBot.getDelayMs() + delta);
                 return true;
             }
             if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
