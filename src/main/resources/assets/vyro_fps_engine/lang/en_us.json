@@ -4,5 +4,7 @@
   "key.vyro_fps_engine.waypoints": "Open VYRO waypoints",
   "key.vyro_fps_engine.quick_waypoint": "Quick XYZ waypoint input",
   "key.vyro_fps_engine.previous_waypoint": "Select previous waypoint",
-  "key.vyro_fps_engine.next_waypoint": "Select next waypoint"
+  "key.vyro_fps_engine.next_waypoint": "Select next waypoint",
+  "key.vyro_fps_engine.save_death_waypoint": "Save death coordinates",
+  "key.vyro_fps_engine.trigger_bot": "Toggle Trigger Bot"
 }
