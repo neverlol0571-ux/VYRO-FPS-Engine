@@ -208,8 +208,7 @@ public final class EquipmentHud {
         if (durabilityWarningEnabled && !durabilityWarningLines.isEmpty()) {
             for (String warning : durabilityWarningLines) {
                 int warningWidth = client.textRenderer.getWidth(warning);
-                context.fill(x - 3, y + lineCount * lineHeight + 1,
-                    x + warningWidth + 5, y + lineCount * lineHeight + 14, 0xAA550000);
+                // Transparent warning label background; the red warning text remains visible.
                 context.drawTextWithShadow(client.textRenderer, Text.literal(warning),
                     x, y + lineCount * lineHeight + 3, 0xFFFF5555);
                 lineCount++;

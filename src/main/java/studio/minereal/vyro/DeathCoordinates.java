@@ -86,7 +86,7 @@ public final class DeathCoordinates {
         int right = client.getWindow().getScaledWidth() - 8;
         int x = right - width - 12;
         int y = 8;
-        context.fill(x - 5, y - 4, right + 5, y + 29, 0xB0101010);
+        // Transparent death-coordinate label background.
         context.fill(x - 5, y - 4, x - 2, y + 29, 0xFFF97316);
         context.drawTextWithShadow(client.textRenderer, Text.literal(title), x, y, 0xFFF97316);
         context.drawTextWithShadow(client.textRenderer, Text.literal(coords), x, y + 14, 0xFFF5F5F5);

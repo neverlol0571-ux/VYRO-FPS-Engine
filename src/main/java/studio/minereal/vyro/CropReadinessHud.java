@@ -22,7 +22,7 @@ import java.util.Collection;
  */
 public final class CropReadinessHud {
     private static final String MOD_ID = "vyro_fps_engine";
-    private static final int PANEL = 0xD014141B;
+    private static final int PANEL = 0x0014141B; // transparent HUD surface
     private static final int ACCENT = 0xFFB7F0D0;
     private static boolean enabled;
 

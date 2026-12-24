@@ -179,7 +179,7 @@ public final class MiniMapHud {
                 int px = mapLeft + x;
                 int py = mapTop + z;
                 context.fill(px, py, px + 1, py + 1,
-                    KNOWN[x][z] ? COLORS[x][z] : 0xB8202228);
+                    KNOWN[x][z] ? COLORS[x][z] : 0x00202228);
             }
         }
 
@@ -237,7 +237,7 @@ public final class MiniMapHud {
             for (int chunkZ = 0; chunkZ < SIDE; chunkZ++) {
                 int sourceX = chunkX * CELL + CELL / 2;
                 int sourceZ = chunkZ * CELL + CELL / 2;
-                int color = KNOWN[sourceX][sourceZ] ? COLORS[sourceX][sourceZ] : 0xB8202228;
+                int color = KNOWN[sourceX][sourceZ] ? COLORS[sourceX][sourceZ] : 0x00202228;
                 int px = mapLeft + chunkX * pixelSize;
                 int py = mapTop + chunkZ * pixelSize;
                 context.fill(px, py, px + pixelSize, py + pixelSize, color);
