@@ -3,6 +3,12 @@ plugins {
     id 'maven-publish'
 }
 
+loom {
+    mixin {
+        defaultRefmapName = "vyro-fps-engine-refmap.json"
+    }
+}
+
 version = project.mod_version
 group = project.maven_group
 
