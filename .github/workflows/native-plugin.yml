@@ -1,0 +1,172 @@
+name: Native Plugin Packaging Probe
+
+on:
+  push:
+    branches: [ main, 'feature/**' ]
+    paths:
+      - 'android/native-plugin/**'
+      - 'src/main/java/studio/minereal/vyro/VnaeNativeProbe.java'
+      - '.github/workflows/native-plugin.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'android/native-plugin/**'
+      - 'src/main/java/studio/minereal/vyro/VnaeNativeProbe.java'
+      - '.github/workflows/native-plugin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vyro-native-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package-arm64-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.13'
+
+      - name: Locate preinstalled Android SDK
+        shell: bash
+        run: |
+          test -n "$ANDROID_HOME"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
+          echo "Android SDK: $ANDROID_HOME"
+          "$SDKMANAGER" --version
+
+      - name: Install Android NDK and CMake
+        shell: bash
+        run: |
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          license_status=${PIPESTATUS[1]}
+          set -o pipefail
+          test "$license_status" -eq 0
+          "$SDKMANAGER" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      # Mirror the official MojoLauncher NativesPlugin release pipeline.
+      # These AARs contain the upstream native payload; do not build a replacement
+      # plugin that silently drops it.
+      - name: Download official Mojo native libraries
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          repo: MojoLauncher/NativesBuilder
+          workflow: build.yml
+          workflow_conclusion: success
+          name: libraries-release
+          path: android/native-plugin/app/libs
+
+      - name: Verify upstream native payload
+        shell: bash
+        run: |
+          test -d android/native-plugin/app/libs
+          find android/native-plugin/app/libs -maxdepth 1 -type f -name '*.aar' -print -quit | grep -q .
+          echo "Upstream AAR payload:"
+          find android/native-plugin/app/libs -maxdepth 1 -type f -name '*.aar' -printf '%f %s bytes\\n'
+
+      - name: Build ARM64 native-plugin APK
+        working-directory: android/native-plugin
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Run deterministic host JNI ONNX create-infer-destroy smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check onnx==1.17.0 numpy==1.26.4
+          TMP="$RUNNER_TEMP/vnae-host-smoke"
+          mkdir -p "$TMP/include" "$TMP/ort" "$TMP/lib" "$TMP/classes"
+          python3 android/native-plugin/tools/create_test_model.py "$TMP/vnae-fixture.onnx"
+
+          AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/com.microsoft.onnxruntime/onnxruntime-android/1.32.0" -type f -name '*.aar' -print -quit)"
+          test -n "$AAR"
+          unzip -q "$AAR" 'headers/*' -d "$TMP/include"
+          curl -fL --retry 3 \
+            "https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-linux-x64-1.32.0.tgz" \
+            -o "$TMP/onnxruntime-linux-x64.tgz"
+          mkdir -p "$TMP/ort-dist"
+          tar -xzf "$TMP/onnxruntime-linux-x64.tgz" -C "$TMP/ort-dist"
+          ORT_LIB="$(find "$TMP/ort-dist" -type f -name libonnxruntime.so -print -quit)"
+          test -n "$ORT_LIB"
+          cp "$ORT_LIB" "$TMP/ort/libonnxruntime.so"
+
+          g++ -shared -fPIC -std=c++17 -Wall -Wextra -Werror \
+            -I"$TMP/include/headers" \
+            -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+            android/native-plugin/app/src/main/cpp/vnae_jni.cpp \
+            -ldl -o "$TMP/lib/libvnae_jni.so"
+
+          javac -d "$TMP/classes" \
+            $(find android/native-plugin/tools/host-smoke/src -name '*.java' -print)
+          LD_LIBRARY_PATH="$TMP/ort:$TMP/lib" \
+            java -Djava.library.path="$TMP/lib" -cp "$TMP/classes" \
+            studio.minereal.vyro.NativeSmokeTest "$TMP/vnae-fixture.onnx"
+
+      - name: Verify packaged ABI, JNI library, and ONNX Runtime
+        run: |
+          APK="android/native-plugin/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -f "$APK"
+          unzip -l "$APK" | grep -E 'lib/arm64-v8a/libvnae_jni.so'
+          unzip -l "$APK" | grep -E 'lib/arm64-v8a/libonnxruntime.so'
+          unzip -p "$APK" AndroidManifest.xml >/dev/null
+
+          # Every native .so supplied by the official upstream AARs must remain
+          # present in the replacement APK; fail rather than silently dropping one.
+          while IFS= read -r aar; do
+            while IFS= read -r entry; do
+              case "$entry" in
+                jni/*/*.so)
+                  packaged="lib/${entry#jni/}"
+                  if ! unzip -Z1 "$APK" | grep -Fxq "$packaged"; then
+                    echo "Missing upstream native library in APK: $packaged"
+                    exit 1
+                  fi
+                  ;;
+              esac
+            done < <(unzip -Z1 "$aar")
+          done < <(find android/native-plugin/app/libs -maxdepth 1 -type f -name '*.aar' -print)
+
+          mkdir -p "$RUNNER_TEMP/vnae-native-check"
+          unzip -p "$APK" lib/arm64-v8a/libvnae_jni.so > "$RUNNER_TEMP/vnae-native-check/libvnae_jni.so"
+          readelf -h "$RUNNER_TEMP/vnae-native-check/libvnae_jni.so" | grep -E 'Machine:.*AArch64'
+          nm -D --defined-only "$RUNNER_TEMP/vnae-native-check/libvnae_jni.so" > "$RUNNER_TEMP/vnae-native-check/exports.txt"
+          grep -F 'Java_studio_minereal_vyro_VnaeNativeProbe_nativeProtocolVersion' "$RUNNER_TEMP/vnae-native-check/exports.txt"
+          grep -F 'Java_studio_minereal_vyro_VnaeNativeProbe_nativeCapabilities' "$RUNNER_TEMP/vnae-native-check/exports.txt"
+          grep -F 'Java_studio_minereal_vyro_VnaeNativeProbe_nativeOnnxRuntimeVersion' "$RUNNER_TEMP/vnae-native-check/exports.txt"
+          grep -F 'Java_studio_minereal_vyro_VnaeOnnxNativeBackend_nativeCreateSession' "$RUNNER_TEMP/vnae-native-check/exports.txt"
+          grep -F 'Java_studio_minereal_vyro_VnaeOnnxNativeBackend_nativeInfer' "$RUNNER_TEMP/vnae-native-check/exports.txt"
+          grep -F 'Java_studio_minereal_vyro_VnaeOnnxNativeBackend_nativeDestroySession' "$RUNNER_TEMP/vnae-native-check/exports.txt"
+
+          # Verify the packaged runtime itself is ARM64. The JNI probe opens it
+          # dynamically but intentionally does not advertise inference yet.
+          unzip -p "$APK" lib/arm64-v8a/libonnxruntime.so > "$RUNNER_TEMP/vnae-native-check/libonnxruntime.so"
+          readelf -h "$RUNNER_TEMP/vnae-native-check/libonnxruntime.so" | grep -E 'Machine:.*AArch64'
+
+      - name: Upload smoke-test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: vyro-mojo-native-plugin-probe-arm64
+          path: android/native-plugin/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 7
