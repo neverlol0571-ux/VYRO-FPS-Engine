@@ -36,12 +36,14 @@ public final class NativeSmokeTest {
         byte[] model = Files.readAllBytes(Path.of(args[0]));
         long handle = VnaeOnnxNativeBackend.nativeCreateSession(model);
         require(handle != 0L, "native session creation failed");
-        // The deterministic fixture emits a valid VNAE action and confidence,
-        // independent of the telemetry vector, so the JNI path checks the real contract.
+        // The fixture copies features[0] to output confidence. Distinct inputs
+        // must therefore produce distinct outputs through the real JNI/ORT path.
         assertPair(VnaeOnnxNativeBackend.nativeInfer(handle,
-            new float[] {0.25f, 0.75f, 0.5f, 0.3f}), 2.0f, 0.9f);
+            new float[] {0.9f, 0.75f, 0.5f, 0.3f}), 2.0f, 0.9f);
         assertPair(VnaeOnnxNativeBackend.nativeInfer(handle,
-            new float[] {0.1f, 0.2f, 0.3f, 0.4f}), 2.0f, 0.9f);
+            new float[] {0.4f, 0.2f, 0.3f, 0.1f}), 2.0f, 0.4f);
+        assertPair(VnaeOnnxNativeBackend.nativeInfer(handle,
+            new float[] {0.9f, 0.1f, 0.2f, 0.3f}), 2.0f, 0.9f);
 
         expectIllegalState(() -> VnaeOnnxNativeBackend.nativeInfer(handle, null),
             "null feature array was not rejected");
@@ -52,7 +54,7 @@ public final class NativeSmokeTest {
         expectIllegalState(() -> VnaeOnnxNativeBackend.nativeInfer(handle, new float[] {1f, 2f, Float.POSITIVE_INFINITY, 4f}),
             "infinite feature was not rejected");
         assertPair(VnaeOnnxNativeBackend.nativeInfer(handle,
-            new float[] {0.25f, 0.75f, 0.5f, 0.3f}), 2.0f, 0.9f);
+            new float[] {0.65f, 0.75f, 0.5f, 0.3f}), 2.0f, 0.65f);
 
         VnaeOnnxNativeBackend.nativeDestroySession(handle);
         VnaeOnnxNativeBackend.nativeDestroySession(handle);
@@ -71,6 +73,6 @@ public final class NativeSmokeTest {
             "empty ONNX model was not rejected");
 
         System.out.println("PASS: ONNX Runtime " + version
-            + "; create/infer/repeat/destroy/closed-handle/malformed-input checks passed");
+            + "; input-sensitive create/infer/repeat/destroy/closed-handle/malformed-input checks passed");
     }
 }
