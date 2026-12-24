@@ -69,8 +69,20 @@ public final class ChunkPreparationCoordinator {
         if (world == null || chunk == null || MinecraftClient.getInstance().world != world) return;
         observeWorld(world);
         long key = pack(chunk.getPos().x, chunk.getPos().z);
-        if (!LOADED_KEYS.add(key)) return;
+        boolean newlyTracked = LOADED_KEYS.add(key);
         loadedEvents++;
+
+        // A load event for an already indexed coordinate can represent a replaced
+        // client chunk even when its vertical section count is unchanged. Never reuse
+        // a profile or partial cursor from the previous chunk instance.
+        if (!newlyTracked) {
+            PRIORITIES.invalidate(key);
+            SECTION_PROFILES.invalidate(key);
+            PROFILE_CAPTURES.invalidate(key);
+            PENDING.remove(key);
+            DEFERRED.remove(key);
+            PROFILE_REFRESH_SCAN.remove(key);
+        }
         if (!PROFILE_REFRESH_SCAN.add(key)) {
             PROFILE_REFRESH_SCAN.removeOldest();
             if (PROFILE_REFRESH_SCAN.add(key)) profileRefreshScanEvictions++;
