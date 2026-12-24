@@ -84,7 +84,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("module_search", "Интерфейс", "Module Search", "Ищет функции по названию, описанию и категории прямо в меню.", true);
         add("minimal_hud", "Интерфейс", "Minimal HUD", "Скрывает выбранные второстепенные элементы HUD.", false);
 
-        add("smart_fps", "Производительность", "Smart FPS Control", "Анализирует нагрузку и предлагает безопасные настройки.", false);
+        add("smart_fps", "Производительность", "Smart FPS Control", "Собирает время кадров, адаптирует бюджет фоновых задач и предлагает обратимые настройки.", true);
         add("freeze_monitor", "Производительность", "Freeze Monitor", "Показывает статистику длинных кадров и микрофризов в HUD.", true);
         add("chunk_optimizer", "Производительность", "Chunk Optimizer", "Планирует лёгкий анализ уже загруженных клиентом чанков; не запрашивает новые чанки.", true);
         add("memory_monitor", "Производительность", "Memory Monitor", "Показывает использование памяти JVM в компактной панели HUD.", true);
@@ -151,6 +151,7 @@ public final class VyroClickGui implements ClientModInitializer {
         MiniMapHud.initialize();
         MiniMapHud.setEnabled(isEnabled("minimap"));
         ChunkPreparationCoordinator.setEnabled(isEnabled("chunk_optimizer"));
+        setSmartFpsEnabled(isEnabled("smart_fps"));
         CombatHud.initialize();
         CombatHud.setCpsEnabled(isEnabled("cps_counter"));
         CombatHud.setHitIndicatorEnabled(isEnabled("hit_indicator"));
@@ -241,6 +242,8 @@ public final class VyroClickGui implements ClientModInitializer {
             MiniMapHud.setEnabled(enabled);
         } else if ("chunk_optimizer".equals(feature.id)) {
             ChunkPreparationCoordinator.setEnabled(enabled);
+        } else if ("smart_fps".equals(feature.id)) {
+            setSmartFpsEnabled(enabled);
         } else if ("cps_counter".equals(feature.id)) {
             CombatHud.setCpsEnabled(enabled);
         } else if ("hit_indicator".equals(feature.id)) {
@@ -302,6 +305,15 @@ public final class VyroClickGui implements ClientModInitializer {
         if (persist) saveConfig();
     }
 
+    private static void setSmartFpsEnabled(boolean enabled) {
+        if (enabled) {
+            VnaeController.setEnabled(true);
+        } else {
+            VnaeSettingsRuntime.restore(MinecraftClient.getInstance());
+            VnaeController.setEnabled(false);
+        }
+    }
+
     private static void applyFeatureState(Feature feature) {
         // Reuse the same wiring as manual toggles without recursively saving per module.
         if ("readiness_panel".equals(feature.id)) FieldReadinessOverlay.setEnabled(feature.enabled);
@@ -316,6 +328,7 @@ public final class VyroClickGui implements ClientModInitializer {
         else if ("waypoints".equals(feature.id)) Waypoints.setEnabled(feature.enabled);
         else if ("minimap".equals(feature.id)) MiniMapHud.setEnabled(feature.enabled);
         else if ("chunk_optimizer".equals(feature.id)) ChunkPreparationCoordinator.setEnabled(feature.enabled);
+        else if ("smart_fps".equals(feature.id)) setSmartFpsEnabled(feature.enabled);
         else if ("cps_counter".equals(feature.id)) CombatHud.setCpsEnabled(feature.enabled);
         else if ("hit_indicator".equals(feature.id)) CombatHud.setHitIndicatorEnabled(feature.enabled);
         else if ("combat_timer".equals(feature.id)) CombatHud.setCombatTimerEnabled(feature.enabled);
