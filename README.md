@@ -50,7 +50,7 @@ The device log reports a Xiaomi model identifier `2607DPC18G`; the retail device
 
 **Important:** chunk indexing and section profiles are metadata/diagnostics groundwork, not chunk mesh preparation or a direct FPS optimization. Section profiles are point-in-time summaries and are never treated as authoritative render data. It does not request chunks, preload unseen terrain, or replace Sodium's renderer.
 
-## Measurement limitations
+- In-menu Module Search: live filtering by module name, description, ID, and category; an active query searches across all categories, while an empty query preserves the selected category.\n\n## Measurement limitations
 
 Client tick intervals are not FPS. HUD frame intervals are observations taken while the HUD is visible, not GPU timings or exact presentation timestamps. Main world-pass duration is CPU-side wall time between Fabric render events; it is not GPU execution time or whole-frame time. Validate measurements with Sodium and the target launcher before drawing performance conclusions.
 
