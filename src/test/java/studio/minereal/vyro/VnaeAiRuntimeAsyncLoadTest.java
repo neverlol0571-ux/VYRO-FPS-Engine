@@ -50,6 +50,33 @@ class VnaeAiRuntimeAsyncLoadTest {
     }
 
     @Test
+    void nativeLinkageFailureReleasesCandidateReservationAndPreservesPreviousModel() throws Exception {
+        VnaeAiMemoryBudget budget = new VnaeAiMemoryBudget(100);
+        VnaeAiRuntime runtime = new VnaeAiRuntime(budget);
+        AtomicBoolean previousClosed = new AtomicBoolean();
+        try {
+            assertTrue(runtime.installModel(new TestModel(20, previousClosed)));
+            VnaeAiModelProvider brokenNativeProvider = new VnaeAiModelProvider() {
+                @Override public String providerId() { return "missing-native-runtime"; }
+                @Override public boolean isSupported() { return true; }
+                @Override public long estimatedResidentBytes() { return 40; }
+                @Override public VnaeAiModel load() {
+                    throw new UnsatisfiedLinkError("synthetic missing native library");
+                }
+            };
+            assertFalse(runtime.loadModelAsync(brokenNativeProvider).get(2, TimeUnit.SECONDS));
+            assertTrue(runtime.isModelLoaded(), "native load failure must preserve the previous model");
+            assertFalse(previousClosed.get());
+            assertEquals(20, budget.reservedBytes(), "failed candidate reservation must be released");
+        } finally {
+            runtime.close();
+        }
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while (budget.reservedBytes() != 0L && System.nanoTime() < deadline) Thread.sleep(5);
+        assertEquals(0, budget.reservedBytes());
+    }
+
+    @Test
     void closingImmediatelyAfterSchedulingLoadAlwaysReleasesReservation() throws Exception {
         for (int i = 0; i < 100; i++) {
             VnaeAiMemoryBudget budget = new VnaeAiMemoryBudget(100);

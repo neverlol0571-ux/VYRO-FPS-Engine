@@ -112,7 +112,7 @@ public final class VnaeAiRuntime implements AutoCloseable {
                     clearPendingLoad();
                 }
                 result.complete(true);
-            } catch (Exception failure) {
+            } catch (Throwable failure) {
                 if (candidate != null && candidate != model) closeQuietly(candidate);
                 synchronized (VnaeAiRuntime.this) {
                     memoryBudget.release(estimate);
@@ -120,6 +120,9 @@ public final class VnaeAiRuntime implements AutoCloseable {
                     if (closed) unloadModel();
                 }
                 result.complete(false);
+                // Native linkage failures must not leak the reservation or strand the
+                // future, but fatal VM errors should still escape the worker task.
+                if (failure instanceof Error fatal) throw fatal;
             }
             return null;
         });
@@ -249,7 +252,7 @@ public final class VnaeAiRuntime implements AutoCloseable {
     }
 
     private static void closeQuietly(VnaeAiModel candidate) {
-        try { candidate.close(); } catch (Exception ignored) {
+        try { candidate.close(); } catch (Throwable ignored) {
             // Cleanup must never crash the Minecraft client.
         }
     }
