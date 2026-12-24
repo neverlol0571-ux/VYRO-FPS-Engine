@@ -22,6 +22,7 @@ public final class HudEditorScreen extends Screen {
     private Element dragging;
     private double dragOffsetX;
     private double dragOffsetY;
+    private boolean snapToGrid = true;
 
     public HudEditorScreen() {
         super(Text.literal("VYRO HUD Editor"));
@@ -30,10 +31,14 @@ public final class HudEditorScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, width, height, 0xA9000000);
+        if (snapToGrid) {
+            for (int x = 0; x < width; x += 16) context.fill(x, 58, x + 1, height, 0x1EFFFFFF);
+            for (int y = 58; y < height; y += 16) context.fill(0, y, width, y + 1, 0x1EFFFFFF);
+        }
         context.fill(8, 8, width - 8, 37, 0xF0111111);
         context.fill(8, 8, width - 8, 10, ORANGE);
         context.drawTextWithShadow(textRenderer, Text.literal("VYRO HUD EDITOR"), 17, 19, ORANGE);
-        String hint = "Перетаскивай панели мышью / касанием  •  R — сброс  •  ESC — сохранить и выйти";
+        String hint = "Перетаскивай панели  •  S — сетка: " + (snapToGrid ? "ВКЛ" : "ВЫКЛ") + "  •  R — сброс  •  ESC — выход";
         context.drawTextWithShadow(textRenderer, Text.literal(textRenderer.trimToWidth(hint, Math.max(30, width - 34))),
             17, 43, 0xFFE0E0E0);
 
@@ -79,6 +84,10 @@ public final class HudEditorScreen extends Screen {
         if (dragging == null) return super.mouseDragged(click, deltaX, deltaY);
         int x = (int) Math.round(click.x() - dragOffsetX);
         int y = (int) Math.round(click.y() - dragOffsetY);
+        if (snapToGrid) {
+            x = snap(x);
+            y = snap(y);
+        }
         HudLayout.setPosition(dragging.id, x, y, dragging.width, dragging.height, width, height);
         return true;
     }
@@ -95,6 +104,10 @@ public final class HudEditorScreen extends Screen {
             HudLayout.reset();
             return true;
         }
+        if (input.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_S) {
+            snapToGrid = !snapToGrid;
+            return true;
+        }
         return super.keyPressed(input);
     }
 
@@ -107,6 +120,10 @@ public final class HudEditorScreen extends Screen {
     @Override
     public boolean shouldPause() {
         return false;
+    }
+
+    private static int snap(int value) {
+        return Math.round(value / 16.0f) * 16;
     }
 
     private int[] position(Element element) {
