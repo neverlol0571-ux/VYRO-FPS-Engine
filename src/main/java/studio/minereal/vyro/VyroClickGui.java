@@ -297,8 +297,7 @@ public final class VyroClickGui implements ClientModInitializer {
         } else if ("dynamic_hand_light".equals(feature.id)) {
             if (!DynamicHandLight.setEnabled(enabled)) {
                 feature.enabled = false;
-                MinecraftClient client = MinecraftClient.getInstance();                if (client.player != null) {
-                    client.player.sendMessage(Text.literal("§e[VYRO] Для Dynamic Hand Light нужен установленный Fabric-мод LambDynamicLights."), true);
+                MinecraftClient client = MinecraftClient.getInstance();                if (client.player != null) {                    client.player.sendMessage(Text.literal("§e[VYRO] Для Dynamic Hand Light нужен установленный Fabric-мод LambDynamicLights."), true);
                 }
             }
         } else if ("smart_fps".equals(feature.id)) {
@@ -348,19 +347,8 @@ public final class VyroClickGui implements ClientModInitializer {
     }
 
     private static void applyProfile(String profile, boolean persist) {
-        String normalized = profile == null ? "CUSTOM" : profile.toUpperCase(java.util.Locale.ROOT);
-        java.util.Set<String> enabled = switch (normalized) {
-            case "PVP" -> java.util.Set.of("armor_hud", "weapon_hud", "offhand_hud", "potion_tracker",
-                "cps_counter", "reach_display", "target_info", "hit_indicator", "totem_counter",
-                "combat_timer", "attack_cooldown", "auto_sprint", "fps_counter", "readiness_panel");
-            case "PVE" -> java.util.Set.of("armor_hud", "potion_tracker", "block_inspector", "smart_farm",
-                "mining_helper", "durability_warning", "death_coordinates", "waypoints",
-                "fps_counter", "readiness_panel", "minimap", "memory_monitor", "freeze_monitor", "entity_load_monitor", "chunk_optimizer", "smart_fps", "food_status", "oxygen_status", "mount_status");
-            case "SURVIVAL" -> java.util.Set.of("armor_hud", "weapon_hud", "offhand_hud", "potion_tracker",
-                "totem_counter", "durability_warning", "death_coordinates", "waypoints",
-                "block_inspector", "smart_farm", "mining_helper", "fps_counter", "readiness_panel", "minimap", "chunk_optimizer", "smart_fps", "entity_load_monitor", "food_status", "oxygen_status", "mount_status");
-            default -> java.util.Set.of();
-        };
+        String normalized = ProfilePresets.normalize(profile);
+        java.util.Set<String> enabled = ProfilePresets.enabledModules(normalized);
         if (!"CUSTOM".equals(normalized)) {
             for (Feature feature : FEATURES.values()) {
                 if (feature.implemented && !"quick_profiles".equals(feature.id)) {
@@ -597,8 +585,7 @@ public final class VyroClickGui implements ClientModInitializer {
                     context.drawTextWithShadow(textRenderer, Text.literal("Пока нет меток — введи XYZ выше"),
                         panelX + 18, listTop + 5, MUTED);
                 }                for (int row = 0; row < Math.min(maxRows, totalWaypoints - waypointScrollOffset); row++) {
-                    int index = waypointScrollOffset + row;
-                    int y = listTop + row * 20;
+                    int index = waypointScrollOffset + row;                    int y = listTop + row * 20;
                     boolean active = index == Waypoints.getSelectedIndex();
                     context.fill(panelX + 12, y, panelX + panelWidth - 12, y + 18,
                         active ? 0xFF3A2416 : 0xFF1C1C1C);
@@ -897,8 +884,7 @@ public final class VyroClickGui implements ClientModInitializer {
         private final String[] ids = {"PVP", "PVE", "SURVIVAL"};
         private final String[] names = {"PVP", "PVE", "SURVIVAL"};        private final String[] descriptions = {
             "Боевой HUD, счётчики и инструменты PvP.",
-            "Ферма, добыча, метки и мониторинг.",
-            "Сбалансированный набор для обычного выживания."
+            "Ферма, добыча, метки и мониторинг.",            "Сбалансированный набор для обычного выживания."
         };
 
         ProfileScreen() { super(Text.literal("VYRO Quick Profiles")); }
