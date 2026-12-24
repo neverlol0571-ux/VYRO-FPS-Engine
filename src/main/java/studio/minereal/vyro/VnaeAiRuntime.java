@@ -16,6 +16,8 @@ public final class VnaeAiRuntime implements AutoCloseable {
     private final VnaeAiMemoryBudget memoryBudget;
     private final ExecutorService worker;
     private final AtomicBoolean inferenceInFlight = new AtomicBoolean();
+    private boolean inferenceStarted;
+    private FutureTask<Void> pendingInferenceTask;
     private final AtomicReference<VnaeAiProposal> latestProposal = new AtomicReference<>();
 
     private volatile VnaeAiModel model;
@@ -174,14 +176,29 @@ public final class VnaeAiRuntime implements AutoCloseable {
         if (lastInferenceNanos != 0L && nowNanos - lastInferenceNanos < MIN_INFERENCE_INTERVAL_NANOS) return false;
         if (!inferenceInFlight.compareAndSet(false, true)) return false;
         lastInferenceNanos = nowNanos;
+        inferenceStarted = false;
+        FutureTask<Void> task = new FutureTask<>(() -> {
+            synchronized (VnaeAiRuntime.this) {
+                if (closed) {
+                    inferenceInFlight.set(false);
+                    inferenceStarted = false;
+                    pendingInferenceTask = null;
+                    return null;
+                }
+                inferenceStarted = true;
+            }
+            runInference(active, observation);
+            return null;
+        });
+        pendingInferenceTask = task;
         try {
-            worker.execute(() -> runInference(active, observation));
+            worker.execute(task);
             return true;
         } catch (RuntimeException rejected) {
+            pendingInferenceTask = null;
+            inferenceStarted = false;
             inferenceInFlight.set(false);
-            if (closed) {
-                synchronized (this) { unloadModel(); }
-            }
+            if (closed) unloadModel();
             return false;
         }
     }
@@ -201,9 +218,11 @@ public final class VnaeAiRuntime implements AutoCloseable {
                 }
             }
         } finally {
-            inferenceInFlight.set(false);
-            if (closed) {
-                synchronized (this) { unloadModel(); }
+            synchronized (this) {
+                inferenceInFlight.set(false);
+                inferenceStarted = false;
+                pendingInferenceTask = null;
+                if (closed) unloadModel();
             }
         }
     }
@@ -251,6 +270,31 @@ public final class VnaeAiRuntime implements AutoCloseable {
                 clearPendingLoad();
                 if (reserved > 0L) memoryBudget.release(reserved);
                 if (pendingResult != null) pendingResult.complete(false);
+            }
+            // A queued inference that has not entered model code can be cancelled
+            // safely. Keep cleanup on the VNAE worker instead of disposing a native
+            // session on the Minecraft client thread.
+            if (inferenceInFlight.get() && !inferenceStarted && pendingInferenceTask != null
+                && pendingInferenceTask.cancel(false)) {
+                inferenceInFlight.set(false);
+                pendingInferenceTask = null;
+                VnaeAiModel previous = model;
+                long previousBytes = reservedModelBytes;
+                model = null;
+                reservedModelBytes = 0L;
+                latestProposal.set(null);
+                try {
+                    worker.execute(() -> {
+                        if (previous != null) closeQuietly(previous);
+                        if (previousBytes > 0L) memoryBudget.release(previousBytes);
+                    });
+                    worker.shutdown();
+                } catch (RuntimeException rejected) {
+                    if (previous != null) closeQuietly(previous);
+                    if (previousBytes > 0L) memoryBudget.release(previousBytes);
+                    worker.shutdownNow();
+                }
+                return;
             }
             // A running provider load/inference owns its completion cleanup. Interrupt
             // cooperative backends so native sessions and temporary buffers can exit.
