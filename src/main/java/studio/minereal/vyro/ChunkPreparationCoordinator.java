@@ -293,6 +293,8 @@ public final class ChunkPreparationCoordinator {
                 + (lastProfile == null ? " | no profile sample yet" : " | last: " + lastProfile.nonEmptySections()
                     + "/" + lastProfile.sectionCount() + " non-empty sections, random block/fluid tick sections "
                     + lastProfile.randomBlockTickSections() + "/" + lastProfile.randomFluidTickSections()),
+            "Resumable captures: " + PROFILE_CAPTURES.size() + "/512 in progress"
+                + " | cursor cache evictions " + PROFILE_CAPTURES.evictionCount(),
             "Priority scan: candidates " + priorityCandidatesScanned + " | cap "
                 + MAX_PRIORITY_CANDIDATES_PER_SELECTION + "/selection | deadline stops " + deadlineScanStops
                 + " | last " + (lastPriorityScanNanos / 1_000_000.0) + " ms | max " + (maxPriorityScanNanos / 1_000_000.0) + " ms",
