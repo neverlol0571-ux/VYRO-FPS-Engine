@@ -432,9 +432,44 @@ public final class VyroFpsEngine implements ClientModInitializer {
         lines.addAll(VnaeController.statusLines());
         lines.add("--- Compatibility ---");
         sendCompatibility(line -> lines.add(line.getString()));
+        lines.add("--- Stall attribution (correlated signals) ---");
+        lines.addAll(stallAttributionLines());
         lines.add("--- Loaded mods ---");
         sendModInventory(line -> lines.add(line.getString()));
         return lines;
+    }
+
+    /**
+     * Presents correlated observations without claiming a root cause. Client-loop intervals
+     * include frame pacing/idle time; world-pass timing is CPU-side only, never GPU timing.
+     */
+    private static List<String> stallAttributionLines() {
+        TickStats tick = tickStats(TICK_INTERVALS, sampleCount);
+        TickStats world = tickStats(WORLD_PASS_TIMES, worldPassCount);
+        List<String> result = new ArrayList<>();
+        if (sampleCount == 0) {
+            result.add("Waiting for client-loop samples; join a world and keep playing.");
+        } else {
+            result.add(String.format(Locale.ROOT,
+                "Client-loop interval p95: %.1f ms | max observed: %.1f ms",
+                tick.p95Ms, longestTickIntervalNanos / 1_000_000.0));
+            result.add(tick.p95Ms >= 50.0
+                ? "Signal: long client-loop intervals observed; this is NOT tick execution time."
+                : "Signal: no elevated client-loop interval p95 in the current window.");
+        }
+        if (worldPassCount == 0) {
+            result.add("World-pass sample unavailable; enter a loaded world to collect it.");
+        } else {
+            result.add(String.format(Locale.ROOT,
+                "World main-pass CPU p95: %.1f ms | max observed: %.1f ms",
+                world.p95Ms, longestWorldPassNanos / 1_000_000.0));
+            result.add(world.p95Ms >= 33.4
+                ? "Signal: world-render CPU phase is taking notable time; GPU cost is unknown."
+                : "Signal: world-render CPU phase p95 is below 33.4 ms.");
+        }
+        result.add("Interpretation: correlated signals narrow investigation; they do not prove causation.");
+        result.add("Compare frame p95, client-loop interval, world-pass CPU time, entity load and scheduler queue together.");
+        return result;
     }
 
     private static void sendStatus(Consumer<Text> output) {

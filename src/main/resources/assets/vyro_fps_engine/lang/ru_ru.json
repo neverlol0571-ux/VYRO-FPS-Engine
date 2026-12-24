@@ -1,8 +1,0 @@
-{
-  "key.vyro_fps_engine.open_menu": "Открыть меню VYRO",
-  "category.vyro_fps_engine": "VYRO FPS Engine",
-  "key.vyro_fps_engine.waypoints": "Открыть метки VYRO",
-  "key.vyro_fps_engine.quick_waypoint": "Быстрый ввод координат XYZ",
-  "key.vyro_fps_engine.previous_waypoint": "Предыдущая метка",
-  "key.vyro_fps_engine.next_waypoint": "Следующая метка"
-}
