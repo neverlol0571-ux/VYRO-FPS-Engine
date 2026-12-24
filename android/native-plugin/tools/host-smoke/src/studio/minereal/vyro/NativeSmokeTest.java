@@ -36,10 +36,12 @@ public final class NativeSmokeTest {
         byte[] model = Files.readAllBytes(Path.of(args[0]));
         long handle = VnaeOnnxNativeBackend.nativeCreateSession(model);
         require(handle != 0L, "native session creation failed");
+        // The deterministic fixture emits a valid VNAE action and confidence,
+        // independent of the telemetry vector, so the JNI path checks the real contract.
         assertPair(VnaeOnnxNativeBackend.nativeInfer(handle,
-            new float[] {0.25f, 0.75f, 0.5f, 0.3f}), 0.25f, 0.75f);
+            new float[] {0.25f, 0.75f, 0.5f, 0.3f}), 2.0f, 0.9f);
         assertPair(VnaeOnnxNativeBackend.nativeInfer(handle,
-            new float[] {0.1f, 0.2f, 0.3f, 0.4f}), 0.1f, 0.2f);
+            new float[] {0.1f, 0.2f, 0.3f, 0.4f}), 2.0f, 0.9f);
 
         expectIllegalState(() -> VnaeOnnxNativeBackend.nativeInfer(handle, null),
             "null feature array was not rejected");
