@@ -23,6 +23,7 @@ public final class ChunkPreparationCoordinator {
     private static final int MAX_TRACKED_CHUNKS = 8192;
     private static final int MAX_PENDING_CHUNKS = 512;
     private static final int MAX_CHUNKS_PER_SLICE = 8;
+    private static final int MAX_PRIORITY_CANDIDATES_PER_SELECTION = 64;
     private static final long CACHE_WEIGHT_PER_ENTRY = 48L;
 
     private static final Set<Long> LOADED_KEYS = new LinkedHashSet<>();
@@ -175,30 +176,14 @@ public final class ChunkPreparationCoordinator {
                                     double directionX, double directionZ,
                                     long deadlineNanos) {
         long scanStart = System.nanoTime();
-        Long bestKey = null;
-        double bestScore = Double.MAX_VALUE;
-        boolean stoppedByDeadline = false;
-        for (Long key : PENDING) {
-            if (System.nanoTime() >= deadlineNanos) {
-                stoppedByDeadline = true;
-                break;
-            }
-            priorityCandidatesScanned++;
-            long dx = (long) unpackX(key) - playerChunkX;
-            long dz = (long) unpackZ(key) - playerChunkZ;
-            long distanceSquared = dx * dx + dz * dz;
-            double forwardProjection = dx * directionX + dz * directionZ;
-            double forwardBonus = Math.max(0.0, forwardProjection) * 1.5;
-            double score = distanceSquared - forwardBonus;
-            if (score < bestScore) {
-                bestScore = score;
-                bestKey = key;
-            }
-        }
-        if (System.nanoTime() >= deadlineNanos) stoppedByDeadline = true;
-        if (stoppedByDeadline) deadlineScanStops++;
+        ChunkPrioritySelector.Selection selection = ChunkPrioritySelector.select(
+            PENDING, playerChunkX, playerChunkZ, directionX, directionZ,
+            MAX_PRIORITY_CANDIDATES_PER_SELECTION, deadlineNanos);
+        priorityCandidatesScanned += selection.scannedCandidates();
+        if (selection.deadlineReached()) deadlineScanStops++;
         lastPriorityScanNanos = System.nanoTime() - scanStart;
         maxPriorityScanNanos = Math.max(maxPriorityScanNanos, lastPriorityScanNanos);
+        Long bestKey = selection.key();
         if (bestKey != null) PENDING.remove(bestKey);
         return bestKey;
     }
@@ -267,7 +252,8 @@ public final class ChunkPreparationCoordinator {
                 + (lastProfile == null ? " | no profile sample yet" : " | last: " + lastProfile.nonEmptySections()
                     + "/" + lastProfile.sectionCount() + " non-empty sections, random block/fluid tick sections "
                     + lastProfile.randomBlockTickSections() + "/" + lastProfile.randomFluidTickSections()),
-            "Priority scan: candidates " + priorityCandidatesScanned + " | deadline stops " + deadlineScanStops
+            "Priority scan: candidates " + priorityCandidatesScanned + " | cap "
+                + MAX_PRIORITY_CANDIDATES_PER_SELECTION + "/selection | deadline stops " + deadlineScanStops
                 + " | last " + (lastPriorityScanNanos / 1_000_000.0) + " ms | max " + (maxPriorityScanNanos / 1_000_000.0) + " ms",
             "Last profile sample age: " + profileAge
                 + " | point-in-time only; no automatic refresh or block-update invalidation.",
