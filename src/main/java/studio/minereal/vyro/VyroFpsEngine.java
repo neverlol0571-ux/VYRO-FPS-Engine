@@ -1,5 +1,7 @@
 package studio.minereal.vyro;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -215,6 +217,14 @@ public final class VyroFpsEngine implements ClientModInitializer {
     private static void registerCommands() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(ClientCommandManager.literal("vyrofps")
+                .then(ClientCommandManager.literal("triggerdelay")
+                    .then(ClientCommandManager.argument("milliseconds", IntegerArgumentType.integer(0, 200))
+                        .executes(context -> {
+                            int delay = IntegerArgumentType.getInteger(context, "milliseconds");
+                            TriggerBot.setDelayMs(delay);
+                            context.getSource().sendFeedback(Text.literal("Trigger Bot delay: " + delay + " ms"));
+                            return 1;
+                        })))
                 .then(ClientCommandManager.literal("ai")
                     .then(ClientCommandManager.literal("on")
                         .executes(context -> {
