@@ -1147,6 +1147,10 @@ public final class VyroClickGui implements ClientModInitializer {
                 if ("trigger_bot".equals(selected.id)) {
                     draw(context, "Задержка: " + TriggerBot.getDelayMs() + " мс  ·  − / + изменить (0–200 мс)",
                         panelX + 19, footerY + 18, MUTED);
+                } else if ("auto_fish".equals(selected.id)) {
+                    draw(context, "Auto Switch: " + (AutoFish.isAutoSwitch() ? "ON" : "OFF")
+                        + "  ·  Auto Toggle: " + (AutoFish.isAutoToggle() ? "ON" : "OFF"),
+                        panelX + 19, footerY + 18, MUTED);
                 } else {
                     draw(context, !selected.implemented
                         ? "Модуль запланирован; переключатель появится после реализации."
@@ -1270,6 +1274,12 @@ public final class VyroClickGui implements ClientModInitializer {
                     || key == GLFW.GLFW_KEY_EQUAL || key == GLFW.GLFW_KEY_KP_ADD)) {
                 int delta = (key == GLFW.GLFW_KEY_MINUS || key == GLFW.GLFW_KEY_KP_SUBTRACT) ? -10 : 10;
                 TriggerBot.setDelayMs(TriggerBot.getDelayMs() + delta);
+                return true;
+            }
+            if ("auto_fish".equals(selectedDescriptionId)
+                && (key == GLFW.GLFW_KEY_A || key == GLFW.GLFW_KEY_T)) {
+                if (key == GLFW.GLFW_KEY_A) AutoFish.setAutoSwitch(!AutoFish.isAutoSwitch());
+                else AutoFish.setAutoToggle(!AutoFish.isAutoToggle());
                 return true;
             }
             if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
