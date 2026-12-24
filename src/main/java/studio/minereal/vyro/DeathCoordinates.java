@@ -15,6 +15,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.util.Properties;
 
 /** Stores the last locally observed death position; no network or server data is used. */
@@ -68,7 +70,7 @@ public final class DeathCoordinates {
         if (!hasPosition || client.world == null) return false;
         String currentWorld = client.world.getRegistryKey().getValue().toString();
         if (!worldId.equals(currentWorld)) return false;
-        return Waypoints.addNamedCoordinates("Последняя_смерть", deathX, deathY, deathZ, worldId);
+        return Waypoints.addOrUpdateNamedCoordinates("Последняя_смерть", deathX, deathY, deathZ, worldId);
     }
 
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
@@ -99,7 +101,11 @@ public final class DeathCoordinates {
             deathX = Integer.parseInt(properties.getProperty("x", "0"));
             deathY = Integer.parseInt(properties.getProperty("y", "0"));
             deathZ = Integer.parseInt(properties.getProperty("z", "0"));
-            hasPosition = !worldId.isBlank() && Boolean.parseBoolean(properties.getProperty("present", "false"));
+            hasPosition = !worldId.isBlank() && worldId.length() <= 128
+                && !worldId.chars().anyMatch(Character::isISOControl)
+                && Math.abs((long) deathX) <= 30_000_000L
+                && Math.abs((long) deathZ) <= 30_000_000L
+                && Boolean.parseBoolean(properties.getProperty("present", "false"));
         } catch (IOException | NumberFormatException exception) {
             VyroFpsEngine.LOGGER.warn("Could not load VYRO death coordinates", exception);
             hasPosition = false;
@@ -113,13 +119,30 @@ public final class DeathCoordinates {
         properties.setProperty("y", Integer.toString(deathY));
         properties.setProperty("z", Integer.toString(deathZ));
         properties.setProperty("present", Boolean.toString(hasPosition));
+        Path temporary = null;
         try {
-            Files.createDirectories(FILE.getParent());
-            try (OutputStream output = Files.newOutputStream(FILE)) {
+            Path directory = FILE.getParent();
+            Files.createDirectories(directory);
+            temporary = Files.createTempFile(directory, "vyro-death-", ".tmp");
+            try (OutputStream output = Files.newOutputStream(temporary)) {
                 properties.store(output, "VYRO FPS Engine local death coordinates");
+            }
+            try {
+                Files.move(temporary, FILE, StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException exception) {
+                Files.move(temporary, FILE, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException exception) {
             VyroFpsEngine.LOGGER.warn("Could not save VYRO death coordinates", exception);
+        } finally {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException exception) {
+                    VyroFpsEngine.LOGGER.debug("Could not remove temporary VYRO death file", exception);
+                }
+            }
         }
     }
 }
