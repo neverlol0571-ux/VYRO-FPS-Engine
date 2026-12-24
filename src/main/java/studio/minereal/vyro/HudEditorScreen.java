@@ -12,11 +12,11 @@ import java.util.List;
 public final class HudEditorScreen extends Screen {
     private static final int ORANGE = 0xFFF97316;
     private static final List<Element> ELEMENTS = List.of(
-        new Element("equipment", "ARMOR / EFFECTS", 126, 104, Anchor.TOP_LEFT),
-        new Element("performance", "PERFORMANCE", 174, 54, Anchor.BOTTOM_LEFT),
-        new Element("readiness", "READINESS", 120, 49, Anchor.BOTTOM_LEFT),
+        new Element("equipment", "ARMOR / EFFECTS", 150, 128, Anchor.TOP_LEFT),
+        new Element("performance", "PERFORMANCE", 294, 59, Anchor.BOTTOM_LEFT),
+        new Element("readiness", "READINESS", 112, 43, Anchor.BOTTOM_LEFT),
         new Element("fps", "FPS COUNTER", 94, 20, Anchor.BOTTOM_CENTER),
-        new Element("crop", "SMART FARM", 156, 36, Anchor.CENTER)
+        new Element("crop", "SMART FARM", 190, 31, Anchor.CENTER)
     );
 
     private Element dragging;
