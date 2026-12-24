@@ -1116,7 +1116,7 @@ public final class VyroClickGui implements ClientModInitializer {
                     context.fill(cardLeft, y, cardRight, y + rowHeight - 2, 0xAA382516);
                     context.fill(cardLeft, y, cardLeft + 2, y + rowHeight - 2, ORANGE);
                 } else if (hovered) context.fill(cardLeft, y, cardRight, y + rowHeight - 2, 0x663B3544);
-                else if ((visibleRow & 1) == 1) context.fill(cardLeft, y, cardRight, y + rowHeight - 2, 0x241FFFFFF);
+                else if ((visibleRow & 1) == 1) context.fill(cardLeft, y, cardRight, y + rowHeight - 2, 0x241F1F2F);
                 int indicator = feature.enabled ? GREEN : feature.implemented ? 0xFF77717F : 0xFF555555;
                 context.fill(cardLeft + 5, y + 6, cardLeft + 7, y + rowHeight - 8, indicator);
                 draw(context, feature.title, panelX + 23, y + 8, feature.implemented ? WHITE : 0xFFB0B0B0);
