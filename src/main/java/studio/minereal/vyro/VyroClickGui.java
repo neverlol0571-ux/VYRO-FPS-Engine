@@ -979,6 +979,12 @@ public final class VyroClickGui implements ClientModInitializer {
             addDrawableChild(searchField);
         }
 
+        private static boolean isActionFeature(String id) {
+            return "module_search".equals(id) || "keybind_manager".equals(id)
+                || "quick_profiles".equals(id) || "hud_scale".equals(id)
+                || "hud_editor".equals(id);
+        }
+
         private List<Feature> filteredFeatures() {
             String query = searchField == null ? "" : searchField.getText().trim().toLowerCase(java.util.Locale.ROOT);
             return FEATURES.values().stream()
@@ -1029,7 +1035,9 @@ public final class VyroClickGui implements ClientModInitializer {
                 context.fill(panelX + 12, y, panelX + 14, y + rowHeight - 2,
                     feature.enabled ? GREEN : feature.implemented ? MUTED : 0xFF555555);
                 draw(context, feature.title, panelX + 21, y + 6, feature.implemented ? WHITE : 0xFFB0B0B0);
-                String state = feature.implemented ? (feature.enabled ? "ON" : "OFF") : "В РАЗРАБОТКЕ";
+                String state = !feature.implemented ? "В РАЗРАБОТКЕ"
+                    : isActionFeature(feature.id) ? "ОТКРЫТЬ"
+                    : (feature.enabled ? "ON" : "OFF");
                 drawRight(context, state, panelX + panelWidth - 21, y + 6,
                     feature.enabled ? GREEN : feature.implemented ? MUTED : ORANGE);
             }
@@ -1040,8 +1048,10 @@ public final class VyroClickGui implements ClientModInitializer {
             Feature selected = selectedDescriptionId == null ? null : FEATURES.get(selectedDescriptionId);
             if (selected != null) {
                 draw(context, selected.title + ": " + selected.description, panelX + 19, footerY + 5, WHITE);
-                draw(context, selected.implemented ? "ЛКМ — переключить  •  ПКМ — описание"
-                    : "Модуль запланирован; переключатель появится после реализации.", panelX + 19, footerY + 18, MUTED);
+                draw(context, !selected.implemented
+                    ? "Модуль запланирован; переключатель появится после реализации."
+                    : isActionFeature(selected.id) ? "ЛКМ — открыть или перейти к функции  •  ПКМ — описание"
+                    : "ЛКМ — переключить  •  ПКМ — описание", panelX + 19, footerY + 18, MUTED);
             } else if (visible.isEmpty()) {
                 draw(context, "Ничего не найдено. Измени запрос поиска.", panelX + 19, footerY + 10, MUTED);
             } else {
@@ -1078,6 +1088,11 @@ public final class VyroClickGui implements ClientModInitializer {
                     Feature feature = visible.get(index);
                     selectedDescriptionId = feature.id;
                     if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) return true;
+                    if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "module_search".equals(feature.id)) {
+                        if (searchField != null) searchField.setFocused(true);
+                        selectedDescriptionId = feature.id;
+                        return true;
+                    }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "keybind_manager".equals(feature.id)) {
                         MinecraftClient.getInstance().setScreen(new KeybindScreen());
                         return true;
