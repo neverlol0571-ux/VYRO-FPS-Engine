@@ -159,6 +159,7 @@ public final class VyroClickGui implements ClientModInitializer {
         CombatHud.setHitIndicatorEnabled(isEnabled("hit_indicator"));
         CombatHud.setCombatTimerEnabled(isEnabled("combat_timer"));
         CombatHud.setReachEnabled(isEnabled("reach_display"));
+        CombatHud.setTargetInfoEnabled(isEnabled("target_info"));
         AutoSprint.initialize();
         AutoSprint.setEnabled(isEnabled("auto_sprint"));
         FieldReadinessOverlay.setEnabled(isEnabled("readiness_panel"));
@@ -257,6 +258,8 @@ public final class VyroClickGui implements ClientModInitializer {
             CombatHud.setCombatTimerEnabled(enabled);
         } else if ("reach_display".equals(feature.id)) {
             CombatHud.setReachEnabled(enabled);
+        } else if ("target_info".equals(feature.id)) {
+            CombatHud.setTargetInfoEnabled(enabled);
         } else if ("auto_sprint".equals(feature.id)) {
             AutoSprint.setEnabled(enabled);
         } else if ("freeze_monitor".equals(feature.id)) {
@@ -290,7 +293,7 @@ public final class VyroClickGui implements ClientModInitializer {
         String normalized = profile == null ? "CUSTOM" : profile.toUpperCase(java.util.Locale.ROOT);
         java.util.Set<String> enabled = switch (normalized) {
             case "PVP" -> java.util.Set.of("armor_hud", "weapon_hud", "potion_tracker",
-                "cps_counter", "reach_display", "hit_indicator", "totem_counter",
+                "cps_counter", "reach_display", "target_info", "hit_indicator", "totem_counter",
                 "combat_timer", "auto_sprint", "fps_counter", "readiness_panel");
             case "PVE" -> java.util.Set.of("armor_hud", "potion_tracker", "smart_farm",
                 "mining_helper", "durability_warning", "death_coordinates", "waypoints",
@@ -340,6 +343,7 @@ public final class VyroClickGui implements ClientModInitializer {
         else if ("hit_indicator".equals(feature.id)) CombatHud.setHitIndicatorEnabled(feature.enabled);
         else if ("combat_timer".equals(feature.id)) CombatHud.setCombatTimerEnabled(feature.enabled);
         else if ("reach_display".equals(feature.id)) CombatHud.setReachEnabled(feature.enabled);
+        else if ("target_info".equals(feature.id)) CombatHud.setTargetInfoEnabled(feature.enabled);
         else if ("auto_sprint".equals(feature.id)) AutoSprint.setEnabled(feature.enabled);
         else if ("freeze_monitor".equals(feature.id)) PerformanceHud.setFrameMonitorEnabled(feature.enabled);
         else if ("memory_monitor".equals(feature.id)) PerformanceHud.setMemoryMonitorEnabled(feature.enabled);

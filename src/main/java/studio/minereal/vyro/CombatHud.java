@@ -123,6 +123,10 @@ public final class CombatHud {
         reachEnabled = enabled;
     }
 
+    public static void setTargetInfoEnabled(boolean enabled) {
+        targetInfoEnabled = enabled;
+    }
+
     public static void setCombatTimerEnabled(boolean enabled) {
         combatTimerEnabled = enabled;
         lastCombatAtMillis = 0L;
@@ -169,6 +173,11 @@ public final class CombatHud {
 
         int centerX = client.getWindow().getScaledWidth() / 2;
         int centerY = client.getWindow().getScaledHeight() / 2;
+
+        if (targetInfoEnabled && client.crosshairTarget instanceof EntityHitResult hit
+            && hit.getEntity() instanceof LivingEntity living) {
+            renderTargetInfo(context, client, living, centerX);
+        }
 
         if (reachEnabled && client.crosshairTarget instanceof EntityHitResult hit) {
             double distance = client.player.distanceTo(hit.getEntity());
