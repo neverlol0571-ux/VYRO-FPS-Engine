@@ -10,19 +10,16 @@ The bridge receives only small numeric telemetry snapshots. It must never receiv
 
 ## Java-facing JNI surface
 
-Planned inference methods:
+Implemented JNI methods:
 
-- `nativeCreate(String modelPath, long memoryLimitBytes, int intraOpThreads)` returns an opaque non-zero handle or zero on failure.
-- `nativeInfer(long handle, float[] features)` returns exactly two finite floats: `[actionId, confidence]`; malformed output is rejected.
-- `nativeDestroy(long handle)` releases the session and all native allocations. It is idempotent for a zero/invalid handle.
-
-Implemented diagnostics:
-
+- `nativeCreateSession(byte[] modelBytes)` creates a CPU-only ONNX Runtime session from an in-memory model and returns an opaque non-zero handle; invalid models or session-creation failures are rejected.
+- `nativeInfer(long handle, float[] features)` accepts the fixed four-feature input and returns exactly two floats: `[actionId, confidence]`; malformed input/output and invalid handles are rejected with Java exceptions.
+- `nativeDestroySession(long handle)` releases the session and native allocations. Java-side close is idempotent and clears the handle before destruction.
 - `nativeProtocolVersion()` reports the JNI protocol version.
 - `nativeCapabilities()` currently returns zero.
-- `nativeOnnxRuntimeVersion()` dynamically opens the packaged runtime, verifies required function pointers in the pinned `OrtApi` table, and reads `OrtApiBase::GetVersionString`. It does not create an ORT environment/session and is not an inference capability.
+- `nativeOnnxRuntimeVersion()` dynamically opens the packaged runtime, verifies required function pointers in the pinned `OrtApi` table, and reads `OrtApiBase::GetVersionString`.
 
-Capability bit 0 MUST remain clear until create/infer/destroy succeeds against a known ONNX test model on Android.
+The deterministic host JNI smoke test exercises create/infer/repeat/destroy and malformed-input rejection. This does not prove that the bridge can be loaded through MojoLauncher's Android native-plugin path. Capability bit 0 MUST remain clear until the same known-model lifecycle test succeeds inside the actual Android/MojoLauncher process. No model provider or model weights are bundled, and normal client startup does not load the JNI library.
 
 ## Version 1 feature vector
 
