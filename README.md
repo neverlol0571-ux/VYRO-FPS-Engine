@@ -70,7 +70,7 @@ Client tick intervals are not FPS. HUD frame intervals are observations taken wh
 - Network/stutter attribution and optional-work recovery.
 - Tick-stall attribution and chunk/world-load diagnostics.
 - Optional adaptive controller, disabled until measurements and explicit user opt-in.
-- In-game diagnostics screen and exportable report.
+- Compact in-game frame and JVM heap HUD monitors (toggle independently in the Performance category; telemetry text refreshes twice per second).\n- Full diagnostics screen and exportable report.
 - Device testing on the target Android launcher before any performance claims.
 
 ## Build and validation
