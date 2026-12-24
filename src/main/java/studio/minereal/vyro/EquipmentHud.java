@@ -13,6 +13,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -22,7 +23,7 @@ import java.util.List;
 public final class EquipmentHud {
     private static final String MOD_ID = "vyro_fps_engine";
     private static final List<String> armorLines = new ArrayList<>(4);
-    private static final List<String> potionLines = new ArrayList<>();
+    private static final List<PotionLine> potionLines = new ArrayList<>();
     private static String handLine = "";
     private static String totemLine = "";
     private static String durabilityWarningLine = "";
@@ -84,9 +85,15 @@ public final class EquipmentHud {
             for (var effect : client.player.getStatusEffects()) {
                 String name = effect.getEffectType().value().getName().getString();
                 int ticks = effect.getDuration();
-                String time = ticks < 0 ? "∞" : formatDuration(ticks / 20);
-                potionLines.add(name + "  " + time);
+                int seconds = ticks < 0 ? Integer.MAX_VALUE : ticks / 20;
+                String time = ticks < 0 ? "∞" : formatDuration(seconds);
+                int amplifier = effect.getAmplifier();
+                String level = amplifier > 0 ? " " + romanLevel(amplifier + 1) : "";
+                int color = seconds <= 10 ? 0xFFFF5555 : seconds <= 30 ? 0xFFFFB347 : 0xFFF5F5F5;
+                potionLines.add(new PotionLine(name + level + "  " + time, color, seconds));
             }
+            potionLines.sort(Comparator.comparingInt(PotionLine::seconds));
+            if (potionLines.size() > 8) potionLines.subList(8, potionLines.size()).clear();
         }
 
         if (totemsEnabled) {
@@ -113,6 +120,23 @@ public final class EquipmentHud {
     private static String formatDuration(int seconds) {
         return String.format("%d:%02d", seconds / 60, seconds % 60);
     }
+
+    private static String romanLevel(int level) {
+        return switch (level) {
+            case 2 -> "II";
+            case 3 -> "III";
+            case 4 -> "IV";
+            case 5 -> "V";
+            case 6 -> "VI";
+            case 7 -> "VII";
+            case 8 -> "VIII";
+            case 9 -> "IX";
+            case 10 -> "X";
+            default -> Integer.toString(level);
+        };
+    }
+
+    private record PotionLine(String text, int color, int seconds) {}
 
     private static void addArmorLine(String label, ItemStack stack) {
         if (!stack.isEmpty()) armorLines.add(label + " " + shortName(stack) + durabilityText(stack));
@@ -172,11 +196,12 @@ public final class EquipmentHud {
         }
         if (potionsEnabled && !potionLines.isEmpty()) {
             int potionY = y + lineCount * lineHeight + 3;
-            context.drawTextWithShadow(client.textRenderer, Text.literal("EFFECTS"),
-                x, potionY, 0xFFA3E635);
+            context.drawTextWithShadow(client.textRenderer,
+                Text.literal("EFFECTS (" + potionLines.size() + ")"), x, potionY, 0xFFA3E635);
             for (int i = 0; i < potionLines.size(); i++) {
-                context.drawTextWithShadow(client.textRenderer, Text.literal(potionLines.get(i)),
-                    x, potionY + (i + 1) * lineHeight, 0xFFF5F5F5);
+                PotionLine line = potionLines.get(i);
+                context.drawTextWithShadow(client.textRenderer, Text.literal(line.text()),
+                    x, potionY + (i + 1) * lineHeight, line.color());
             }
         }
     }
