@@ -47,7 +47,7 @@ public final class VyroClickGui implements ClientModInitializer {
     private static final int PANEL_ALT = 0xFF202020;
 
     private static final Map<String, Feature> FEATURES = new LinkedHashMap<>();
-    private static final KeyBinding.Category KEY_CATEGORY = KEY_CATEGORY;
+    private static final KeyBinding.Category KEY_CATEGORY = KeyBinding.Category.create(Identifier.of(MOD_ID, "main"));
     private static final List<String> CATEGORIES = List.of("PvP", "PvE", "Интерфейс", "Производительность");
     private static KeyBinding openMenuKey;
     private static KeyBinding openWaypointKey;
