@@ -15,13 +15,14 @@ import net.minecraft.entity.player.PlayerEntity;
  * no packets, movement spoofing, or server-side state manipulation are used.
  */
 public final class AutoSprint {
-    private static final long DOUBLE_TAP_WINDOW_MS = 320L;
+    private static final long TAP_SEQUENCE_WINDOW_MS = 420L;
     private static final String MOD_ID = "vyro_fps_engine";
     private static boolean enabled;
     private static boolean walkMode;
     private static boolean forwardWasDown;
     private static boolean autoStartedSprint;
     private static long lastForwardPress;
+    private static int forwardTapCount;
 
     private AutoSprint() {}
 
@@ -39,6 +40,7 @@ public final class AutoSprint {
         walkMode = false;
         forwardWasDown = false;
         lastForwardPress = 0L;
+        forwardTapCount = 0;
         if (!value) stopOwnedSprint(MinecraftClient.getInstance().player);
         autoStartedSprint = false;
     }
@@ -61,12 +63,30 @@ public final class AutoSprint {
         long now = System.currentTimeMillis();
 
         if (forwardDown && !forwardWasDown) {
-            if (lastForwardPress != 0L && now - lastForwardPress <= DOUBLE_TAP_WINDOW_MS) {
-                walkMode = !walkMode;
-                lastForwardPress = 0L;
+            if (lastForwardPress == 0L || now - lastForwardPress > TAP_SEQUENCE_WINDOW_MS) {
+                forwardTapCount = 1;
             } else {
-                lastForwardPress = now;
+                forwardTapCount++;
             }
+            lastForwardPress = now;
+
+            // Triple-tap W explicitly disables automatic sprint (walk mode).
+            if (forwardTapCount >= 3) {
+                walkMode = true;
+                forwardTapCount = 0;
+                lastForwardPress = 0L;
+                stopOwnedSprint(player);
+            }
+        }
+        // A double-tap enables automatic sprint. Delay the decision until the
+        // sequence window closes so a third tap can take precedence.
+        if (forwardTapCount == 2 && now - lastForwardPress > TAP_SEQUENCE_WINDOW_MS) {
+            walkMode = false;
+            forwardTapCount = 0;
+            lastForwardPress = 0L;
+        } else if (forwardTapCount == 1 && now - lastForwardPress > TAP_SEQUENCE_WINDOW_MS) {
+            forwardTapCount = 0;
+            lastForwardPress = 0L;
         }
         forwardWasDown = forwardDown;
 
@@ -94,7 +114,7 @@ public final class AutoSprint {
     private static void renderStatus(DrawContext context, RenderTickCounter tickCounter) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (!enabled || client.player == null || client.options.hudHidden) return;
-        String status = walkMode ? "VYRO  WALK MODE" : "VYRO  AUTO SPRINT";
+        String status = walkMode ? "WALK MODE" : "AUTO SPRINT";
         int color = walkMode ? 0xFFF97316 : 0xFFA3E635;
         int x = client.getWindow().getScaledWidth() - client.textRenderer.getWidth(status) - 8;
         context.drawTextWithShadow(client.textRenderer, Text.literal(status), x, 8, color);
