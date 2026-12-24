@@ -851,6 +851,7 @@ public final class VyroClickGui implements ClientModInitializer {
                 previousWaypointKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_LEFT_BRACKET));
                 nextWaypointKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_RIGHT_BRACKET));
                 saveDeathWaypointKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_K));
+                triggerBotKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(GLFW.GLFW_KEY_B));
                 KeyBinding.updateKeysByCode();
                 MinecraftClient.getInstance().options.write();
                 feedback = "Все клавиши восстановлены по умолчанию.";
