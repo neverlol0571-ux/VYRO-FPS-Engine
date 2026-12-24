@@ -56,6 +56,7 @@ public final class VyroClickGui implements ClientModInitializer {
     private static KeyBinding previousWaypointKey;
     private static KeyBinding nextWaypointKey;
     private static KeyBinding saveDeathWaypointKey;
+    private static KeyBinding triggerBotKey;
     private static Path configPath;
     private static String activeProfile = "CUSTOM";
     private static boolean initialized;
@@ -72,7 +73,8 @@ public final class VyroClickGui implements ClientModInitializer {
         add("totem_counter", "PvP", "Totem Counter", "Показывает количество тотемов в инвентаре.", true);
         add("combat_timer", "PvP", "Combat Timer", "Показывает таймер после последнего нанесённого или полученного удара.", true);
         add("attack_cooldown", "PvP", "Attack Cooldown", "Показывает готовность обычной атаки Minecraft.", true);
-        add("auto_sprint", "PvP", "Auto Sprint", "Автоматический бег; двойное нажатие W переключает режим ходьбы.", true);
+        add("auto_sprint", "PvP", "Auto Sprint", "Автоматический бег; двойное нажатие W включает, тройное выключает.", true);
+        add("trigger_bot", "PvP", "Trigger Bot", "Автоматическая обычная атака по игроку под прицелом с настраиваемой задержкой 0–200 мс.", true);
 
         add("block_inspector", "PvE", "Block Inspector", "Показывает название блока под прицелом и его координаты.", true);
         add("food_status", "PvE", "Food Status", "Показывает уровень голода и насыщение игрока.", true);
@@ -159,6 +161,12 @@ public final class VyroClickGui implements ClientModInitializer {
             GLFW.GLFW_KEY_K,
             KEY_CATEGORY
         ));
+        triggerBotKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.vyro_fps_engine.trigger_bot",
+            InputUtil.Type.KEYSYM,
+            GLFW.GLFW_KEY_B,
+            KEY_CATEGORY
+        ));
 
         HudLayout.initialize();
         FieldReadinessOverlay.initialize();
@@ -197,6 +205,8 @@ public final class VyroClickGui implements ClientModInitializer {
         CombatHud.setTargetInfoEnabled(isEnabled("target_info"));
         AutoSprint.initialize();
         AutoSprint.setEnabled(isEnabled("auto_sprint"));
+        TriggerBot.initialize();
+        TriggerBot.setEnabled(isEnabled("trigger_bot"));
         FieldReadinessOverlay.setEnabled(isEnabled("readiness_panel"));
         PerformanceHud.initialize();
         PerformanceHud.setFrameMonitorEnabled(isEnabled("freeze_monitor"));
@@ -212,11 +222,16 @@ public final class VyroClickGui implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openMenuKey.wasPressed()) {
-                if (client.currentScreen instanceof ClickScreen) {
+                if (client.currentScreen != null
+                    && client.currentScreen.getClass().getName().startsWith("studio.minereal.vyro.VyroClickGui$")) {
                     client.setScreen(null);
                 } else if (client.currentScreen == null) {
                     client.setScreen(new ClickScreen());
                 }
+            }
+            while (triggerBotKey.wasPressed()) {
+                Feature trigger = FEATURES.get("trigger_bot");
+                if (trigger != null) setEnabled(trigger, !trigger.enabled);
             }
             while (openWaypointKey.wasPressed()) {
                 if (client.currentScreen == null) client.setScreen(new WaypointScreen());
@@ -407,6 +422,7 @@ public final class VyroClickGui implements ClientModInitializer {
         else if ("reach_display".equals(feature.id)) CombatHud.setReachEnabled(feature.enabled);
         else if ("target_info".equals(feature.id)) CombatHud.setTargetInfoEnabled(feature.enabled);
         else if ("auto_sprint".equals(feature.id)) AutoSprint.setEnabled(feature.enabled);
+        else if ("trigger_bot".equals(feature.id)) TriggerBot.setEnabled(feature.enabled);
         else if ("freeze_monitor".equals(feature.id)) PerformanceHud.setFrameMonitorEnabled(feature.enabled);
         else if ("memory_monitor".equals(feature.id)) PerformanceHud.setMemoryMonitorEnabled(feature.enabled);
         else if ("entity_load_monitor".equals(feature.id)) PerformanceHud.setEntityMonitorEnabled(feature.enabled);
@@ -766,7 +782,8 @@ public final class VyroClickGui implements ClientModInitializer {
             new KeyEntry("quick_waypoint", "Быстрый ввод XYZ", quickWaypointInputKey),
             new KeyEntry("previous_waypoint", "Предыдущая метка", previousWaypointKey),
             new KeyEntry("next_waypoint", "Следующая метка", nextWaypointKey),
-            new KeyEntry("save_death_waypoint", "Сохранить последнюю смерть как метку", saveDeathWaypointKey)
+            new KeyEntry("save_death_waypoint", "Сохранить последнюю смерть как метку", saveDeathWaypointKey),
+            new KeyEntry("trigger_bot", "Trigger Bot: вкл./выкл.", triggerBotKey)
         );
 
         KeybindScreen() { super(Text.literal("VYRO Keybind Manager")); }
