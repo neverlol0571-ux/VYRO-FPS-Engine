@@ -59,7 +59,7 @@ public final class FoodStatusHud {
 
         int saturationFilled = Math.round(barWidth * saturation / 20.0f);
         boolean critical = foodLevel <= 6;
-        context.fill(x - 5, y - 4, x + 111, y + 48, 0xB0101018);
+        // Transparent food status background.
         context.fill(x - 5, y - 4, x - 2, y + 48, critical ? 0xFFFF5555 : 0xFFF97316);
         context.drawTextWithShadow(client.textRenderer, Text.literal(food), x, y, color);
         context.drawTextWithShadow(client.textRenderer, Text.literal(sat), x, y + 13, 0xFFD8D2E2);

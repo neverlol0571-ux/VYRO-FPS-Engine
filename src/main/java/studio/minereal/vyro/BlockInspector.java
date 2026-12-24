@@ -91,7 +91,7 @@ public final class BlockInspector {
         int x = position[0];
         int y = position[1];
 
-        context.fill(x, y, x + width, y + height, 0xC9101018);
+        // Transparent block inspector background.
         context.fill(x, y, x + 2, y + height, 0xFFF97316);
         context.drawTextWithShadow(client.textRenderer, Text.literal(cachedName),
             x + 7, y + 5, 0xFFF5F5F5);

@@ -161,7 +161,7 @@ public final class CombatHud {
         int panelHeight = 38;
         int x = centerX - panelWidth / 2;
         int y = 34;
-        context.fill(x, y, x + panelWidth, y + panelHeight, 0xC9101018);
+        // Transparent combat HUD panel background.
         context.fill(x, y, x + panelWidth, y + 2, 0xFFF97316);
         context.drawTextWithShadow(client.textRenderer, Text.literal(name), x + 6, y + 5, 0xFFF5F5F5);
         context.drawTextWithShadow(client.textRenderer, Text.literal(stats), x + 6, y + 17, 0xFFD8D2E2);
@@ -191,7 +191,7 @@ public final class CombatHud {
             String value = String.format(java.util.Locale.ROOT, "REACH  %.2fm", distance);
             int width = client.textRenderer.getWidth(value);
             int x = centerX - width / 2;
-            context.fill(x - 4, statusY - 2, x + width + 4, statusY + client.textRenderer.fontHeight + 2, 0x99000000);
+            context.fill(x - 4, statusY - 2, x + width + 4, statusY + client.textRenderer.fontHeight + 2, 0x00000000);
             context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, statusY, 0xFFF5F5F5);
             statusY += 16;
         }
@@ -211,7 +211,7 @@ public final class CombatHud {
             String value = "CPS  L " + leftCps + "  R " + rightCps;
             int width = client.textRenderer.getWidth(value);
             int x = centerX - width / 2;
-            context.fill(x - 4, statusY - 2, x + width + 4, statusY + client.textRenderer.fontHeight + 2, 0x99000000);
+            context.fill(x - 4, statusY - 2, x + width + 4, statusY + client.textRenderer.fontHeight + 2, 0x00000000);
             context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, statusY, 0xFFF5F5F5);
             statusY += 16;
         }
@@ -223,7 +223,7 @@ public final class CombatHud {
                 String value = String.format(java.util.Locale.ROOT, "COMBAT  %.1fs", remaining / 1000.0);
                 int width = client.textRenderer.getWidth(value);
                 int x = centerX - width / 2;
-                context.fill(x - 4, statusY - 2, x + width + 4, statusY + client.textRenderer.fontHeight + 2, 0x99000000);
+                context.fill(x - 4, statusY - 2, x + width + 4, statusY + client.textRenderer.fontHeight + 2, 0x00000000);
                 context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, statusY, 0xFFF97316);
                 statusY += 16;
             } else {
@@ -236,7 +236,7 @@ public final class CombatHud {
             String value = String.format(java.util.Locale.ROOT, "ATTACK  %d%%", Math.round(progress * 100.0f));
             int width = Math.max(88, client.textRenderer.getWidth(value));
             int x = centerX - width / 2;
-            context.fill(x - 4, statusY - 2, x + width + 4, statusY + 21, 0x99000000);
+            context.fill(x - 4, statusY - 2, x + width + 4, statusY + 21, 0x00000000);
             context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, statusY, 0xFFF5F5F5);
             int barY = statusY + 12;
             context.fill(x, barY, x + width, barY + 4, 0xFF393342);

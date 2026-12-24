@@ -303,7 +303,7 @@ public final class Waypoints {
         int textWidth = client.textRenderer.getWidth(value);
         int x = Math.max(4, client.getWindow().getScaledWidth() - textWidth - 24);
         int y = 8;
-        context.fill(x - 5, y - 3, x + textWidth + 15, y + 15, 0xB0101010);
+        // Transparent waypoint label background.
         context.fill(x - 5, y - 3, x - 2, y + 15, 0xFFF97316);
         context.fill(x + textWidth + 4, y + 2, x + textWidth + 10, y + 8, 0xFFFF8A24);
         context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y, 0xFFF5F5F5);

@@ -71,7 +71,7 @@ public final class PerformanceHud {
         int x = position[0];
         int y = position[1];
 
-        context.fill(x, y, x + panelWidth, y + panelHeight, 0xD0101018);
+        // Transparent performance HUD background.
         context.fill(x, y, x + 3, y + panelHeight, ORANGE);
         context.drawTextWithShadow(client.textRenderer, Text.literal("VYRO PERFORMANCE"),
             x + 8, y + 5, ORANGE);

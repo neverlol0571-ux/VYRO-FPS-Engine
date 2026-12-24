@@ -66,7 +66,7 @@ public final class FieldReadinessOverlay {
             width, height, screenWidth, screenHeight);
         int x = position[0];
         int y = position[1];
-        context.fill(x, y, x + width, y + height, 0xA9161022);
+        // Transparent readiness panel background.
         context.fill(x, y, x + 2, y + height, 0xFFFF8A35);
 
         String health = cachedHealthHalfHearts < 0

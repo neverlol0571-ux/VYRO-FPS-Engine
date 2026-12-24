@@ -165,7 +165,7 @@ public final class MiniMapHud {
         int top = 7;
         int frameWidth = MAP_SIZE + 12;
         int frameHeight = MAP_SIZE + 29;
-        context.fill(left, top, left + frameWidth, top + frameHeight, 0xD9101118);
+        // Transparent minimap panel background.
         context.fill(left, top, left + frameWidth, top + 2, 0xFFFF7A18);
         context.drawTextWithShadow(client.textRenderer,
             net.minecraft.text.Text.literal("VYRO MAP  •  12 CHUNKS"),
@@ -173,7 +173,7 @@ public final class MiniMapHud {
 
         int mapLeft = left + 6;
         int mapTop = top + 17;
-        context.fill(mapLeft - 1, mapTop - 1, mapLeft + MAP_SIZE + 1, mapTop + MAP_SIZE + 1, 0xFF34343A);
+        // Transparent minimap border.
         for (int x = 0; x < MAP_SIDE; x++) {
             for (int z = 0; z < MAP_SIDE; z++) {
                 int px = mapLeft + x;
@@ -232,7 +232,7 @@ public final class MiniMapHud {
     public static void renderMapOnly(DrawContext context, int mapLeft, int mapTop, int cellSize) {
         int pixelSize = Math.max(2, Math.min(CELL, cellSize));
         int previewSize = SIDE * pixelSize;
-        context.fill(mapLeft - 1, mapTop - 1, mapLeft + previewSize + 1, mapTop + previewSize + 1, 0xFF34343A);
+        // Transparent minimap preview border.
         for (int chunkX = 0; chunkX < SIDE; chunkX++) {
             for (int chunkZ = 0; chunkZ < SIDE; chunkZ++) {
                 int sourceX = chunkX * CELL + CELL / 2;

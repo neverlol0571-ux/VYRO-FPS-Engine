@@ -44,8 +44,8 @@ public final class VyroClickGui implements ClientModInitializer {
     private static final int GREEN = 0xFFA3E635;
     private static final int WHITE = 0xFFF5F5F5;
     private static final int MUTED = 0xFF9CA3AF;
-    private static final int PANEL = 0xF0111111;
-    private static final int PANEL_ALT = 0xFF202020;
+    private static final int PANEL = 0x80111111; // 50% opacity
+    private static final int PANEL_ALT = 0x00202020; // transparent
 
     private static final Map<String, Feature> FEATURES = new LinkedHashMap<>();
     private static final KeyBinding.Category KEY_CATEGORY = KeyBinding.Category.create(Identifier.of(MOD_ID, "controls"));
@@ -575,7 +575,7 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            context.fill(0, 0, width, height, 0xA9000000);
+            // Transparent screen overlay: keep the world visible.
             context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL);
             context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
             context.drawTextWithShadow(textRenderer, Text.literal("VYRO  WAYPOINTS"),
@@ -790,7 +790,7 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            context.fill(0, 0, width, height, 0xB9000000);
+            // Transparent screen overlay: keep the world visible.
             panelWidth = Math.min(390, width - 20);
             panelHeight = Math.min(300, height - 20);
             panelX = (width - panelWidth) / 2;
@@ -916,7 +916,7 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            context.fill(0, 0, width, height, 0xB9000000);
+            // Transparent screen overlay: keep the world visible.
             panelWidth = Math.min(390, width - 20);
             panelHeight = Math.min(220, height - 20);
             panelX = (width - panelWidth) / 2;
@@ -1008,8 +1008,8 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         protected void init() {
-            panelWidth = Math.max(180, Math.min(width - 16, (int) (width * 0.90)));
-            panelHeight = Math.max(150, Math.min(height - 16, (int) (height * 0.82)));
+            panelWidth = Math.max(180, Math.min(width - 16, (int) (width * 0.67)));
+            panelHeight = Math.max(150, Math.min(height - 16, (int) (height * 0.67)));
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
             searchField = new TextFieldWidget(textRenderer, panelX + 12, panelY + 62,
@@ -1041,9 +1041,9 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            context.fill(0, 0, width, height, 0xA9000000);
-            panelWidth = Math.max(180, Math.min(width - 16, (int) (width * 0.90)));
-            panelHeight = Math.max(150, Math.min(height - 16, (int) (height * 0.82)));
+            // Transparent screen overlay: keep the world visible.
+            panelWidth = Math.max(180, Math.min(width - 16, (int) (width * 0.67)));
+            panelHeight = Math.max(150, Math.min(height - 16, (int) (height * 0.67)));
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
             if (searchField != null) searchField.setPosition(panelX + 12, panelY + 62);
@@ -1058,7 +1058,7 @@ public final class VyroClickGui implements ClientModInitializer {
                 String category = CATEGORIES.get(i);
                 int x = panelX + 12 + i * tabWidth;
                 boolean selected = category.equals(selectedCategory);
-                context.fill(x, tabY, x + tabWidth - 4, tabY + 20, selected ? 0xFF3A2416 : PANEL_ALT);
+                // Transparent tab surface; orange underline marks selection.
                 if (selected) context.fill(x, tabY + 18, x + tabWidth - 4, tabY + 20, ORANGE);
                 drawCentered(context, category, x + (tabWidth - 4) / 2, tabY + 6, selected ? WHITE : MUTED);
             }
@@ -1075,8 +1075,7 @@ public final class VyroClickGui implements ClientModInitializer {
                 boolean hovered = mouseX >= panelX + 12 && mouseX <= panelX + panelWidth - 12
                     && mouseY >= y && mouseY < y + rowHeight;
                 boolean keyboardSelected = feature.id.equals(selectedDescriptionId);
-                context.fill(panelX + 12, y, panelX + panelWidth - 12, y + rowHeight - 2,
-                    hovered || keyboardSelected ? 0xFF292929 : (visibleRow % 2 == 0 ? 0xFF1B1B1B : 0xFF161616));
+                // Transparent feature rows; status indicators remain colored.
                 context.fill(panelX + 12, y, panelX + 14, y + rowHeight - 2,
                     feature.enabled ? GREEN : feature.implemented ? MUTED : 0xFF555555);
                 draw(context, feature.title, panelX + 21, y + 6, feature.implemented ? WHITE : 0xFFB0B0B0);
@@ -1089,7 +1088,7 @@ public final class VyroClickGui implements ClientModInitializer {
             context.disableScissor();
 
             int footerY = panelY + panelHeight - 43;
-            context.fill(panelX + 12, footerY, panelX + panelWidth - 12, footerY + 32, 0xFF1B1B1B);
+            // Transparent footer surface.
             Feature selected = selectedDescriptionId == null ? null : FEATURES.get(selectedDescriptionId);
             if (selected != null) {
                 draw(context, selected.title + ": " + selected.description, panelX + 19, footerY + 5, WHITE);

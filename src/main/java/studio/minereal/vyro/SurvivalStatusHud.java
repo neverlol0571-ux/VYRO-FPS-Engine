@@ -54,7 +54,7 @@ public final class SurvivalStatusHud {
         int x = 8;
         int y = 8;
         int width = 94;
-        context.fill(x - 5, y - 4, x + width + 5, y + 25, 0xB0101018);
+        // Transparent survival status background.
         context.fill(x - 5, y - 4, x - 2, y + 25, color);
         context.drawTextWithShadow(client.textRenderer, Text.literal(label), x, y, color);
         context.fill(x, y + 14, x + width, y + 18, 0xFF393342);
@@ -74,7 +74,7 @@ public final class SurvivalStatusHud {
         int panelWidth = 142;
         String name = client.textRenderer.trimToWidth(vehicle.getName().getString(), 126);
         double speed = vehicle.getVelocity().horizontalLength() * 20.0;
-        context.fill(x - 5, y - 4, x + panelWidth, y + 43, 0xB0101018);
+        // Transparent mount status background.
         context.fill(x - 5, y - 4, x - 2, y + 43, 0xFFF97316);
         context.drawTextWithShadow(client.textRenderer, Text.literal("MOUNT  " + name), x, y, 0xFFF5F5F5);
         String speedText = String.format(java.util.Locale.ROOT, "SPEED %.1f b/s", speed);
