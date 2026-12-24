@@ -582,7 +582,7 @@ public final class VyroClickGui implements ClientModInitializer {
             if (panelHeight >= 260) {
                 String dimensionState = Waypoints.getWaypointDimensionStatus(Waypoints.getSelectedIndex());
                 context.drawTextWithShadow(textRenderer,
-                    Text.literal(dimensionState + "  ·  F2 — ИЗМЕНИТЬ  ·  R — БЛИЖНИЕ  ·  DELETE — УДАЛИТЬ  ·  M — ЗАКРЫТЬ"),
+                    Text.literal(dimensionState + "  ·  F2 — ИЗМЕНИТЬ  ·  C — КОПИЯ  ·  B — ЭКСПОРТ  ·  R — БЛИЖНИЕ"),
                     panelX + 14, panelY + panelHeight - 20,
                     dimensionState.equals("ДРУГАЯ РАЗМЕРНОСТЬ") ? ORANGE : MUTED);
             }
@@ -603,6 +603,22 @@ public final class VyroClickGui implements ClientModInitializer {
                     feedback = "Измени имя или XYZ и нажми Enter";
                 } else {
                     feedback = "Сначала создай метку";
+                }
+                return true;
+            }
+            if ((keyCode == GLFW.GLFW_KEY_C || keyCode == GLFW.GLFW_KEY_B)
+                && (coordinates == null || !coordinates.isFocused())) {
+                if (Waypoints.getWaypointCount() == 0) {
+                    feedback = "Нет меток для копирования";
+                } else {
+                    MinecraftClient client = MinecraftClient.getInstance();
+                    if (keyCode == GLFW.GLFW_KEY_C) {
+                        client.keyboard.setClipboard(Waypoints.getSelectedExportLine());
+                        feedback = "Активная метка скопирована";
+                    } else {
+                        client.keyboard.setClipboard(Waypoints.exportAll());
+                        feedback = "Экспортированы все метки: " + Waypoints.getWaypointCount();
+                    }
                 }
                 return true;
             }

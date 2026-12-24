@@ -196,6 +196,26 @@ public final class Waypoints {
         return point.label + " " + format(point.x) + " " + format(point.y) + " " + format(point.z);
     }
 
+    /** Plain-text export of the selected point, suitable for sharing or pasting into the add field. */
+    public static String getSelectedExportLine() {
+        if (POINTS.isEmpty()) return "";
+        Point point = POINTS.get(Math.min(selected, POINTS.size() - 1));
+        return point.label + " " + format(point.x) + " " + format(point.y) + " " + format(point.z);
+    }
+
+    /** Complete portable backup text; each line preserves the point's dimension as a final field. */
+    public static String exportAll() {
+        StringBuilder output = new StringBuilder("# VYRO WAYPOINTS v1\n");
+        for (Point point : POINTS) {
+            output.append(point.label).append(' ')
+                .append(format(point.x)).append(' ')
+                .append(format(point.y)).append(' ')
+                .append(format(point.z)).append(" | ")
+                .append(point.dimension).append('\n');
+        }
+        return output.toString();
+    }
+
     /** Edits the selected point without changing its saved dimension. */
     public static boolean updateSelectedCoordinates(String input) {
         if (input == null || POINTS.isEmpty()) return false;
