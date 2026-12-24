@@ -4,5 +4,7 @@
   "key.vyro_fps_engine.waypoints": "Открыть метки VYRO",
   "key.vyro_fps_engine.quick_waypoint": "Быстрый ввод координат XYZ",
   "key.vyro_fps_engine.previous_waypoint": "Предыдущая метка",
-  "key.vyro_fps_engine.next_waypoint": "Следующая метка"
+  "key.vyro_fps_engine.next_waypoint": "Следующая метка",
+  "key.vyro_fps_engine.save_death_waypoint": "Сохранить координаты смерти",
+  "key.vyro_fps_engine.trigger_bot": "Переключить Trigger Bot"
 }
