@@ -14,6 +14,7 @@ public final class BackgroundTaskScheduler {
     private static final int MAX_QUEUED_TASKS = 32;
     private static final int MAX_SLICES_PER_TICK = 2;
     private static final long DEFAULT_BUDGET_NANOS = 1_000_000L;
+    private static final long MAX_TASK_SLICE_NANOS = 350_000L;
 
     private static final ArrayDeque<QueuedTask> QUEUE = new ArrayDeque<>();
     private static Object observedWorld;
@@ -28,6 +29,7 @@ public final class BackgroundTaskScheduler {
     private static long maxSliceNanos;
     private static long slicesRun;
     private static long budgetOverruns;
+    private static long taskSliceOverruns;
     private static int queueHighWatermark;
     private static long lastQueueWaitNanos;
     private static long maxQueueWaitNanos;
@@ -95,8 +97,10 @@ public final class BackgroundTaskScheduler {
                 queueWaitSamples++;
                 queued.firstStartedNanos = sliceStart;
             }
+            long taskDeadline = SchedulerSliceBudget.deadline(
+                sliceStart, deadline, MAX_TASK_SLICE_NANOS);
             try {
-                if (queued.task.runSlice(deadline)) {
+                if (queued.task.runSlice(taskDeadline)) {
                     completed++;
                 } else {
                     QUEUE.addLast(queued);
@@ -108,7 +112,9 @@ public final class BackgroundTaskScheduler {
                 lastSliceNanos = System.nanoTime() - sliceStart;
                 maxSliceNanos = Math.max(maxSliceNanos, lastSliceNanos);
                 slicesRun++;
-                if (System.nanoTime() > deadline) budgetOverruns++;
+                long sliceEnd = System.nanoTime();
+                if (sliceEnd > deadline) budgetOverruns++;
+                if (sliceEnd > taskDeadline) taskSliceOverruns++;
             }
         }
         lastTickWorkNanos = System.nanoTime() - start;
@@ -155,9 +161,11 @@ public final class BackgroundTaskScheduler {
             "Cancelled queued tasks: world change " + LIFECYCLE.cancelledByWorldChange()
                 + " | scheduler disabled " + LIFECYCLE.cancelledByDisable(),
             "Slice time: last " + (lastSliceNanos / 1_000_000.0) + " ms | max " + (maxSliceNanos / 1_000_000.0)
-                + " ms | budget overruns " + budgetOverruns + " | queue high-water " + queueHighWatermark,
+                + " ms | tick overruns " + budgetOverruns + " | task-slice overruns " + taskSliceOverruns
+                + " | queue high-water " + queueHighWatermark,
             "Cooperative limit: max " + MAX_SLICES_PER_TICK
-                + " slices/tick; a task must still keep each slice short."
+                + " slices/tick and " + (MAX_TASK_SLICE_NANOS / 1_000.0)
+                + " us per task slice; tasks must honor their deadline."
         );
     }
 }
