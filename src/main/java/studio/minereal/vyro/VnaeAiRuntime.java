@@ -63,7 +63,12 @@ public final class VnaeAiRuntime implements AutoCloseable {
 
     /** Test/integration hook for a model already loaded elsewhere; reserves its reported footprint. */
     public synchronized boolean installModel(VnaeAiModel candidate) {
-        if (closed || candidate == null || inferenceInFlight.get()) return false;
+        if (candidate == null) return false;
+        if (closed) {
+            closeQuietly(candidate);
+            return false;
+        }
+        if (inferenceInFlight.get()) return false;
         unloadModel();
         long bytes = candidate.residentBytes();
         if (bytes <= 0L || !memoryBudget.tryReserve(bytes)) {
