@@ -20,6 +20,7 @@ public final class FrameTelemetry {
     private static long lastHeapSampleNanos;
     private static long lastHeapUsedBytes;
     private static long lastHeapMaxBytes;
+    private static final AdaptiveBudgetGovernor BUDGET_GOVERNOR = new AdaptiveBudgetGovernor();
 
     private FrameTelemetry() {}
 
@@ -51,13 +52,14 @@ public final class FrameTelemetry {
      * HUD frame interval and is ignored when stale; it is not a GPU or presentation timestamp.
      */
     public static long optionalWorkBudgetNanos(long nowNanos, long baselineBudgetNanos) {
-        return AdaptiveWorkBudget.decide(nowNanos, lastFrameSampleNanos, smoothedFrameIntervalNanos,
-            lastHeapSampleNanos, lastHeapUsedBytes, lastHeapMaxBytes, baselineBudgetNanos).budgetNanos();
+        return BUDGET_GOVERNOR.budgetNanos(nowNanos, lastFrameSampleNanos, smoothedFrameIntervalNanos,
+            lastHeapSampleNanos, lastHeapUsedBytes, lastHeapMaxBytes, baselineBudgetNanos);
     }
 
     public static String optionalWorkBudgetReason(long nowNanos) {
-        return AdaptiveWorkBudget.decide(nowNanos, lastFrameSampleNanos, smoothedFrameIntervalNanos,
-            lastHeapSampleNanos, lastHeapUsedBytes, lastHeapMaxBytes, 1_000_000L).reason();
+        BUDGET_GOVERNOR.budgetNanos(nowNanos, lastFrameSampleNanos, smoothedFrameIntervalNanos,
+            lastHeapSampleNanos, lastHeapUsedBytes, lastHeapMaxBytes, 1_000_000L);
+        return BUDGET_GOVERNOR.reason();
     }
 
 
