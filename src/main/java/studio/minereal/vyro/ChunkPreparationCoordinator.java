@@ -26,6 +26,8 @@ public final class ChunkPreparationCoordinator {
 
     private static final Set<Long> LOADED_KEYS = new LinkedHashSet<>();
     private static final BoundedChunkWorkQueue PENDING = new BoundedChunkWorkQueue(MAX_PENDING_CHUNKS);
+    // Deadline-expired profiles wait until the current pending batch drains.
+    private static final BoundedChunkWorkQueue DEFERRED = new BoundedChunkWorkQueue(MAX_PENDING_CHUNKS);
     private static final BoundedMemoryCache<Long, ChunkPriority> PRIORITIES =
         new BoundedMemoryCache<>(1024, 1024L * CACHE_WEIGHT_PER_ENTRY,
             ignored -> CACHE_WEIGHT_PER_ENTRY);
@@ -66,6 +68,7 @@ public final class ChunkPreparationCoordinator {
             PRIORITIES.invalidate(oldest);
             SECTION_PROFILES.invalidate(oldest);
             PENDING.remove(oldest);
+            DEFERRED.remove(oldest);
             droppedEvents++;
         }
 
@@ -88,6 +91,7 @@ public final class ChunkPreparationCoordinator {
         PRIORITIES.invalidate(key);
         SECTION_PROFILES.invalidate(key);
         PENDING.remove(key);
+        DEFERRED.remove(key);
     }
 
     /** Called on the client thread after the scheduler tick. */
@@ -98,9 +102,18 @@ public final class ChunkPreparationCoordinator {
             drainScheduled = false;
             return;
         }
-        if (client.world == null || client.player == null || PENDING.isEmpty() || drainScheduled) {
+        if (client.world == null || client.player == null || drainScheduled) {
             return;
         }
+        // Retry deferred candidates only after the current batch has had a chance
+        // to progress, preventing one expensive profile from monopolizing slices.
+        if (PENDING.isEmpty()) {
+            while (!DEFERRED.isEmpty()) {
+                Long deferred = DEFERRED.removeOldest();
+                if (deferred != null && LOADED_KEYS.contains(deferred)) PENDING.add(deferred);
+            }
+        }
+        if (PENDING.isEmpty()) return;
 
         long generation = DRAIN_GENERATION.current();
         drainScheduled = BackgroundTaskScheduler.submit(
@@ -160,10 +173,13 @@ public final class ChunkPreparationCoordinator {
                     chunk, captureStarted, deadlineNanos);
                 if (profile == null) {
                     profileDeadlineSkips++;
-                    // Keep the candidate for a later tick instead of silently losing
-                    // its profile when this slice runs out of its cooperative budget.
-                    PENDING.add(key);
-                    break;
+                    // Keep the candidate, but defer it until the rest of the current
+                    // batch has been processed. Complete this scheduler task now:
+                    // returning false would let the scheduler retry it in the
+                    // same tick and repeatedly select the same nearest chunk.
+                    DEFERRED.add(key);
+                    drainScheduled = false;
+                    return true;
                 } else if (SECTION_PROFILES.put(key, profile)) {
                     profileCaptures++;
                     lastProfile = profile;
@@ -206,6 +222,7 @@ public final class ChunkPreparationCoordinator {
         DRAIN_GENERATION.advance();
         LOADED_KEYS.clear();
         PENDING.clear();
+        DEFERRED.clear();
         PRIORITIES.clear();
         SECTION_PROFILES.clear();
         lastProfile = null;
@@ -219,6 +236,7 @@ public final class ChunkPreparationCoordinator {
         DRAIN_GENERATION.advance();
         drainScheduled = false;
         PENDING.clear();
+        DEFERRED.clear();
         if (enabled) {
             int queued = 0;
             for (Long key : LOADED_KEYS) {
@@ -244,6 +262,7 @@ public final class ChunkPreparationCoordinator {
             "Chunk lifecycle index: tracking " + LOADED_KEYS.size()
                 + "/" + MAX_TRACKED_CHUNKS + " recently loaded client chunks",
             "Pending priority work: " + PENDING.size() + "/" + MAX_PENDING_CHUNKS
+                + " | deferred retries " + DEFERRED.size() + "/" + MAX_PENDING_CHUNKS
                 + " | scheduler task " + (drainScheduled ? "queued/running" : "idle"),
             "Priority cache: " + PRIORITIES.size() + "/1024 entries"
                 + " | estimated " + (PRIORITIES.estimatedWeight() / 1024L) + " KiB"
