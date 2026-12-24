@@ -990,6 +990,10 @@ public final class VyroClickGui implements ClientModInitializer {
                 panelWidth - 24, 20, Text.literal("Поиск модулей"));
             searchField.setMaxLength(48);
             searchField.setPlaceholder(Text.literal("Поиск: броня, карта, фризы..."));
+            searchField.setChangedListener(query -> {
+                scrollOffset = 0;
+                selectedDescriptionId = null;
+            });
             addDrawableChild(searchField);
         }
 
@@ -1000,12 +1004,11 @@ public final class VyroClickGui implements ClientModInitializer {
         }
 
         private List<Feature> filteredFeatures() {
-            String query = searchField == null ? "" : searchField.getText().trim().toLowerCase(java.util.Locale.ROOT);
+            String query = FeatureSearch.normalize(searchField == null ? "" : searchField.getText());
             return FEATURES.values().stream()
                 .filter(feature -> query.isEmpty()
                     ? feature.category.equals(selectedCategory)
-                    : (feature.title + " " + feature.description + " " + feature.id + " " + feature.category)
-                        .toLowerCase(java.util.Locale.ROOT).contains(query))
+                    : FeatureSearch.matches(feature.title, feature.description, feature.id, feature.category, query))
                 .toList();
         }
 

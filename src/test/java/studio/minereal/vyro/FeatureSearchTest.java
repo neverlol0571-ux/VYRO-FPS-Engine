@@ -1,0 +1,32 @@
+package studio.minereal.vyro;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class FeatureSearchTest {
+    @Test void trimsAndNormalizesQueriesWithoutLocaleDependence() {
+        assertEquals("броня", FeatureSearch.normalize("  БРОНЯ  "));
+        assertEquals("", FeatureSearch.normalize(null));
+        assertEquals("", FeatureSearch.normalize("   "));
+    }
+
+    @Test void searchesRussianTitlesAndDescriptionsCaseInsensitively() {
+        assertTrue(FeatureSearch.matches("Armor HUD", "Показывает прочность брони", "armor_hud", "PvP", "ПРОЧНОСТЬ"));
+        assertTrue(FeatureSearch.matches("FPS Counter", "Показывает текущий FPS", "fps_counter", "Интерфейс", "fps"));
+    }
+
+    @Test void searchesIdentifiersAndCategories() {
+        assertTrue(FeatureSearch.matches("MiniMap", "Локальная карта", "minimap", "Производительность", "minimap"));
+        assertTrue(FeatureSearch.matches("MiniMap", "Локальная карта", "minimap", "Производительность", "производительность"));
+    }
+
+    @Test void emptyQueryMatchesEverythingAndMissingFieldsAreSafe() {
+        assertTrue(FeatureSearch.matches(null, null, null, null, " "));
+        assertFalse(FeatureSearch.matches(null, null, null, null, "unknown"));
+    }
+
+    @Test void unmatchedQueryDoesNotMatch() {
+        assertFalse(FeatureSearch.matches("Armor HUD", "Показывает прочность брони", "armor_hud", "PvP", "minimap"));
+    }
+}
