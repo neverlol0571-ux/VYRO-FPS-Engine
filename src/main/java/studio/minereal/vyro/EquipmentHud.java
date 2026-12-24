@@ -25,10 +25,12 @@ public final class EquipmentHud {
     private static final List<String> armorLines = new ArrayList<>(4);
     private static final List<PotionLine> potionLines = new ArrayList<>();
     private static String handLine = "";
+    private static String offhandLine = "";
     private static String totemLine = "";
-    private static String durabilityWarningLine = "";
+    private static final List<String> durabilityWarningLines = new ArrayList<>(6);
     private static boolean armorEnabled;
     private static boolean weaponEnabled;
+    private static boolean offhandEnabled;
     private static boolean potionsEnabled;
     private static boolean totemsEnabled;
     private static boolean durabilityWarningEnabled;
@@ -51,6 +53,7 @@ public final class EquipmentHud {
 
     public static void setArmorEnabled(boolean enabled) { armorEnabled = enabled; }
     public static void setWeaponEnabled(boolean enabled) { weaponEnabled = enabled; }
+    public static void setOffhandEnabled(boolean enabled) { offhandEnabled = enabled; }
     public static void setPotionsEnabled(boolean enabled) { potionsEnabled = enabled; }
     public static void setTotemsEnabled(boolean enabled) { totemsEnabled = enabled; }
     public static void setDurabilityWarningEnabled(boolean enabled) { durabilityWarningEnabled = enabled; }
@@ -60,8 +63,9 @@ public final class EquipmentHud {
             armorLines.clear();
             potionLines.clear();
             handLine = "";
+            offhandLine = "";
             totemLine = "";
-            durabilityWarningLine = "";
+            durabilityWarningLines.clear();
             return;
         }
 
@@ -78,6 +82,14 @@ public final class EquipmentHud {
             handLine = stack.isEmpty() ? "HAND —" : "HAND " + shortName(stack) + durabilityText(stack);
         } else {
             handLine = "";
+        }
+
+        if (offhandEnabled) {
+            ItemStack stack = client.player.getOffHandStack();
+            offhandLine = stack.isEmpty() ? "OFFHAND —" : "OFFHAND " + shortName(stack)
+                + (stack.getCount() > 1 ? " ×" + stack.getCount() : "") + durabilityText(stack);
+        } else {
+            offhandLine = "";
         }
 
         potionLines.clear();
@@ -107,13 +119,14 @@ public final class EquipmentHud {
             totemLine = "";
         }
 
-        durabilityWarningLine = "";
+        durabilityWarningLines.clear();
         if (durabilityWarningEnabled) {
-            ItemStack mainHand = client.player.getMainHandStack();
-            ItemStack offHand = client.player.getOffHandStack();
-            String warning = lowDurabilityWarning("MAIN HAND", mainHand);
-            if (warning.isEmpty()) warning = lowDurabilityWarning("OFF HAND", offHand);
-            durabilityWarningLine = warning;
+            addDurabilityWarning("MAIN HAND", client.player.getMainHandStack());
+            addDurabilityWarning("OFF HAND", client.player.getOffHandStack());
+            addDurabilityWarning("HELMET", client.player.getEquippedStack(EquipmentSlot.HEAD));
+            addDurabilityWarning("CHEST", client.player.getEquippedStack(EquipmentSlot.CHEST));
+            addDurabilityWarning("LEGS", client.player.getEquippedStack(EquipmentSlot.LEGS));
+            addDurabilityWarning("BOOTS", client.player.getEquippedStack(EquipmentSlot.FEET));
         }
     }
 
@@ -156,7 +169,7 @@ public final class EquipmentHud {
 
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
         if (VyroClickGui.isMinimalHudEnabled()) return;
-        if (!armorEnabled && !weaponEnabled && !potionsEnabled && !totemsEnabled && !durabilityWarningEnabled) return;
+        if (!armorEnabled && !weaponEnabled && !offhandEnabled && !potionsEnabled && !totemsEnabled && !durabilityWarningEnabled) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden) return;
 
@@ -182,18 +195,25 @@ public final class EquipmentHud {
                 x, y + lineCount * lineHeight + 3, 0xFFA3E635);
             lineCount++;
         }
+        if (offhandEnabled) {
+            context.drawTextWithShadow(client.textRenderer, Text.literal(offhandLine),
+                x, y + lineCount * lineHeight + 3, 0xFF9BC7FF);
+            lineCount++;
+        }
         if (totemsEnabled) {
             context.drawTextWithShadow(client.textRenderer, Text.literal(totemLine),
                 x, y + lineCount * lineHeight + 3, 0xFFF97316);
             lineCount++;
         }
-        if (durabilityWarningEnabled && !durabilityWarningLine.isEmpty()) {
-            context.fill(x - 3, y + lineCount * lineHeight + 1,
-                x + client.textRenderer.getWidth(durabilityWarningLine) + 5,
-                y + lineCount * lineHeight + 14, 0xAA550000);
-            context.drawTextWithShadow(client.textRenderer, Text.literal(durabilityWarningLine),
-                x, y + lineCount * lineHeight + 3, 0xFFFF5555);
-            lineCount++;
+        if (durabilityWarningEnabled && !durabilityWarningLines.isEmpty()) {
+            for (String warning : durabilityWarningLines) {
+                int warningWidth = client.textRenderer.getWidth(warning);
+                context.fill(x - 3, y + lineCount * lineHeight + 1,
+                    x + warningWidth + 5, y + lineCount * lineHeight + 14, 0xAA550000);
+                context.drawTextWithShadow(client.textRenderer, Text.literal(warning),
+                    x, y + lineCount * lineHeight + 3, 0xFFFF5555);
+                lineCount++;
+            }
         }
         if (potionsEnabled && !potionLines.isEmpty()) {
             int potionY = y + lineCount * lineHeight + 3;
@@ -207,11 +227,11 @@ public final class EquipmentHud {
         }
     }
 
-    private static String lowDurabilityWarning(String label, ItemStack stack) {
-        if (stack.isEmpty() || !stack.isDamageable() || stack.getMaxDamage() <= 0) return "";
+    private static void addDurabilityWarning(String label, ItemStack stack) {
+        if (stack.isEmpty() || !stack.isDamageable() || stack.getMaxDamage() <= 0) return;
         int remaining = Math.max(0, stack.getMaxDamage() - stack.getDamage());
         int percent = remaining * 100 / stack.getMaxDamage();
-        return percent <= 20 ? "LOW DURABILITY  " + label + "  " + percent + "%" : "";
+        if (percent <= 20) durabilityWarningLines.add("LOW  " + label + "  " + percent + "%");
     }
 
     private static int colorForLine(String line) {

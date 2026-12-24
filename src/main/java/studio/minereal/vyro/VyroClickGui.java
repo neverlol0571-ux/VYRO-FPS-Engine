@@ -61,6 +61,7 @@ public final class VyroClickGui implements ClientModInitializer {
     static {
         add("armor_hud", "PvP", "Armor HUD", "Показывает прочность каждой части брони отдельно.", true);
         add("weapon_hud", "PvP", "Weapon HUD", "Показывает прочность предмета в правой руке.", true);
+        add("offhand_hud", "PvP", "Offhand HUD", "Показывает предмет во второй руке, его количество и оставшуюся прочность.", true);
         add("potion_tracker", "PvP", "Potion Tracker", "Показывает активные эффекты и оставшееся время.", true);
         add("cps_counter", "PvP", "CPS Counter", "Отображает количество кликов в секунду.", true);
         add("reach_display", "PvP", "Reach Display", "Показывает расстояние до цели под прицелом; не меняет дальность атаки.", true);
@@ -156,6 +157,7 @@ public final class VyroClickGui implements ClientModInitializer {
         EquipmentHud.initialize();
         EquipmentHud.setArmorEnabled(isEnabled("armor_hud"));
         EquipmentHud.setWeaponEnabled(isEnabled("weapon_hud"));
+        EquipmentHud.setOffhandEnabled(isEnabled("offhand_hud"));
         EquipmentHud.setPotionsEnabled(isEnabled("potion_tracker"));
         EquipmentHud.setTotemsEnabled(isEnabled("totem_counter"));
         EquipmentHud.setDurabilityWarningEnabled(isEnabled("durability_warning"));
@@ -258,6 +260,8 @@ public final class VyroClickGui implements ClientModInitializer {
             EquipmentHud.setArmorEnabled(enabled);
         } else if ("weapon_hud".equals(feature.id)) {
             EquipmentHud.setWeaponEnabled(enabled);
+        } else if ("offhand_hud".equals(feature.id)) {
+            EquipmentHud.setOffhandEnabled(enabled);
         } else if ("potion_tracker".equals(feature.id)) {
             EquipmentHud.setPotionsEnabled(enabled);
         } else if ("totem_counter".equals(feature.id)) {
@@ -330,13 +334,13 @@ public final class VyroClickGui implements ClientModInitializer {
     private static void applyProfile(String profile, boolean persist) {
         String normalized = profile == null ? "CUSTOM" : profile.toUpperCase(java.util.Locale.ROOT);
         java.util.Set<String> enabled = switch (normalized) {
-            case "PVP" -> java.util.Set.of("armor_hud", "weapon_hud", "potion_tracker",
+            case "PVP" -> java.util.Set.of("armor_hud", "weapon_hud", "offhand_hud", "potion_tracker",
                 "cps_counter", "reach_display", "target_info", "hit_indicator", "totem_counter",
                 "combat_timer", "attack_cooldown", "auto_sprint", "fps_counter", "readiness_panel");
             case "PVE" -> java.util.Set.of("armor_hud", "potion_tracker", "block_inspector", "smart_farm",
                 "mining_helper", "durability_warning", "death_coordinates", "waypoints",
                 "fps_counter", "readiness_panel", "minimap", "memory_monitor", "freeze_monitor", "entity_load_monitor", "chunk_optimizer", "smart_fps", "food_status", "oxygen_status", "mount_status");
-            case "SURVIVAL" -> java.util.Set.of("armor_hud", "weapon_hud", "potion_tracker",
+            case "SURVIVAL" -> java.util.Set.of("armor_hud", "weapon_hud", "offhand_hud", "potion_tracker",
                 "totem_counter", "durability_warning", "death_coordinates", "waypoints",
                 "block_inspector", "smart_farm", "mining_helper", "fps_counter", "readiness_panel", "minimap", "chunk_optimizer", "smart_fps", "entity_load_monitor", "food_status", "oxygen_status", "mount_status");
             default -> java.util.Set.of();
@@ -367,6 +371,7 @@ public final class VyroClickGui implements ClientModInitializer {
         if ("readiness_panel".equals(feature.id)) FieldReadinessOverlay.setEnabled(feature.enabled);
         else if ("armor_hud".equals(feature.id)) EquipmentHud.setArmorEnabled(feature.enabled);
         else if ("weapon_hud".equals(feature.id)) EquipmentHud.setWeaponEnabled(feature.enabled);
+        else if ("offhand_hud".equals(feature.id)) EquipmentHud.setOffhandEnabled(feature.enabled);
         else if ("potion_tracker".equals(feature.id)) EquipmentHud.setPotionsEnabled(feature.enabled);
         else if ("totem_counter".equals(feature.id)) EquipmentHud.setTotemsEnabled(feature.enabled);
         else if ("durability_warning".equals(feature.id)) EquipmentHud.setDurabilityWarningEnabled(feature.enabled);
