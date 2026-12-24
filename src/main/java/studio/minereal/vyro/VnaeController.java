@@ -47,14 +47,6 @@ public final class VnaeController {
     }
     public static String currentReason() { return reason; }
 
-    /** Snapshot for optional background inference; null until all required telemetry is valid. */
-    public static VnaeAiObservation currentObservation() {
-        if (!enabled || count < 30 || !Double.isFinite(p95FrameMs)
-            || heapMaxBytes <= 0L || tier == null) return null;
-        double memory = Math.max(0.0, Math.min(100.0, heapUsedBytes * 100.0 / heapMaxBytes));
-        return new VnaeAiObservation(Math.max(0.0, p95FrameMs), memory, count, tier);
-    }
-
     /** Called by a no-draw HUD hook. Steady-state work is one primitive ring-buffer write. */
     public static void recordFrame(long nowNanos) {
         if (!enabled) return;

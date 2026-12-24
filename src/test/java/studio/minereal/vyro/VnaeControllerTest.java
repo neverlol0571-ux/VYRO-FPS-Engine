@@ -10,9 +10,9 @@ class VnaeControllerTest {
         try {
             assertNull(VnaeController.currentObservation());
             long now = 1_000_000_000L;
-            for (int i = 0; i < 40; i++) {
+            for (int i = 0; i < 70; i++) {
                 VnaeController.recordFrame(now);
-                now += 16_000_000L;
+                now += 20_000_000L;
             }
             VnaeAiObservation observation = VnaeController.currentObservation();
             assertNotNull(observation);
