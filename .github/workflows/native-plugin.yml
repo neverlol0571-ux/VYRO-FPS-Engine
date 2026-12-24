@@ -19,6 +19,13 @@ on:
     paths:
       - 'android/native-plugin/**'
       - 'src/main/java/studio/minereal/vyro/VnaeNativeProbe.java'
+      - 'src/main/java/studio/minereal/vyro/VnaeOnnxNativeBackend.java'
+      - 'src/main/java/studio/minereal/vyro/VnaeOnnxAiModel.java'
+      - 'src/main/java/studio/minereal/vyro/VnaeAiOnnxContract.java'
+      - 'src/main/java/studio/minereal/vyro/VnaeAiModelProvider.java'
+      - 'src/main/java/studio/minereal/vyro/VnaeAiModel.java'
+      - 'src/main/java/studio/minereal/vyro/VnaeAiObservation.java'
+      - 'src/main/java/studio/minereal/vyro/VnaeAiProposal.java'
       - '.github/workflows/native-plugin.yml'
   workflow_dispatch:
 

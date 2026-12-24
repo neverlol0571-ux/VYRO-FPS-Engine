@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "vyro_fps_engine",
+  "version": "${version}",
+  "name": "VYRO FPS Engine",
+  "description": "Android-first Fabric diagnostics, compatibility inventory, and opt-in client utilities for Minecraft 1.21.11.",
+  "authors": ["MineReal_Studio"],
+  "contact": {
+    "sources": "https://github.com/neverlol0571-ux/VYRO-FPS-Engine"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "studio.minereal.vyro.VyroFpsEngine",
+      "studio.minereal.vyro.VyroClickGui"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}
