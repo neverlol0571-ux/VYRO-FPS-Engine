@@ -500,6 +500,7 @@ public final class VyroClickGui implements ClientModInitializer {
         private int feedbackY;
         private int listHeaderY;
         private int waypointScrollOffset;
+        private boolean editingSelected;
 
         WaypointScreen() {
             super(Text.literal("VYRO Waypoints"));
@@ -539,7 +540,9 @@ public final class VyroClickGui implements ClientModInitializer {
             context.drawTextWithShadow(textRenderer, Text.literal("КАРТА  •  УЖЕ ЗАГРУЖЕННЫЕ ЧАНКИ"),
                 panelX + 14, panelY + 30, WHITE);
             MiniMapHud.renderMapOnly(context, panelX + 14, panelY + mapTopOffset, mapCellSize);
-            context.drawTextWithShadow(textRenderer, Text.literal("ИМЯ (НЕОБЯЗАТЕЛЬНО) + XYZ  ·  ENTER — СОХРАНИТЬ"),
+            context.drawTextWithShadow(textRenderer,
+                Text.literal((editingSelected ? "РЕДАКТИРОВАНИЕ МЕТКИ" : "ИМЯ (НЕОБЯЗАТЕЛЬНО) + XYZ")
+                    + "  ·  ENTER — " + (editingSelected ? "ОБНОВИТЬ" : "СОХРАНИТЬ")),
                 panelX + 14, panelY + inputLabelY, WHITE);
             super.render(context, mouseX, mouseY, delta);
             context.drawTextWithShadow(textRenderer, Text.literal(feedback),
@@ -579,7 +582,7 @@ public final class VyroClickGui implements ClientModInitializer {
             if (panelHeight >= 260) {
                 String dimensionState = Waypoints.getWaypointDimensionStatus(Waypoints.getSelectedIndex());
                 context.drawTextWithShadow(textRenderer,
-                    Text.literal(dimensionState + "  ·  R — БЛИЖНИЕ  ·  DELETE — УДАЛИТЬ  ·  M — ЗАКРЫТЬ"),
+                    Text.literal(dimensionState + "  ·  F2 — ИЗМЕНИТЬ  ·  R — БЛИЖНИЕ  ·  DELETE — УДАЛИТЬ  ·  M — ЗАКРЫТЬ"),
                     panelX + 14, panelY + panelHeight - 20,
                     dimensionState.equals("ДРУГАЯ РАЗМЕРНОСТЬ") ? ORANGE : MUTED);
             }
@@ -590,6 +593,17 @@ public final class VyroClickGui implements ClientModInitializer {
             int keyCode = input.key();
             if (keyCode == GLFW.GLFW_KEY_M) {
                 closeScreen();
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_F2 && (coordinates == null || !coordinates.isFocused())) {
+                if (Waypoints.getWaypointCount() > 0) {
+                    coordinates.setText(Waypoints.getSelectedCoordinatesInput());
+                    coordinates.setFocused(true);
+                    editingSelected = true;
+                    feedback = "Измени имя или XYZ и нажми Enter";
+                } else {
+                    feedback = "Сначала создай метку";
+                }
                 return true;
             }
             if (keyCode == GLFW.GLFW_KEY_R && (coordinates == null || !coordinates.isFocused())) {
@@ -609,7 +623,16 @@ public final class VyroClickGui implements ClientModInitializer {
                 return true;
             }
             if (keyCode == GLFW.GLFW_KEY_ENTER && coordinates != null) {
-                if (Waypoints.getWaypointCount() >= Waypoints.MAX_WAYPOINTS) {
+                if (editingSelected) {
+                    if (Waypoints.updateSelectedCoordinates(coordinates.getText())) {
+                        feedback = "Метка обновлена";
+                        editingSelected = false;
+                        coordinates.setText("");
+                        revealSelectedWaypoint();
+                    } else {
+                        feedback = "Ошибка: проверь имя и три координаты";
+                    }
+                } else if (Waypoints.getWaypointCount() >= Waypoints.MAX_WAYPOINTS) {
                     feedback = "Достигнут лимит " + Waypoints.MAX_WAYPOINTS + " меток";
                 } else if (Waypoints.addCoordinates(coordinates.getText())) {
                     feedback = "Сохранена новая метка";

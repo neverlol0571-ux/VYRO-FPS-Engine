@@ -189,6 +189,36 @@ public final class Waypoints {
         return selected;
     }
 
+    /** Returns the selected point in the same editable format accepted by the waypoint input. */
+    public static String getSelectedCoordinatesInput() {
+        if (POINTS.isEmpty()) return "";
+        Point point = POINTS.get(Math.min(selected, POINTS.size() - 1));
+        return point.label + " " + format(point.x) + " " + format(point.y) + " " + format(point.z);
+    }
+
+    /** Edits the selected point without changing its saved dimension. */
+    public static boolean updateSelectedCoordinates(String input) {
+        if (input == null || POINTS.isEmpty()) return false;
+        String[] values = input.trim().split("[,\\s]+");
+        if (values.length < 3) return false;
+        try {
+            int coordinateStart = values.length - 3;
+            double x = Double.parseDouble(values[coordinateStart]);
+            double y = Double.parseDouble(values[coordinateStart + 1]);
+            double z = Double.parseDouble(values[coordinateStart + 2]);
+            if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
+                || Math.abs(x) > 30_000_000 || Math.abs(z) > 30_000_000) return false;
+            Point previous = POINTS.get(Math.min(selected, POINTS.size() - 1));
+            String name = coordinateStart == 0 ? previous.label
+                : sanitizeName(String.join("_", Arrays.copyOf(values, coordinateStart)));
+            POINTS.set(selected, new Point(name, x, y, z, previous.dimension));
+            save();
+            return true;
+        } catch (NumberFormatException exception) {
+            return false;
+        }
+    }
+
     public static void removeSelected() {
         if (POINTS.isEmpty()) return;
         POINTS.remove(Math.min(selected, POINTS.size() - 1));
