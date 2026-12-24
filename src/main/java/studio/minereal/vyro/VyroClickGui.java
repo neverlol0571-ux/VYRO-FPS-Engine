@@ -865,7 +865,7 @@ public final class VyroClickGui implements ClientModInitializer {
                         KeyEntry conflict = entries.stream()
                             .filter(entry -> entry != selected
                                 && !InputUtil.UNKNOWN_KEY.equals(candidate)
-                                && candidate.equals(entry.binding.getBoundKey()))
+                                && entry.binding.matchesKey(candidate.getCode(), 0))
                             .findFirst().orElse(null);
                         if (conflict != null) {
                             feedback = "Конфликт: клавиша уже назначена — " + conflict.title;
