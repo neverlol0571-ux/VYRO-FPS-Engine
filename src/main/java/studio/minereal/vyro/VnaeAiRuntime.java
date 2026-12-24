@@ -38,7 +38,6 @@ public final class VnaeAiRuntime implements AutoCloseable {
     /** Reserves the provider's upper-bound footprint before loading any weights or runtime buffers. */
     public synchronized boolean loadModel(VnaeAiModelProvider provider) {
         if (closed || provider == null || inferenceInFlight.get() || !provider.isSupported()) return false;
-        unloadModel();
         long estimate = provider.estimatedResidentBytes();
         if (estimate <= 0L || !memoryBudget.tryReserve(estimate)) return false;
         VnaeAiModel candidate = null;
@@ -48,14 +47,22 @@ public final class VnaeAiRuntime implements AutoCloseable {
             long actual = candidate.residentBytes();
             if (actual <= 0L || actual > estimate) throw new IllegalStateException("Model exceeded reserved memory estimate");
             memoryBudget.release(estimate - actual);
+            if (candidate == model) {
+                memoryBudget.release(actual);
+                return true;
+            }
+            VnaeAiModel previous = model;
+            long previousBytes = reservedModelBytes;
             model = candidate;
             reservedModelBytes = actual;
+            if (previous != null) closeQuietly(previous);
+            if (previousBytes > 0L) memoryBudget.release(previousBytes);
             consecutiveFailures = 0;
             lastInferenceNanos = 0L;
             latestProposal.set(null);
             return true;
         } catch (Exception failure) {
-            if (candidate != null) closeQuietly(candidate);
+            if (candidate != null && candidate != model) closeQuietly(candidate);
             memoryBudget.release(estimate);
             return false;
         }
@@ -69,14 +76,18 @@ public final class VnaeAiRuntime implements AutoCloseable {
             return false;
         }
         if (inferenceInFlight.get()) return false;
-        unloadModel();
+        if (candidate == model) return true;
         long bytes = candidate.residentBytes();
         if (bytes <= 0L || !memoryBudget.tryReserve(bytes)) {
             closeQuietly(candidate);
             return false;
         }
+        VnaeAiModel previous = model;
+        long previousBytes = reservedModelBytes;
         model = candidate;
         reservedModelBytes = bytes;
+        if (previous != null) closeQuietly(previous);
+        if (previousBytes > 0L) memoryBudget.release(previousBytes);
         consecutiveFailures = 0;
         lastInferenceNanos = 0L;
         latestProposal.set(null);

@@ -126,6 +126,40 @@ class VnaeAiRuntimeTest {
         assertEquals(0, runtime.reservedModelBytes());
     }
 
+    @Test void rejectedReplacementKeepsPreviouslyInstalledModel() {
+        VnaeAiMemoryBudget budget = new VnaeAiMemoryBudget(100);
+        VnaeAiRuntime runtime = new VnaeAiRuntime(budget);
+        AtomicBoolean previousClosed = new AtomicBoolean();
+        AtomicBoolean rejectedClosed = new AtomicBoolean();
+        try {
+            assertTrue(runtime.installModel(new FakeModel(70, previousClosed)));
+            assertFalse(runtime.installModel(new FakeModel(40, rejectedClosed)));
+            assertTrue(runtime.isModelLoaded(), "failed replacement must preserve the active model");
+            assertFalse(previousClosed.get(), "active model must not be closed on reservation failure");
+            assertTrue(rejectedClosed.get(), "rejected candidate must be closed");
+            assertEquals(70, runtime.reservedModelBytes());
+        } finally { runtime.close(); }
+    }
+
+    @Test void providerLoadFailureKeepsPreviouslyInstalledModel() {
+        VnaeAiMemoryBudget budget = new VnaeAiMemoryBudget(100);
+        VnaeAiRuntime runtime = new VnaeAiRuntime(budget);
+        AtomicBoolean previousClosed = new AtomicBoolean();
+        try {
+            assertTrue(runtime.installModel(new FakeModel(60, previousClosed)));
+            VnaeAiModelProvider failingProvider = new VnaeAiModelProvider() {
+                @Override public String providerId() { return "failing-provider"; }
+                @Override public boolean isSupported() { return true; }
+                @Override public long estimatedResidentBytes() { return 40; }
+                @Override public VnaeAiModel load() { throw new IllegalStateException("synthetic load failure"); }
+            };
+            assertFalse(runtime.loadModel(failingProvider));
+            assertTrue(runtime.isModelLoaded(), "provider failure must preserve the active model");
+            assertFalse(previousClosed.get());
+            assertEquals(60, runtime.reservedModelBytes());
+        } finally { runtime.close(); }
+    }
+
     private record FakeModel(long residentBytes, AtomicBoolean closed) implements VnaeAiModel {
         @Override public String modelId() { return "oversized-test-model"; }
         @Override public VnaeAiProposal infer(VnaeAiObservation observation) { return null; }
