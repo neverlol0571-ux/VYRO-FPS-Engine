@@ -241,7 +241,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(ClientCommandManager.literal("vyrofps")
                 .then(ClientCommandManager.literal("triggerdelay")
-                    .then(ClientCommandManager.argument("milliseconds", IntegerArgumentType.integer(0, 200))
+                    .then(ClientCommandManager.argument("milliseconds", IntegerArgumentType.integer(0, 500))
                         .executes(context -> {
                             int delay = IntegerArgumentType.getInteger(context, "milliseconds");
                             TriggerBot.setDelayMs(delay);
