@@ -61,7 +61,7 @@ public final class TriggerBot {
     private static void tick(MinecraftClient client) {
         if (!enabled || client.player == null || client.world == null
             || client.interactionManager == null || client.currentScreen != null
-            || client.options.hudHidden) {
+           ) {
             trackedTarget = null;
             targetSinceNanos = 0L;
             return;
