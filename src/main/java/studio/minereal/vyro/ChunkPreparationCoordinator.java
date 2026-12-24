@@ -38,6 +38,7 @@ public final class ChunkPreparationCoordinator {
 
     private static Object observedWorld;
     private static boolean drainScheduled;
+    private static final TaskGeneration DRAIN_GENERATION = new TaskGeneration();
     private static boolean enabled;
     private static long loadedEvents;
     private static long unloadedEvents;
@@ -106,19 +107,23 @@ public final class ChunkPreparationCoordinator {
             return;
         }
 
-        drainScheduled = BackgroundTaskScheduler.submit(ChunkPreparationCoordinator::runSliceSafely);
+        long generation = DRAIN_GENERATION.current();
+        drainScheduled = BackgroundTaskScheduler.submit(
+            deadlineNanos -> runSliceSafely(deadlineNanos, generation));
     }
 
-    private static boolean runSliceSafely(long deadlineNanos) throws Exception {
+    private static boolean runSliceSafely(long deadlineNanos, long generation) throws Exception {
+        if (!DRAIN_GENERATION.isCurrent(generation)) return true;
         try {
-            return runSlice(deadlineNanos);
+            return runSlice(deadlineNanos, generation);
         } catch (Exception error) {
-            drainScheduled = false;
+            if (DRAIN_GENERATION.isCurrent(generation)) drainScheduled = false;
             throw error;
         }
     }
 
-    private static boolean runSlice(long deadlineNanos) {
+    private static boolean runSlice(long deadlineNanos, long generation) {
+        if (!DRAIN_GENERATION.isCurrent(generation)) return true;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.world == null || client.player == null) {
             drainScheduled = false;
@@ -167,7 +172,7 @@ public final class ChunkPreparationCoordinator {
         }
 
         boolean complete = PENDING.isEmpty();
-        if (complete) drainScheduled = false;
+        if (complete && DRAIN_GENERATION.isCurrent(generation)) drainScheduled = false;
         return complete;
     }
 
@@ -196,6 +201,7 @@ public final class ChunkPreparationCoordinator {
     }
 
     private static void clearWorldState() {
+        DRAIN_GENERATION.advance();
         LOADED_KEYS.clear();
         PENDING.clear();
         PENDING_KEYS.clear();
@@ -209,6 +215,7 @@ public final class ChunkPreparationCoordinator {
     public static void setEnabled(boolean value) {
         if (enabled == value) return;
         enabled = value;
+        DRAIN_GENERATION.advance();
         drainScheduled = false;
         PENDING.clear();
         PENDING_KEYS.clear();
