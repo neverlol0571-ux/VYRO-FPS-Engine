@@ -467,10 +467,39 @@ public final class VyroFpsEngine implements ClientModInitializer {
                 ? "Signal: world-render CPU phase is taking notable time; GPU cost is unknown."
                 : "Signal: world-render CPU phase p95 is below 33.4 ms.");
         }
-        result.add("Interpretation: correlated signals narrow investigation; they do not prove causation.");
-        result.add("Compare frame p95, client-loop interval, world-pass CPU time, entity load and scheduler queue together.");
+        result.add("--- Live pressure assessment (heuristic) ---");
+        double frameP95 = FrameTelemetry.p95Millis();
+        int entities = EntityTelemetry.currentEntityCount();
+        int queuedTasks = BackgroundTaskScheduler.queuedTaskCount();
+        int pendingChunks = ChunkPreparationCoordinator.pendingChunkCount();
+        boolean framePressure = Double.isFinite(frameP95) && frameP95 >= 33.4;
+        Runtime runtime = Runtime.getRuntime();
+        boolean heapPressure = runtime.maxMemory() > 0L
+            && (runtime.totalMemory() - runtime.freeMemory()) * 100L / runtime.maxMemory() >= 85L;
+        boolean optionalWorkPressure = queuedTasks > 0 && BackgroundTaskScheduler.budgetOverrunCount() > 0L;
+        boolean chunkBacklog = ChunkPreparationCoordinator.isEnabled() && pendingChunks > 32;
+        boolean entityLoadElevated = entities >= 150;
+        int signals = (framePressure ? 1 : 0) + (heapPressure ? 1 : 0)
+            + (optionalWorkPressure ? 1 : 0) + (chunkBacklog ? 1 : 0) + (entityLoadElevated ? 1 : 0);
+        result.add("Frame p95: " + (Double.isFinite(frameP95)
+            ? String.format(Locale.ROOT, "%.1f ms", frameP95) : "not sampled")
+            + " | entities: " + (entities >= 0 ? entities : "not sampled")
+            + " | queued VYRO tasks: " + queuedTasks + " | pending chunks: " + pendingChunks);
+        result.add("Pressure flags: frame " + flag(framePressure) + " | heap " + flag(heapPressure)
+            + " | optional-work overruns " + flag(optionalWorkPressure)
+            + " | chunk backlog " + flag(chunkBacklog) + " | entity load " + flag(entityLoadElevated));
+        result.add(signals >= 2
+            ? "Assessment: multiple pressure signals coincide; inspect the flagged subsystems first."
+            : signals == 1
+                ? "Assessment: one pressure signal is elevated; treat it as a lead, not a confirmed cause."
+                : "Assessment: no configured pressure threshold is crossed, or samples are incomplete.");
+        result.add("Thresholds are coarse and device-independent; entity count alone does not imply lag.");
+        result.add("Correlated signals narrow investigation; they do not prove causation.");
+        result.add("Client-loop interval is not tick execution time; world-pass duration is CPU-side, not GPU timing.");
         return result;
     }
+
+    private static String flag(boolean active) { return active ? "ELEVATED" : "normal/unknown"; }
 
     private static void sendStatus(Consumer<Text> output) {
         Runtime runtime = Runtime.getRuntime();

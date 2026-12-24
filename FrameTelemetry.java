@@ -60,6 +60,10 @@ public final class FrameTelemetry {
             lastHeapSampleNanos, lastHeapUsedBytes, lastHeapMaxBytes, 1_000_000L).reason();
     }
 
+
+    /** Rolling HUD frame-interval p95 in milliseconds, or NaN before samples exist. */
+    public static double p95Millis() { return count == 0 ? Double.NaN : calculate().p95Ms; }
+
     public static List<String> snapshotLines() {
         if (count == 0) {
             return List.of("§7No frame samples yet. Keep the VYRO HUD visible for a few seconds.");
