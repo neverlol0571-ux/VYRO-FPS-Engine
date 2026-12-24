@@ -29,4 +29,12 @@ class FeatureSearchTest {
     @Test void unmatchedQueryDoesNotMatch() {
         assertFalse(FeatureSearch.matches("Armor HUD", "Показывает прочность брони", "armor_hud", "PvP", "minimap"));
     }
+
+    @Test void keyboardSelectionWrapsAndHandlesEmptyLists() {
+        assertEquals(0, FeatureSearch.nextIndex(-1, 1, 3));
+        assertEquals(2, FeatureSearch.nextIndex(-1, -1, 3));
+        assertEquals(0, FeatureSearch.nextIndex(2, 1, 3));
+        assertEquals(2, FeatureSearch.nextIndex(0, -1, 3));
+        assertEquals(-1, FeatureSearch.nextIndex(0, 1, 0));
+    }
 }

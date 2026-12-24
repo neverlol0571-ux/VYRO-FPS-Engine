@@ -1047,8 +1047,9 @@ public final class VyroClickGui implements ClientModInitializer {
                 int visibleRow = i - scrollOffset, y = listTop + visibleRow * rowHeight;
                 boolean hovered = mouseX >= panelX + 12 && mouseX <= panelX + panelWidth - 12
                     && mouseY >= y && mouseY < y + rowHeight;
+                boolean keyboardSelected = feature.id.equals(selectedDescriptionId);
                 context.fill(panelX + 12, y, panelX + panelWidth - 12, y + rowHeight - 2,
-                    hovered ? 0xFF292929 : (visibleRow % 2 == 0 ? 0xFF1B1B1B : 0xFF161616));
+                    hovered || keyboardSelected ? 0xFF292929 : (visibleRow % 2 == 0 ? 0xFF1B1B1B : 0xFF161616));
                 context.fill(panelX + 12, y, panelX + 14, y + rowHeight - 2,
                     feature.enabled ? GREEN : feature.implemented ? MUTED : 0xFF555555);
                 draw(context, feature.title, panelX + 21, y + 6, feature.implemented ? WHITE : 0xFFB0B0B0);
@@ -1146,6 +1147,41 @@ public final class VyroClickGui implements ClientModInitializer {
                 return true;
             }
             return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        }
+
+        @Override
+        public boolean keyPressed(KeyInput input) {
+            if (searchField != null && searchField.isFocused()) {
+                return super.keyPressed(input);
+            }
+            List<Feature> visible = filteredFeatures();
+            int key = input.key();
+            if (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN) {
+                if (!visible.isEmpty()) {
+                    int current = -1;
+                    for (int i = 0; i < visible.size(); i++) {
+                        if (visible.get(i).id.equals(selectedDescriptionId)) {
+                            current = i;
+                            break;
+                        }
+                    }
+                    int direction = key == GLFW.GLFW_KEY_DOWN ? 1 : -1;
+                    int next = FeatureSearch.nextIndex(current, direction, visible.size());
+                    selectedDescriptionId = visible.get(next).id;
+                    if (next < scrollOffset) scrollOffset = next;
+                    else if (next >= scrollOffset + visibleRows) scrollOffset = next - visibleRows + 1;
+                }
+                return true;
+            }
+            if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)
+                && selectedDescriptionId != null) {
+                Feature selected = FEATURES.get(selectedDescriptionId);
+                if (selected != null && selected.implemented && !isActionFeature(selected.id)) {
+                    setEnabled(selected, !selected.enabled);
+                }
+                return true;
+            }
+            return super.keyPressed(input);
         }
 
         @Override
