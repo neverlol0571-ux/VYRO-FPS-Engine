@@ -1090,18 +1090,18 @@ public final class VyroClickGui implements ClientModInitializer {
             Feature selected = selectedDescriptionId == null ? null : FEATURES.get(selectedDescriptionId);
             if (selected != null) {
                 draw(context, selected.title + ": " + selected.description, panelX + 19, footerY + 5, WHITE);
-                draw(context, !selected.implemented
-                    ? "Модуль запланирован; переключатель появится после реализации."
-                    : isActionFeature(selected.id) ? "ЛКМ — открыть или перейти к функции  •  ПКМ — описание"
-                    : "ЛКМ — переключить  •  ПКМ — описание", panelX + 19, footerY + 18, MUTED);
+                if ("trigger_bot".equals(selected.id)) {
+                    draw(context, "Задержка: " + TriggerBot.getDelayMs() + " мс  ·  − / + изменить (0–200 мс)",
+                        panelX + 19, footerY + 18, MUTED);
+                } else {
+                    draw(context, !selected.implemented
+                        ? "Модуль запланирован; переключатель появится после реализации."
+                        : isActionFeature(selected.id) ? "ЛКМ — открыть или перейти к функции  •  ПКМ — описание"
+                        : "ЛКМ — переключить  •  ПКМ — описание", panelX + 19, footerY + 18, MUTED);
+                }
             } else if (visible.isEmpty()) {
                 draw(context, FeatureSearch.resultSummary(0, scrollOffset, visibleRows),
                     panelX + 19, footerY + 10, MUTED);
-            } else if (selected != null && "trigger_bot".equals(selected.id)) {
-                draw(context, "Trigger Bot · задержка: " + TriggerBot.getDelayMs() + " мс",
-                    panelX + 19, footerY + 5, WHITE);
-                draw(context, "Клавиши − / + изменяют задержку от 0 до 200 мс.",
-                    panelX + 19, footerY + 18, MUTED);
             } else {
                 draw(context, FeatureSearch.resultSummary(visible.size(), scrollOffset, visibleRows),
                     panelX + 19, footerY + 5, WHITE);
