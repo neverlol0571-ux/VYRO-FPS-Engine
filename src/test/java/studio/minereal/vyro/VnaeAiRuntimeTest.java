@@ -141,7 +141,7 @@ class VnaeAiRuntimeTest {
         } finally { runtime.close(); }
     }
 
-    @Test void providerLoadFailureKeepsPreviouslyInstalledModel() {
+    @Test void providerLoadFailureKeepsPreviouslyInstalledModel() throws Exception {
         VnaeAiMemoryBudget budget = new VnaeAiMemoryBudget(100);
         VnaeAiRuntime runtime = new VnaeAiRuntime(budget);
         AtomicBoolean previousClosed = new AtomicBoolean();
@@ -153,11 +153,44 @@ class VnaeAiRuntimeTest {
                 @Override public long estimatedResidentBytes() { return 40; }
                 @Override public VnaeAiModel load() { throw new IllegalStateException("synthetic load failure"); }
             };
-            assertFalse(runtime.loadModel(failingProvider));
+            assertFalse(runtime.loadModelAsync(failingProvider).get(2, TimeUnit.SECONDS));
             assertTrue(runtime.isModelLoaded(), "provider failure must preserve the active model");
             assertFalse(previousClosed.get());
             assertEquals(60, runtime.reservedModelBytes());
         } finally { runtime.close(); }
+    }
+
+
+    @Test void closingDuringAsyncProviderLoadInterruptsWorkerAndReleasesReservation() throws Exception {
+        VnaeAiMemoryBudget budget = new VnaeAiMemoryBudget(100);
+        VnaeAiRuntime runtime = new VnaeAiRuntime(budget);
+        CountDownLatch entered = new CountDownLatch(1);
+        AtomicBoolean interrupted = new AtomicBoolean();
+        AtomicBoolean previousClosed = new AtomicBoolean();
+        assertTrue(runtime.installModel(new FakeModel(20, previousClosed)));
+        VnaeAiModelProvider blockingProvider = new VnaeAiModelProvider() {
+            @Override public String providerId() { return "interruptible-test-provider"; }
+            @Override public boolean isSupported() { return true; }
+            @Override public long estimatedResidentBytes() { return 40; }
+            @Override public VnaeAiModel load() throws Exception {
+                entered.countDown();
+                try {
+                    new CountDownLatch(1).await();
+                    throw new AssertionError("unreachable");
+                } catch (InterruptedException expected) {
+                    interrupted.set(true);
+                    throw expected;
+                }
+            }
+        };
+        var load = runtime.loadModelAsync(blockingProvider);
+        assertTrue(entered.await(1, TimeUnit.SECONDS));
+        assertEquals(60, budget.reservedBytes(), "old model and replacement reservation must both be accounted");
+        runtime.close();
+        assertFalse(load.get(2, TimeUnit.SECONDS));
+        assertTrue(interrupted.get(), "close must interrupt cooperative provider loading");
+        assertTrue(previousClosed.get(), "closed runtime must release its previous model");
+        assertEquals(0, budget.reservedBytes(), "all model reservations must be released");
     }
 
     private record FakeModel(long residentBytes, AtomicBoolean closed) implements VnaeAiModel {
