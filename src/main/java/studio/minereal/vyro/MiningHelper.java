@@ -19,6 +19,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Properties;
@@ -34,6 +36,7 @@ public final class MiningHelper {
     private static String lastBlock = "";
     private static BlockPos observedTarget;
     private static String observedBlockId = "";
+    private static String observedDimension = "";
 
     private MiningHelper() {}
 
@@ -44,6 +47,13 @@ public final class MiningHelper {
                 observedTarget = null;
                 observedBlockId = "";
                 return;
+            }
+
+            String currentDimension = client.world.getRegistryKey().getValue().toString();
+            if (!observedDimension.equals(currentDimension)) {
+                observedTarget = null;
+                observedBlockId = "";
+                observedDimension = currentDimension;
             }
 
             // Count a client-observed transition to air while the attack key is held.
@@ -61,6 +71,7 @@ public final class MiningHelper {
                 var state = client.world.getBlockState(pos);
                 if (!state.isAir()) {
                     observedTarget = pos;
+                    observedDimension = currentDimension;
                     observedBlockId = net.minecraft.registry.Registries.BLOCK
                         .getId(state.getBlock()).toString();
                 }
@@ -92,6 +103,7 @@ public final class MiningHelper {
         if (!value) {
             observedTarget = null;
             observedBlockId = "";
+            observedDimension = "";
         }
     }
 
@@ -125,11 +137,13 @@ public final class MiningHelper {
         Properties properties = new Properties();
         try (InputStream input = Files.newInputStream(FILE)) {
             properties.load(input);
-            totalMined = Long.parseLong(properties.getProperty("total", "0"));
+            totalMined = Math.max(0L, Long.parseLong(properties.getProperty("total", "0")));
             lastBlock = properties.getProperty("last", "");
+            if (lastBlock.length() > 256 || lastBlock.chars().anyMatch(Character::isISOControl)) lastBlock = "";
             for (String key : properties.stringPropertyNames()) {
                 if (!key.startsWith("block.")) continue;
                 String id = key.substring("block.".length());
+                if (id.isBlank() || id.length() > 256 || id.chars().anyMatch(Character::isISOControl)) continue;
                 long count = Long.parseLong(properties.getProperty(key, "0"));
                 if (count > 0 && COUNTS.size() < MAX_TRACKED_BLOCKS) COUNTS.put(id, count);
             }
@@ -146,13 +160,30 @@ public final class MiningHelper {
         properties.setProperty("total", Long.toString(totalMined));
         properties.setProperty("last", lastBlock);
         COUNTS.forEach((id, count) -> properties.setProperty("block." + id, Long.toString(count)));
+        Path temporary = null;
         try {
-            Files.createDirectories(FILE.getParent());
-            try (OutputStream output = Files.newOutputStream(FILE)) {
+            Path directory = FILE.getParent();
+            Files.createDirectories(directory);
+            temporary = Files.createTempFile(directory, "vyro-mining-", ".tmp");
+            try (OutputStream output = Files.newOutputStream(temporary)) {
                 properties.store(output, "VYRO FPS Engine local mining statistics");
+            }
+            try {
+                Files.move(temporary, FILE, StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException exception) {
+                Files.move(temporary, FILE, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException exception) {
             VyroFpsEngine.LOGGER.warn("Could not save VYRO mining statistics", exception);
+        } finally {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException exception) {
+                    VyroFpsEngine.LOGGER.debug("Could not remove temporary VYRO mining file", exception);
+                }
+            }
         }
     }
 }
