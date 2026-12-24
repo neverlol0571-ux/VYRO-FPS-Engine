@@ -23,6 +23,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -339,8 +340,11 @@ public final class VyroClickGui implements ClientModInitializer {
                 feature.enabled = feature.implemented
                     && Boolean.parseBoolean(properties.getProperty(feature.id, "false"));
             }
-        } catch (IOException exception) {
-            VyroFpsEngine.LOGGER.warn("Could not load VYRO UI settings", exception);
+        } catch (IOException | IllegalArgumentException exception) {
+            // A damaged properties file must not prevent the client from starting.
+            activeProfile = "CUSTOM";
+            for (Feature feature : FEATURES.values()) feature.enabled = false;
+            VyroFpsEngine.LOGGER.warn("Could not load VYRO UI settings; using safe defaults", exception);
         }
     }
 
@@ -421,13 +425,26 @@ public final class VyroClickGui implements ClientModInitializer {
             properties.setProperty(feature.id, Boolean.toString(feature.enabled));
         }
         properties.setProperty("active_profile", activeProfile);
+        Path temporaryPath = configPath.resolveSibling(configPath.getFileName() + ".tmp");
         try {
             Files.createDirectories(configPath.getParent());
-            try (OutputStream output = Files.newOutputStream(configPath)) {
+            try (OutputStream output = Files.newOutputStream(temporaryPath)) {
                 properties.store(output, "VYRO FPS Engine module states");
+                output.flush();
+            }
+            try {
+                Files.move(temporaryPath, configPath,
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (java.nio.file.AtomicMoveNotSupportedException exception) {
+                Files.move(temporaryPath, configPath, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException exception) {
             VyroFpsEngine.LOGGER.warn("Could not save VYRO UI settings", exception);
+            try {
+                Files.deleteIfExists(temporaryPath);
+            } catch (IOException cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
         }
     }
 
