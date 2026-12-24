@@ -82,6 +82,47 @@ class VnaeAiRuntimeTest {
         assertEquals(0, runtime.reservedModelBytes());
     }
 
+    @Test void unloadsModelAfterThreeInferenceFailuresAndReleasesBudget() throws Exception {
+        VnaeAiMemoryBudget budget = new VnaeAiMemoryBudget(100);
+        VnaeAiRuntime runtime = new VnaeAiRuntime(budget);
+        AtomicBoolean modelClosed = new AtomicBoolean();
+        CountDownLatch attempts = new CountDownLatch(3);
+        VnaeAiModel failing = new VnaeAiModel() {
+            @Override public String modelId() { return "failing-test-model"; }
+            @Override public long residentBytes() { return 40; }
+            @Override public VnaeAiProposal infer(VnaeAiObservation observation) {
+                attempts.countDown();
+                throw new IllegalStateException("synthetic inference failure");
+            }
+            @Override public void close() { modelClosed.set(true); }
+        };
+        try {
+            assertTrue(runtime.installModel(failing));
+            var observation = new VnaeAiObservation(40.0, 70.0, 90, VnaePolicy.Tier.CONSERVATIVE);
+            for (int i = 0; i < 3; i++) {
+                long now = 1_000_000_000L + i * VnaeAiRuntime.MIN_INFERENCE_INTERVAL_NANOS;
+                assertTrue(runtime.requestInference(observation, now));
+                assertTrue(attempts.await(1, TimeUnit.SECONDS));
+                long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1);
+                while (runtime.isInferenceInFlight() && System.nanoTime() < deadline) Thread.sleep(2);
+            }
+            assertFalse(runtime.isModelLoaded(), "three consecutive failures must unload the model");
+            assertTrue(modelClosed.get());
+            assertEquals(0, runtime.reservedModelBytes());
+        } finally { runtime.close(); }
+    }
+
+    @Test void rejectsRequestsAndModelInstallationAfterClose() {
+        VnaeAiRuntime runtime = new VnaeAiRuntime(new VnaeAiMemoryBudget(100));
+        runtime.close();
+        AtomicBoolean candidateClosed = new AtomicBoolean();
+        assertFalse(runtime.installModel(new FakeModel(20, candidateClosed)));
+        assertTrue(candidateClosed.get());
+        assertFalse(runtime.requestInference(
+            new VnaeAiObservation(20.0, 40.0, 60, VnaePolicy.Tier.CONSERVATIVE), 1_000_000_000L));
+        assertEquals(0, runtime.reservedModelBytes());
+    }
+
     private record FakeModel(long residentBytes, AtomicBoolean closed) implements VnaeAiModel {
         @Override public String modelId() { return "oversized-test-model"; }
         @Override public VnaeAiProposal infer(VnaeAiObservation observation) { return null; }
