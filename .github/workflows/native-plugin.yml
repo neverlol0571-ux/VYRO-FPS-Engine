@@ -111,9 +111,14 @@ jobs:
             -o "$TMP/onnxruntime-linux-x64.tgz"
           mkdir -p "$TMP/ort-dist"
           tar -xzf "$TMP/onnxruntime-linux-x64.tgz" -C "$TMP/ort-dist"
-          ORT_LIB="$(find "$TMP/ort-dist" -type f -name libonnxruntime.so -print -quit)"
+          # Linux release archives may expose the unversioned SONAME as a symlink.
+          # Include regular files and symlinks, then dereference when staging it.
+          ORT_LIB="$(find "$TMP/ort-dist" \( -type f -o -type l \) -name 'libonnxruntime.so*' -print -quit)"
           test -n "$ORT_LIB"
-          cp "$ORT_LIB" "$TMP/ort/libonnxruntime.so"
+          test -e "$ORT_LIB"
+          echo "SMOKE: selected ONNX runtime library $ORT_LIB"
+          cp -L "$ORT_LIB" "$TMP/ort/libonnxruntime.so"
+          test -s "$TMP/ort/libonnxruntime.so"
 
           echo "SMOKE: compiling JNI host library"
           g++ -shared -fPIC -std=c++17 -Wall -Wextra -Werror \
