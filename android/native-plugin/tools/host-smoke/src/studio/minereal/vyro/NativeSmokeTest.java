@@ -15,6 +15,16 @@ public final class NativeSmokeTest {
         require(Math.abs(actual[1] - second) < 0.00001f, "unexpected second output: " + Arrays.toString(actual));
     }
 
+    private static void expectIllegalState(Runnable action, String message) {
+        boolean rejected = false;
+        try {
+            action.run();
+        } catch (IllegalStateException expected) {
+            rejected = true;
+        }
+        require(rejected, message);
+    }
+
     public static void main(String[] args) throws Exception {
         System.loadLibrary("vnae_jni");
         require(VnaeNativeProbe.nativeProtocolVersion() == 2, "JNI protocol mismatch");
@@ -30,6 +40,18 @@ public final class NativeSmokeTest {
             new float[] {0.25f, 0.75f, 0.5f, 0.3f}), 0.25f, 0.75f);
         assertPair(VnaeOnnxNativeBackend.nativeInfer(handle,
             new float[] {0.1f, 0.2f, 0.3f, 0.4f}), 0.1f, 0.2f);
+
+        expectIllegalState(() -> VnaeOnnxNativeBackend.nativeInfer(handle, null),
+            "null feature array was not rejected");
+        expectIllegalState(() -> VnaeOnnxNativeBackend.nativeInfer(handle, new float[] {1f, 2f, 3f}),
+            "wrong feature count was not rejected");
+        expectIllegalState(() -> VnaeOnnxNativeBackend.nativeInfer(handle, new float[] {1f, Float.NaN, 3f, 4f}),
+            "NaN feature was not rejected");
+        expectIllegalState(() -> VnaeOnnxNativeBackend.nativeInfer(handle, new float[] {1f, 2f, Float.POSITIVE_INFINITY, 4f}),
+            "infinite feature was not rejected");
+        assertPair(VnaeOnnxNativeBackend.nativeInfer(handle,
+            new float[] {0.25f, 0.75f, 0.5f, 0.3f}), 0.25f, 0.75f);
+
         VnaeOnnxNativeBackend.nativeDestroySession(handle);
         VnaeOnnxNativeBackend.nativeDestroySession(handle);
 
@@ -41,15 +63,12 @@ public final class NativeSmokeTest {
         }
         require(closedRejected, "inference after destroy was not rejected");
 
-        boolean invalidModelRejected = false;
-        try {
-            VnaeOnnxNativeBackend.nativeCreateSession(new byte[] {1, 2, 3, 4});
-        } catch (IllegalStateException expected) {
-            invalidModelRejected = true;
-        }
-        require(invalidModelRejected, "invalid ONNX bytes were not rejected");
+        expectIllegalState(() -> VnaeOnnxNativeBackend.nativeCreateSession(new byte[] {1, 2, 3, 4}),
+            "invalid ONNX bytes were not rejected");
+        expectIllegalState(() -> VnaeOnnxNativeBackend.nativeCreateSession(new byte[0]),
+            "empty ONNX model was not rejected");
 
         System.out.println("PASS: ONNX Runtime " + version
-            + "; create/infer/repeat/destroy/invalid-input checks passed");
+            + "; create/infer/repeat/destroy/closed-handle/malformed-input checks passed");
     }
 }
