@@ -135,3 +135,8 @@ VNAE supports one-step changes to an explicit visual-settings allowlist: clouds,
 ### Explicit VNAE graphics adjustment
 
 The Minecraft 1.21.11 adapter uses public GameOptions/SimpleOption APIs for clouds, particles, and view distance. VNAE never changes these settings in the background. After enabling VNAE and allowing its frame-time window to warm up, `/vyrofps ai apply` may apply **one** advisor-selected step. The setting is automatically evaluated after 60 fresh frame intervals and rolled back if the measured p95 regresses beyond the configured tolerance. `/vyrofps ai restore` restores the original values; disabling VNAE, disconnecting from a world, and client shutdown also request restoration. The adapter is client-thread-only and does not access Sodium internals. This is a conservative first integration, not proof of an FPS gain; compare identical scenes on the target device.
+
+
+### Correlated live pressure assessment
+
+The combined diagnostics report now places five coarse signals side by side: visible-HUD frame-interval p95, JVM heap pressure, VYRO optional-task queue/overruns, pending client-loaded chunk metadata work, and aggregate entity count. It labels coincident signals as investigation leads only; thresholds are device-independent heuristics, entity count alone is not evidence of lag, and client-loop/world-pass measurements are not tick/GPU timings. This section is observational and does not change graphics settings or gameplay.
