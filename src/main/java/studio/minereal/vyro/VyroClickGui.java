@@ -1154,34 +1154,55 @@ public final class VyroClickGui implements ClientModInitializer {
             if (searchField != null && searchField.isFocused()) {
                 return super.keyPressed(input);
             }
-            List<Feature> visible = filteredFeatures();
             int key = input.key();
+            if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
+                int currentCategory = CATEGORIES.indexOf(selectedCategory);
+                int direction = key == GLFW.GLFW_KEY_RIGHT ? 1 : -1;
+                int nextCategory = FeatureSearch.nextIndex(currentCategory, direction, CATEGORIES.size());
+                selectedCategory = CATEGORIES.get(nextCategory);
+                if (searchField != null) searchField.setText("");
+                selectedDescriptionId = null;
+                scrollOffset = 0;
+                return true;
+            }
+
+            List<Feature> visible = filteredFeatures();
+            if (visible.isEmpty()) return true;
+            int current = -1;
+            for (int i = 0; i < visible.size(); i++) {
+                if (visible.get(i).id.equals(selectedDescriptionId)) {
+                    current = i;
+                    break;
+                }
+            }
+
+            int next = current;
             if (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN) {
-                if (!visible.isEmpty()) {
-                    int current = -1;
-                    for (int i = 0; i < visible.size(); i++) {
-                        if (visible.get(i).id.equals(selectedDescriptionId)) {
-                            current = i;
-                            break;
-                        }
+                int direction = key == GLFW.GLFW_KEY_DOWN ? 1 : -1;
+                next = FeatureSearch.nextIndex(current, direction, visible.size());
+            } else if (key == GLFW.GLFW_KEY_HOME) {
+                next = 0;
+            } else if (key == GLFW.GLFW_KEY_END) {
+                next = visible.size() - 1;
+            } else if (key == GLFW.GLFW_KEY_PAGE_UP || key == GLFW.GLFW_KEY_PAGE_DOWN) {
+                int direction = key == GLFW.GLFW_KEY_PAGE_DOWN ? 1 : -1;
+                next = FeatureSearch.pageIndex(current, direction, visibleRows, visible.size());
+            } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                if (selectedDescriptionId != null) {
+                    Feature selected = FEATURES.get(selectedDescriptionId);
+                    if (selected != null && selected.implemented && !isActionFeature(selected.id)) {
+                        setEnabled(selected, !selected.enabled);
                     }
-                    int direction = key == GLFW.GLFW_KEY_DOWN ? 1 : -1;
-                    int next = FeatureSearch.nextIndex(current, direction, visible.size());
-                    selectedDescriptionId = visible.get(next).id;
-                    if (next < scrollOffset) scrollOffset = next;
-                    else if (next >= scrollOffset + visibleRows) scrollOffset = next - visibleRows + 1;
                 }
                 return true;
+            } else {
+                return super.keyPressed(input);
             }
-            if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)
-                && selectedDescriptionId != null) {
-                Feature selected = FEATURES.get(selectedDescriptionId);
-                if (selected != null && selected.implemented && !isActionFeature(selected.id)) {
-                    setEnabled(selected, !selected.enabled);
-                }
-                return true;
-            }
-            return super.keyPressed(input);
+
+            selectedDescriptionId = visible.get(next).id;
+            if (next < scrollOffset) scrollOffset = next;
+            else if (next >= scrollOffset + visibleRows) scrollOffset = next - visibleRows + 1;
+            return true;
         }
 
         @Override

@@ -24,6 +24,14 @@ final class FeatureSearch {
         return Math.floorMod(currentIndex + (direction < 0 ? -1 : 1), size);
     }
 
+    static int pageIndex(int currentIndex, int direction, int pageSize, int size) {
+        if (size <= 0) return -1;
+        if (currentIndex < 0 || currentIndex >= size) return direction < 0 ? size - 1 : 0;
+        int step = Math.max(1, pageSize);
+        int target = currentIndex + (direction < 0 ? -step : step);
+        return Math.max(0, Math.min(size - 1, target));
+    }
+
     private static String safe(String value) {
         return value == null ? "" : value;
     }

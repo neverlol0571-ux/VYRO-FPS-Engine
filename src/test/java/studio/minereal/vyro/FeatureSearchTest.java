@@ -37,4 +37,13 @@ class FeatureSearchTest {
         assertEquals(2, FeatureSearch.nextIndex(0, -1, 3));
         assertEquals(-1, FeatureSearch.nextIndex(0, 1, 0));
     }
+
+    @Test void pageNavigationMovesByPageAndClampsAtListEdges() {
+        assertEquals(5, FeatureSearch.pageIndex(2, 1, 3, 10));
+        assertEquals(0, FeatureSearch.pageIndex(2, -1, 3, 10));
+        assertEquals(9, FeatureSearch.pageIndex(8, 1, 3, 10));
+        assertEquals(0, FeatureSearch.pageIndex(-1, 1, 3, 10));
+        assertEquals(9, FeatureSearch.pageIndex(-1, -1, 3, 10));
+        assertEquals(-1, FeatureSearch.pageIndex(0, 1, 3, 0));
+    }
 }
