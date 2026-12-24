@@ -38,6 +38,29 @@ class ChunkPrioritySelectorTest {
     }
 
     @Test
+    void normalizesDirectionSoMagnitudeDoesNotChangePriority() {
+        long ahead = ChunkPrioritySelector.pack(3, 0);
+        long diagonal = ChunkPrioritySelector.pack(0, 3);
+        var unit = ChunkPrioritySelector.select(List.of(diagonal, ahead), 0, 0,
+            1.0, 0.0, 64, Long.MAX_VALUE);
+        var scaled = ChunkPrioritySelector.select(List.of(diagonal, ahead), 0, 0,
+            1000.0, 0.0, 64, Long.MAX_VALUE);
+
+        assertEquals(ahead, unit.key());
+        assertEquals(unit.key(), scaled.key());
+    }
+
+    @Test
+    void zeroDirectionFallsBackToDistanceOnlyOrdering() {
+        long near = ChunkPrioritySelector.pack(1, 0);
+        long far = ChunkPrioritySelector.pack(0, 4);
+        var result = ChunkPrioritySelector.select(List.of(far, near), 0, 0,
+            0.0, 0.0, 64, Long.MAX_VALUE);
+
+        assertEquals(near, result.key());
+    }
+
+    @Test
     void nonFiniteMotionFallsBackToDistanceOnlyOrdering() {
         long near = ChunkPrioritySelector.pack(2, 0);
         long far = ChunkPrioritySelector.pack(7, 0);
