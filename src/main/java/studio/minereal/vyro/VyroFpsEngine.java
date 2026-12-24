@@ -190,7 +190,6 @@ public final class VyroFpsEngine implements ClientModInitializer {
                 }
             }
         }
-        FrameTelemetry.recordFrame(now);
         lastHudFrameNanos = now;
 
         if (now - lastHudTextUpdateNanos >= 250_000_000L && smoothedFps > 0.0) {
