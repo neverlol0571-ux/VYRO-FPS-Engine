@@ -34,6 +34,9 @@ public final class ChunkPreparationCoordinator {
 
     private static final BoundedMemoryCache<Long, ChunkSectionProfile> SECTION_PROFILES =
         new BoundedMemoryCache<>(512, 16L * 1024L, ignored -> 32L);
+    // Resumable scalar-only cursors prevent a deadline miss from restarting at section zero.
+    private static final BoundedMemoryCache<Long, ChunkSectionProfileCapture> PROFILE_CAPTURES =
+        new BoundedMemoryCache<>(512, 16L * 1024L, ignored -> 32L);
 
     private static Object observedWorld;
     private static boolean drainScheduled;
@@ -68,6 +71,7 @@ public final class ChunkPreparationCoordinator {
             LOADED_KEYS.remove(oldest);
             PRIORITIES.invalidate(oldest);
             SECTION_PROFILES.invalidate(oldest);
+            PROFILE_CAPTURES.invalidate(oldest);
             PENDING.remove(oldest);
             DEFERRED.remove(oldest);
             droppedEvents++;
@@ -91,6 +95,7 @@ public final class ChunkPreparationCoordinator {
         if (PRIORITIES.containsKey(key)) invalidatedEntries++;
         PRIORITIES.invalidate(key);
         SECTION_PROFILES.invalidate(key);
+        PROFILE_CAPTURES.invalidate(key);
         PENDING.remove(key);
         DEFERRED.remove(key);
     }
@@ -169,10 +174,11 @@ public final class ChunkPreparationCoordinator {
 
             Chunk chunk = client.world.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
             if (chunk != null) {
-                long captureStarted = System.nanoTime();
-                ChunkSectionProfile profile = ChunkSectionProfile.captureWithinDeadline(
-                    chunk, captureStarted, deadlineNanos);
-                if (profile == null) {
+                ChunkSectionProfileCapture capture = PROFILE_CAPTURES.get(key);
+                if (capture == null) capture = new ChunkSectionProfileCapture(chunk.getSectionArray().length);
+                boolean captureComplete = capture.advance(chunk.getSectionArray(), deadlineNanos);
+                if (!captureComplete) {
+                    PROFILE_CAPTURES.put(key, capture);
                     profileDeadlineSkips++;
                     // Keep the candidate, but defer it until the rest of the current
                     // batch has been processed. Complete this scheduler task now:
@@ -186,7 +192,10 @@ public final class ChunkPreparationCoordinator {
                     }
                     drainScheduled = false;
                     return true;
-                } else if (SECTION_PROFILES.put(key, profile)) {
+                }
+                PROFILE_CAPTURES.invalidate(key);
+                ChunkSectionProfile profile = capture.toProfile(System.nanoTime());
+                if (SECTION_PROFILES.put(key, profile)) {
                     profileCaptures++;
                     lastProfile = profile;
                 }
@@ -231,6 +240,7 @@ public final class ChunkPreparationCoordinator {
         DEFERRED.clear();
         PRIORITIES.clear();
         SECTION_PROFILES.clear();
+        PROFILE_CAPTURES.clear();
         lastProfile = null;
         drainScheduled = false;
     }
@@ -243,6 +253,7 @@ public final class ChunkPreparationCoordinator {
         drainScheduled = false;
         PENDING.clear();
         DEFERRED.clear();
+        PROFILE_CAPTURES.clear();
         if (enabled) {
             int queued = 0;
             for (Long key : LOADED_KEYS) {
