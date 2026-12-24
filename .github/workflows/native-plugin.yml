@@ -120,6 +120,7 @@ jobs:
           cp -L "$ORT_LIB" "$TMP/ort/libonnxruntime.so"
           test -s "$TMP/ort/libonnxruntime.so"
 
+          # Stage the shared runtime under the SONAME used by dlopen in vnae_jni.cpp.
           echo "SMOKE: compiling JNI host library"
           g++ -shared -fPIC -std=c++17 -Wall -Wextra -Werror \
             -I"$TMP/include/headers" \
