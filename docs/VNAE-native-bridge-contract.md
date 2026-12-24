@@ -1,6 +1,6 @@
 # VNAE native inference bridge contract
 
-**Status:** The earlier ARM64 packaging probe passed before the latest API-table checks. A subsequent strict C++ build caught and exposed an incorrect null-character literal; the source has been corrected and the new native CI run is pending. The Java feature/output contract and unit tests are now implemented. This does not yet provide inference. The JNI bridge opens `libonnxruntime.so`, checks the pinned public C-API version, and verifies that the API table exposes the core session, tensor, run, and release functions needed by the planned backend. It reads the runtime version string. No OrtApi environment/session, model, tensor, or inference path exists yet; capability bit 0 remains clear.
+**Status:** The ARM64 native-plugin packaging probe and deterministic host JNI smoke test pass. The host test generates a known ONNX fixture and exercises native session creation, repeated inference, idempotent destroy, rejection of inference after destroy, malformed feature arrays (null, wrong length, NaN, infinity), empty/invalid model rejection, and the packaged ONNX Runtime C ABI. The JNI bridge now implements the create/infer/destroy path and checks the required public C-API functions. Capability bit 0 deliberately remains clear: the host test is not an Android/MojoLauncher runtime test, and the bridge must not be advertised as an active in-game inference capability until the same known-model lifecycle test passes inside the actual Android process.
 
 ## Process boundary
 
