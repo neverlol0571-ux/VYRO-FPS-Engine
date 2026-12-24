@@ -83,9 +83,9 @@ public final class VyroClickGui implements ClientModInitializer {
         add("minimal_hud", "Интерфейс", "Minimal HUD", "Скрывает выбранные второстепенные элементы HUD.", false);
 
         add("smart_fps", "Производительность", "Smart FPS Control", "Анализирует нагрузку и предлагает безопасные настройки.", false);
-        add("freeze_monitor", "Производительность", "Freeze Monitor", "Отслеживает длинные кадры и микрофризы.", false);
+        add("freeze_monitor", "Производительность", "Freeze Monitor", "Показывает статистику длинных кадров и микрофризов в HUD.", true);
         add("chunk_optimizer", "Производительность", "Chunk Optimizer", "Работает только с уже полученными клиентом чанками.", false);
-        add("memory_monitor", "Производительность", "Memory Monitor", "Показывает использование памяти JVM.", false);
+        add("memory_monitor", "Производительность", "Memory Monitor", "Показывает использование памяти JVM в компактной панели HUD.", true);
         add("minimap", "Производительность", "MiniMap", "Локальная карта только уже загруженных клиентом чанков.", true);
     }
 
@@ -151,6 +151,9 @@ public final class VyroClickGui implements ClientModInitializer {
         AutoSprint.initialize();
         AutoSprint.setEnabled(isEnabled("auto_sprint"));
         FieldReadinessOverlay.setEnabled(isEnabled("readiness_panel"));
+        PerformanceHud.initialize();
+        PerformanceHud.setFrameMonitorEnabled(isEnabled("freeze_monitor"));
+        PerformanceHud.setMemoryMonitorEnabled(isEnabled("memory_monitor"));
 
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
@@ -230,6 +233,10 @@ public final class VyroClickGui implements ClientModInitializer {
             CombatHud.setHitIndicatorEnabled(enabled);
         } else if ("auto_sprint".equals(feature.id)) {
             AutoSprint.setEnabled(enabled);
+        } else if ("freeze_monitor".equals(feature.id)) {
+            PerformanceHud.setFrameMonitorEnabled(enabled);
+        } else if ("memory_monitor".equals(feature.id)) {
+            PerformanceHud.setMemoryMonitorEnabled(enabled);
         }
         saveConfig();
     }
