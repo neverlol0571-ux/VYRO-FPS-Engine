@@ -5,6 +5,26 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class VnaeControllerTest {
+    @Test void exposesOnlyCompleteTelemetrySnapshotsForBackgroundInference() {
+        VnaeController.setEnabled(true);
+        try {
+            assertNull(VnaeController.currentObservation());
+            long now = 1_000_000_000L;
+            for (int i = 0; i < 40; i++) {
+                VnaeController.recordFrame(now);
+                now += 16_000_000L;
+            }
+            VnaeAiObservation observation = VnaeController.currentObservation();
+            assertNotNull(observation);
+            assertTrue(observation.frameP95Ms() > 0.0);
+            assertTrue(observation.heapPercent() >= 0.0 && observation.heapPercent() <= 100.0);
+            assertTrue(observation.frameSamples() >= 30);
+            assertNotNull(observation.pressureTier());
+        } finally {
+            VnaeController.setEnabled(false);
+        }
+    }
+
     @Test void verificationWindowUsesSixtyFreshFrameIntervals() {
         VnaeController.setEnabled(true);
         try {

@@ -24,6 +24,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Arrays;
@@ -58,6 +59,9 @@ public final class VyroFpsEngine implements ClientModInitializer {
     private static long lastWorldPassNanos;
     private static long longestWorldPassNanos;
     private static boolean initialized;
+    private static volatile VnaeAiRuntime VNAE_AI_RUNTIME = new VnaeAiRuntime();
+    private static long lastAiInferenceDispatchNanos;
+    private static final long AI_INFERENCE_DISPATCH_INTERVAL_NANOS = 1_000_000_000L;
 
     private static boolean fpsHudEnabled = true;
     private static long lastHudFrameNanos;
@@ -105,7 +109,9 @@ public final class VyroFpsEngine implements ClientModInitializer {
             Identifier.of(MOD_ID, "vnae_sampler"),
             (context, tickCounter) -> {
                 if (VnaeController.isEnabled()) {
-                    VnaeController.recordFrame(System.nanoTime());
+                    long now = System.nanoTime();
+                    VnaeController.recordFrame(now);
+                    dispatchAiInference(now);
                     var verification = VnaeSettingsRuntime.onFrameSample();
                     if (verification == VnaeSettingsTransaction.Verification.KEPT
                         || verification == VnaeSettingsTransaction.Verification.ROLLED_BACK) {
@@ -118,12 +124,31 @@ public final class VyroFpsEngine implements ClientModInitializer {
             FrameTelemetry.resetWorld();
             if (world == null) VnaeSettingsRuntime.restore(client);
         });
-        ClientLifecycleEvents.CLIENT_STOPPING.register(VnaeSettingsRuntime::restore);
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            VnaeSettingsRuntime.restore(client);
+            VNAE_AI_RUNTIME.close();
+        });
         registerChunkLifecycleMonitor();
         registerTickMonitor();
         registerWorldPassMonitor();
         registerCommands();
         LOGGER.info("VYRO FPS Engine initialized. Diagnostics are read-only; graphics settings are untouched.");
+    }
+
+    /** Throttled background model inference; recommendations are logged, never auto-applied. */
+    private static void dispatchAiInference(long nowNanos) {
+        if (nowNanos - lastAiInferenceDispatchNanos < AI_INFERENCE_DISPATCH_INTERVAL_NANOS) return;
+        lastAiInferenceDispatchNanos = nowNanos;
+        VnaeAiRuntime runtime = VNAE_AI_RUNTIME;
+        if (!runtime.isModelLoaded()) return;
+
+        VnaeAiProposal previous = runtime.pollProposal();
+        if (previous != null) {
+            LOGGER.info("VNAE ONNX advisory: action={}, confidence={}, reason={}; no settings changed.",
+                previous.action(), previous.confidence(), previous.reason());
+        }
+        VnaeAiObservation observation = VnaeController.currentObservation();
+        if (observation != null) runtime.requestInference(observation, nowNanos);
     }
 
     /** Tracks client chunk lifecycle without retaining chunk objects or touching renderer state. */
@@ -268,10 +293,49 @@ public final class VyroFpsEngine implements ClientModInitializer {
                                 + " | protocol: " + probe.protocolVersion()
                                 + " | capabilities: " + probe.capabilities()));
                             context.getSource().sendFeedback(Text.literal("Native probe: " + probe.detail()));
+                            context.getSource().sendFeedback(Text.literal("ONNX model loaded: "
+                                + VNAE_AI_RUNTIME.isModelLoaded()));
                             context.getSource().sendFeedback(Text.literal(
-                                "Neural model/provider: NOT CONNECTED | model weights: NOT BUNDLED | in-game inference capability: DISABLED"));
+                                "Use /vyrofps ai model load after placing a compatible model at config/vyro-fps-engine/vnae-model.onnx."));
                             return probe.loaded() ? 1 : 0;
-                        }))
+                        })
+                        .then(ClientCommandManager.literal("load")
+                            .executes(context -> {
+                                Path modelPath = FabricLoader.getInstance().getConfigDir()
+                                    .resolve("vyro-fps-engine").resolve("vnae-model.onnx");
+                                if (!Files.isRegularFile(modelPath)) {
+                                    context.getSource().sendFeedback(Text.literal(
+                                        "VNAE model file not found: " + modelPath
+                                            + " | place a compatible ONNX model there first."));
+                                    return 0;
+                                }
+                                VnaeOnnxFileModelProvider provider = new VnaeOnnxFileModelProvider(modelPath);
+                                MinecraftClient client = MinecraftClient.getInstance();
+                                context.getSource().sendFeedback(Text.literal(
+                                    "VNAE: loading ONNX model on the background worker. Required input: features float32 [1,4]; output: decision float32 [1,2]."));
+                                VNAE_AI_RUNTIME.loadModelAsync(provider).whenComplete((loaded, failure) ->
+                                    client.execute(() -> {
+                                        if (failure != null) {
+                                            LOGGER.warn("VNAE ONNX model load failed", failure);
+                                            if (client.player != null) client.player.sendMessage(Text.literal(
+                                                "VNAE ONNX load failed; see latest.log for details."), false);
+                                        } else if (client.player != null) {
+                                            client.player.sendMessage(Text.literal(Boolean.TRUE.equals(loaded)
+                                                ? "VNAE ONNX model loaded. Inference is advisory only."
+                                                : "VNAE ONNX model was not loaded. Check ARM64 native plugin, model contract, and memory budget."), false);
+                                        }
+                                    }));
+                                return 1;
+                            }))
+                        .then(ClientCommandManager.literal("unload")
+                            .executes(context -> {
+                                VnaeAiRuntime previous = VNAE_AI_RUNTIME;
+                                VNAE_AI_RUNTIME = new VnaeAiRuntime();
+                                previous.close();
+                                context.getSource().sendFeedback(Text.literal(
+                                    "VNAE ONNX model unload requested; native cleanup runs on its worker."));
+                                return 1;
+                            })))
                     .then(ClientCommandManager.literal("status")
                         .executes(context -> {
                             for (String line : VnaeController.statusLines()) {
