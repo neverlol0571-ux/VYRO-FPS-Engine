@@ -38,6 +38,32 @@ class ChunkPrioritySelectorTest {
     }
 
     @Test
+    void nonFiniteMotionFallsBackToDistanceOnlyOrdering() {
+        long near = ChunkPrioritySelector.pack(2, 0);
+        long far = ChunkPrioritySelector.pack(7, 0);
+
+        var nanResult = ChunkPrioritySelector.select(List.of(far, near), 0, 0,
+            Double.NaN, Double.POSITIVE_INFINITY, 64, Long.MAX_VALUE);
+        assertEquals(near, nanResult.key());
+
+        var infiniteResult = ChunkPrioritySelector.select(List.of(far, near), 0, 0,
+            Double.NEGATIVE_INFINITY, Double.NaN, 64, Long.MAX_VALUE);
+        assertEquals(near, infiniteResult.key());
+    }
+
+    @Test
+    void nonFiniteDirectionDoesNotPreventQueueProgress() {
+        long first = ChunkPrioritySelector.pack(1, 0);
+        long second = ChunkPrioritySelector.pack(2, 0);
+
+        var result = ChunkPrioritySelector.select(List.of(first, second), 0, 0,
+            Double.NaN, Double.NaN, 1, Long.MAX_VALUE);
+
+        assertEquals(first, result.key());
+        assertEquals(1, result.scannedCandidates());
+    }
+
+    @Test
     void stopsWhenDeadlineHasAlreadyExpired() {
         var result = ChunkPrioritySelector.select(
             List.of(ChunkPrioritySelector.pack(1, 1)), 0, 0,
