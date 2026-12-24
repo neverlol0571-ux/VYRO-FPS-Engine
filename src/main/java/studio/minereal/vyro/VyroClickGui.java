@@ -246,7 +246,7 @@ public final class VyroClickGui implements ClientModInitializer {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden) return;
 
-        String value = "VYRO  " + client.getCurrentFps() + " FPS";
+        String value = client.getCurrentFps() + " FPS";
         int width = client.textRenderer.getWidth(value);
         int x = (client.getWindow().getScaledWidth() - width) / 2;
         int y = client.getWindow().getScaledHeight() - 69;
@@ -990,8 +990,8 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         protected void init() {
-            panelWidth = Math.min(500, width - 16);
-            panelHeight = Math.min(286, height - 16);
+            panelWidth = Math.max(180, Math.min(width - 16, (int) (width * 0.90)));
+            panelHeight = Math.max(150, Math.min(height - 16, (int) (height * 0.82)));
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
             searchField = new TextFieldWidget(textRenderer, panelX + 12, panelY + 62,
@@ -1024,8 +1024,8 @@ public final class VyroClickGui implements ClientModInitializer {
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
             context.fill(0, 0, width, height, 0xA9000000);
-            panelWidth = Math.min(500, width - 16);
-            panelHeight = Math.min(286, height - 16);
+            panelWidth = Math.max(180, Math.min(width - 16, (int) (width * 0.90)));
+            panelHeight = Math.max(150, Math.min(height - 16, (int) (height * 0.82)));
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
             if (searchField != null) searchField.setPosition(panelX + 12, panelY + 62);
