@@ -241,6 +241,9 @@ public final class ChunkPreparationCoordinator {
 
     public static boolean isEnabled() { return enabled; }
 
+
+    public static int pendingChunkCount() { return PENDING.size(); }
+
     public static List<String> statusLines() {
         long profileAgeNanos = lastProfile == null
             ? -1L : Math.max(0L, System.nanoTime() - lastProfile.capturedAtNanos());

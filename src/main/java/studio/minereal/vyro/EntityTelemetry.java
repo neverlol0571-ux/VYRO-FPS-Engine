@@ -52,6 +52,9 @@ public final class EntityTelemetry {
         WINDOW.clear();
     }
 
+
+    public static int currentEntityCount() { return sampleAvailable ? regularEntityCount : -1; }
+
     public static List<String> statusLines() {
         if (!sampleAvailable) {
             return List.of("No entity sample yet; join a world and wait up to one second.");

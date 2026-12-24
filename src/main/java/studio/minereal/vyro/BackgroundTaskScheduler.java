@@ -132,6 +132,10 @@ public final class BackgroundTaskScheduler {
         }
     }
 
+
+    public static int queuedTaskCount() { return QUEUE.size(); }
+    public static long budgetOverrunCount() { return budgetOverruns; }
+
     public static List<String> statusLines() {
         return List.of(
             "Scheduler: " + (enabled ? "enabled" : "paused")
