@@ -51,6 +51,7 @@ public final class ChunkPreparationCoordinator {
     private static long profileCaptures;
     private static long profileMisses;
     private static long profileDeadlineSkips;
+    private static long deferredRetryDrops;
     private static ChunkSectionProfile lastProfile;
 
     private ChunkPreparationCoordinator() {}
@@ -177,7 +178,12 @@ public final class ChunkPreparationCoordinator {
                     // batch has been processed. Complete this scheduler task now:
                     // returning false would let the scheduler retry it in the
                     // same tick and repeatedly select the same nearest chunk.
-                    DEFERRED.add(key);
+                    if (!DEFERRED.add(key)) {
+                        // The retry queue is deliberately bounded; make overflow visible
+                        // rather than silently pretending the candidate was retained.
+                        deferredRetryDrops++;
+                        droppedEvents++;
+                    }
                     drainScheduled = false;
                     return true;
                 } else if (SECTION_PROFILES.put(key, profile)) {
@@ -263,6 +269,7 @@ public final class ChunkPreparationCoordinator {
                 + "/" + MAX_TRACKED_CHUNKS + " recently loaded client chunks",
             "Pending priority work: " + PENDING.size() + "/" + MAX_PENDING_CHUNKS
                 + " | deferred retries " + DEFERRED.size() + "/" + MAX_PENDING_CHUNKS
+                + " | retry queue overflow " + deferredRetryDrops
                 + " | scheduler task " + (drainScheduled ? "queued/running" : "idle"),
             "Priority cache: " + PRIORITIES.size() + "/1024 entries"
                 + " | estimated " + (PRIORITIES.estimatedWeight() / 1024L) + " KiB"
