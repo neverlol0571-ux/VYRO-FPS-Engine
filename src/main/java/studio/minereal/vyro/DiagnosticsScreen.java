@@ -4,7 +4,9 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -16,7 +18,7 @@ public final class DiagnosticsScreen extends Screen {
     private static final int ACCENT = 0xFFF97316;
     private List<String> lines = List.of();
     private int scroll;
-    private String notice = "Колесо мыши — прокрутка";
+    private String notice = "R — обновить  ·  C — копировать  ·  E — экспорт  ·  Esc — закрыть";
 
     public DiagnosticsScreen() {
         super(Text.literal("VYRO Diagnostics"));
@@ -25,26 +27,36 @@ public final class DiagnosticsScreen extends Screen {
     @Override
     protected void init() {
         lines = VyroFpsEngine.diagnosticScreenLines();
-        addDrawableChild(ButtonWidget.builder(Text.literal("Обновить"), button -> {
-            lines = VyroFpsEngine.diagnosticScreenLines();
-            scroll = 0;
-        }).dimensions(width - 154, 12, 68, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Копировать"), button -> {
-            MinecraftClient.getInstance().keyboard.setClipboard(String.join("\n", lines));
-            notice = "Диагностика скопирована в буфер обмена";
-        }).dimensions(width - 228, 12, 68, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Экспорт"), button -> {
-            try {
-                Path report = VyroFpsEngine.exportDiagnostics();
-                notice = "Отчёт сохранён: " + report.getFileName();
-            } catch (IOException failure) {
-                VyroFpsEngine.LOGGER.warn("Could not export diagnostics from screen", failure);
-                notice = "Не удалось сохранить отчёт — проверьте latest.log";
-            }
-        }).dimensions(width - 302, 12, 68, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Обновить"), button -> refresh())
+            .dimensions(width - 154, 12, 68, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Копировать"), button -> copy())
+            .dimensions(width - 228, 12, 68, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Экспорт"), button -> export())
+            .dimensions(width - 302, 12, 68, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), button ->
             MinecraftClient.getInstance().setScreen(null)
         ).dimensions(width - 80, 12, 68, 20).build());
+    }
+
+    private void refresh() {
+        lines = VyroFpsEngine.diagnosticScreenLines();
+        scroll = 0;
+        notice = "Диагностика обновлена";
+    }
+
+    private void copy() {
+        MinecraftClient.getInstance().keyboard.setClipboard(String.join("\n", lines));
+        notice = "Диагностика скопирована в буфер обмена";
+    }
+
+    private void export() {
+        try {
+            Path report = VyroFpsEngine.exportDiagnostics();
+            notice = "Отчёт сохранён: " + report.getFileName();
+        } catch (IOException failure) {
+            VyroFpsEngine.LOGGER.warn("Could not export diagnostics from screen", failure);
+            notice = "Не удалось сохранить отчёт — проверьте latest.log";
+        }
     }
 
     @Override
@@ -77,8 +89,47 @@ public final class DiagnosticsScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        scroll = Math.max(0, scroll - (int) Math.signum(verticalAmount) * 3);
+        int visible = Math.max(1, (height - 43 - 18) / 12);
+        int maxScroll = Math.max(0, lines.size() - visible);
+        scroll = Math.max(0, Math.min(maxScroll,
+            scroll - (int) Math.signum(verticalAmount) * 3));
         return true;
+    }
+
+    @Override
+    public boolean keyPressed(KeyInput input) {
+        int key = input.key();
+        if (key == GLFW.GLFW_KEY_ESCAPE) {
+            close();
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_R) {
+            refresh();
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_C) {
+            copy();
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_E) {
+            export();
+            return true;
+        }
+        int visible = Math.max(1, (height - 43 - 18) / 12);
+        int maxScroll = Math.max(0, lines.size() - visible);
+        if (key == GLFW.GLFW_KEY_PAGE_UP || key == GLFW.GLFW_KEY_PAGE_DOWN
+            || key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN
+            || key == GLFW.GLFW_KEY_HOME || key == GLFW.GLFW_KEY_END) {
+            int step = key == GLFW.GLFW_KEY_PAGE_UP ? -visible
+                : key == GLFW.GLFW_KEY_PAGE_DOWN ? visible
+                : key == GLFW.GLFW_KEY_UP ? -1
+                : key == GLFW.GLFW_KEY_DOWN ? 1 : 0;
+            scroll = key == GLFW.GLFW_KEY_HOME ? 0
+                : key == GLFW.GLFW_KEY_END ? maxScroll
+                : Math.max(0, Math.min(maxScroll, scroll + step));
+            return true;
+        }
+        return super.keyPressed(input);
     }
 
     @Override
