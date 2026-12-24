@@ -46,6 +46,15 @@ public final class HudLayout {
         save();
     }
 
+    public static boolean snapEnabled() {
+        return Boolean.parseBoolean(POSITIONS.getProperty("snap_enabled", "true"));
+    }
+
+    public static void setSnapEnabled(boolean enabled) {
+        POSITIONS.setProperty("snap_enabled", Boolean.toString(enabled));
+        save();
+    }
+
     public static void reset() {
         POSITIONS.clear();
         save();

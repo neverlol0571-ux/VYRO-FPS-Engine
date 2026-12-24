@@ -22,10 +22,11 @@ public final class HudEditorScreen extends Screen {
     private Element dragging;
     private double dragOffsetX;
     private double dragOffsetY;
-    private boolean snapToGrid = true;
+    private boolean snapToGrid;
 
     public HudEditorScreen() {
         super(Text.literal("VYRO HUD Editor"));
+        snapToGrid = HudLayout.snapEnabled();
     }
 
     @Override
@@ -106,6 +107,7 @@ public final class HudEditorScreen extends Screen {
         }
         if (input.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_S) {
             snapToGrid = !snapToGrid;
+            HudLayout.setSnapEnabled(snapToGrid);
             return true;
         }
         return super.keyPressed(input);
