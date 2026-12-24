@@ -49,6 +49,10 @@ final class ChunkSectionProfileCapture {
             randomBlockTickSections, randomFluidTickSections, capturedAtNanos);
     }
 
+    boolean matchesSectionCount(int candidateSectionCount) {
+        return sectionCount == candidateSectionCount;
+    }
+
     int nextSectionIndex() {
         return nextSection;
     }

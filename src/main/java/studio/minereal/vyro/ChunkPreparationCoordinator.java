@@ -4,6 +4,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.chunk.WorldChunk;
 
 import java.util.LinkedHashSet;
@@ -201,9 +202,14 @@ public final class ChunkPreparationCoordinator {
 
             Chunk chunk = client.world.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
             if (chunk != null) {
+                ChunkSection[] sections = chunk.getSectionArray();
                 ChunkSectionProfileCapture capture = PROFILE_CAPTURES.get(key);
-                if (capture == null) capture = new ChunkSectionProfileCapture(chunk.getSectionArray().length);
-                boolean captureComplete = capture.advance(chunk.getSectionArray(), deadlineNanos);
+                // A refreshed/replaced chunk can expose a different vertical section count.
+                // Discard the stale cursor and restart rather than failing the scheduler task.
+                if (capture == null || !capture.matchesSectionCount(sections.length)) {
+                    capture = new ChunkSectionProfileCapture(sections.length);
+                }
+                boolean captureComplete = capture.advance(sections, deadlineNanos);
                 if (!captureComplete) {
                     PROFILE_CAPTURES.put(key, capture);
                     profileDeadlineSkips++;
@@ -227,6 +233,9 @@ public final class ChunkPreparationCoordinator {
                     lastProfile = profile;
                 }
             } else {
+                // The client may have unloaded/replaced this chunk before its lifecycle
+                // callback is observed. Never leave a partial cursor blocking refresh.
+                PROFILE_CAPTURES.invalidate(key);
                 profileMisses++;
             }
         }

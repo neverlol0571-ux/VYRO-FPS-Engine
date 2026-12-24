@@ -41,6 +41,14 @@ class ChunkSectionProfileCaptureTest {
     }
 
     @Test
+    void detectsWhenAReplacedChunkHasDifferentSectionCount() {
+        var capture = new ChunkSectionProfileCapture(4);
+        assertTrue(capture.matchesSectionCount(4));
+        assertFalse(capture.matchesSectionCount(5));
+        assertFalse(capture.matchesSectionCount(0));
+    }
+
+    @Test
     void refusesToFinalizeBeforeAllSectionsAreVisited() {
         var capture = new ChunkSectionProfileCapture(1);
         assertThrows(IllegalStateException.class, () -> capture.toProfile(1L));
