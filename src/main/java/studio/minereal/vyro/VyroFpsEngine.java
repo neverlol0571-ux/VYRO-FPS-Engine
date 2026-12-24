@@ -368,15 +368,7 @@ public final class VyroFpsEngine implements ClientModInitializer {
                     }))
                 .then(ClientCommandManager.literal("diagnostics")
                     .executes(context -> {
-                        Consumer<Text> output = context.getSource()::sendFeedback;
-                        output.accept(Text.literal("§6[VYRO] Combined performance diagnostics"));
-                        sendStatus(output);
-                        output.accept(Text.literal("§e--- Frame and heap ---"));
-                        for (String line : FrameTelemetry.snapshotLines()) output.accept(Text.literal(line));
-                        output.accept(Text.literal("§e--- Entity load ---"));
-                        for (String line : EntityTelemetry.statusLines()) output.accept(Text.literal(line));
-                        output.accept(Text.literal("§e--- Adaptive scheduler ---"));
-                        for (String line : BackgroundTaskScheduler.statusLines()) output.accept(Text.literal(line));
+                        MinecraftClient.getInstance().setScreen(new DiagnosticsScreen());
                         return 1;
                     }))
                 .then(ClientCommandManager.literal("report")
@@ -423,6 +415,24 @@ public final class VyroFpsEngine implements ClientModInitializer {
                     }))
             )
         );
+    }
+
+    static List<String> diagnosticScreenLines() {
+        List<String> lines = new ArrayList<>();
+        sendStatus(line -> lines.add(line.getString()));
+        lines.add("--- Frame and heap ---");
+        lines.addAll(FrameTelemetry.snapshotLines());
+        lines.add("--- Entity load ---");
+        lines.addAll(EntityTelemetry.statusLines());
+        lines.add("--- Adaptive scheduler ---");
+        lines.addAll(BackgroundTaskScheduler.statusLines());
+        lines.add("--- Loaded chunk metadata ---");
+        lines.addAll(ChunkPreparationCoordinator.statusLines());
+        lines.add("--- VNAE ---");
+        lines.addAll(VnaeController.statusLines());
+        lines.add("--- Compatibility ---");
+        sendCompatibility(line -> lines.add(line.getString()));
+        return lines;
     }
 
     private static void sendStatus(Consumer<Text> output) {
