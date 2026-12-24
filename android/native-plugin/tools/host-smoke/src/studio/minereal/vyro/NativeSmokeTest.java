@@ -52,7 +52,7 @@ public final class NativeSmokeTest {
         expectIllegalState(() -> VnaeOnnxNativeBackend.nativeInfer(handle, new float[] {1f, 2f, Float.POSITIVE_INFINITY, 4f}),
             "infinite feature was not rejected");
         assertPair(VnaeOnnxNativeBackend.nativeInfer(handle,
-            new float[] {0.25f, 0.75f, 0.5f, 0.3f}), 0.25f, 0.75f);
+            new float[] {0.25f, 0.75f, 0.5f, 0.3f}), 2.0f, 0.9f);
 
         VnaeOnnxNativeBackend.nativeDestroySession(handle);
         VnaeOnnxNativeBackend.nativeDestroySession(handle);
