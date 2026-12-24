@@ -65,14 +65,14 @@ public final class HudScale {
         float centerX = client.getWindow().getScaledWidth() / 2.0f;
         float centerY = client.getWindow().getScaledHeight() / 2.0f;
         var matrices = context.getMatrices();
-        matrices.push();
+        matrices.pushMatrix();
         try {
-            matrices.translate(centerX, centerY, 0.0f);
-            matrices.scale(scale, scale, 1.0f);
-            matrices.translate(-centerX, -centerY, 0.0f);
+            matrices.translate(centerX, centerY);
+            matrices.scale(scale, scale);
+            matrices.translate(-centerX, -centerY);
             renderer.run();
         } finally {
-            matrices.pop();
+            matrices.popMatrix();
         }
     }
 
