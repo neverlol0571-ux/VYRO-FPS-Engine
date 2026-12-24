@@ -6,6 +6,7 @@ plugins {
 loom {
     mixin {
         defaultRefmapName = "vyro-fps-engine-refmap.json"
+        useLegacyMixinAp = true
     }
 }
 
