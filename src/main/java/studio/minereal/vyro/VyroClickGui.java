@@ -89,6 +89,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("freeze_monitor", "Производительность", "Freeze Monitor", "Показывает статистику длинных кадров и микрофризов в HUD.", true);
         add("chunk_optimizer", "Производительность", "Chunk Optimizer", "Планирует лёгкий анализ уже загруженных клиентом чанков; не запрашивает новые чанки.", true);
         add("memory_monitor", "Производительность", "Memory Monitor", "Показывает использование памяти JVM в компактной панели HUD.", true);
+        add("entity_load_monitor", "Производительность", "Entity Load Monitor", "Сэмплирует агрегированное количество сущностей и игроков раз в секунду, показывая нагрузку без обхода сущностей.", true);
         add("minimap", "Производительность", "MiniMap", "Локальная карта только уже загруженных клиентом чанков.", true);
     }
 
@@ -164,6 +165,7 @@ public final class VyroClickGui implements ClientModInitializer {
         PerformanceHud.initialize();
         PerformanceHud.setFrameMonitorEnabled(isEnabled("freeze_monitor"));
         PerformanceHud.setMemoryMonitorEnabled(isEnabled("memory_monitor"));
+        PerformanceHud.setEntityMonitorEnabled(isEnabled("entity_load_monitor"));
         if (!"CUSTOM".equals(activeProfile)) applyProfile(activeProfile, false);
 
         HudElementRegistry.attachElementAfter(
@@ -261,6 +263,8 @@ public final class VyroClickGui implements ClientModInitializer {
             PerformanceHud.setFrameMonitorEnabled(enabled);
         } else if ("memory_monitor".equals(feature.id)) {
             PerformanceHud.setMemoryMonitorEnabled(enabled);
+        } else if ("entity_load_monitor".equals(feature.id)) {
+            PerformanceHud.setEntityMonitorEnabled(enabled);
         }
         saveConfig();
     }
@@ -290,10 +294,10 @@ public final class VyroClickGui implements ClientModInitializer {
                 "combat_timer", "auto_sprint", "fps_counter", "readiness_panel");
             case "PVE" -> java.util.Set.of("armor_hud", "potion_tracker", "smart_farm",
                 "mining_helper", "durability_warning", "death_coordinates", "waypoints",
-                "fps_counter", "readiness_panel", "minimap", "memory_monitor", "freeze_monitor", "chunk_optimizer", "smart_fps");
+                "fps_counter", "readiness_panel", "minimap", "memory_monitor", "freeze_monitor", "entity_load_monitor", "chunk_optimizer", "smart_fps");
             case "SURVIVAL" -> java.util.Set.of("armor_hud", "weapon_hud", "potion_tracker",
                 "totem_counter", "durability_warning", "death_coordinates", "waypoints",
-                "smart_farm", "mining_helper", "fps_counter", "readiness_panel", "minimap", "chunk_optimizer", "smart_fps");
+                "smart_farm", "mining_helper", "fps_counter", "readiness_panel", "minimap", "chunk_optimizer", "smart_fps", "entity_load_monitor");
             default -> java.util.Set.of();
         };
         if (!"CUSTOM".equals(normalized)) {
@@ -339,6 +343,7 @@ public final class VyroClickGui implements ClientModInitializer {
         else if ("auto_sprint".equals(feature.id)) AutoSprint.setEnabled(feature.enabled);
         else if ("freeze_monitor".equals(feature.id)) PerformanceHud.setFrameMonitorEnabled(feature.enabled);
         else if ("memory_monitor".equals(feature.id)) PerformanceHud.setMemoryMonitorEnabled(feature.enabled);
+        else if ("entity_load_monitor".equals(feature.id)) PerformanceHud.setEntityMonitorEnabled(feature.enabled);
     }
 
     private static void saveConfig() {

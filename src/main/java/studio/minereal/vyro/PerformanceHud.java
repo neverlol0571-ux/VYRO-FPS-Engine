@@ -21,6 +21,7 @@ public final class PerformanceHud {
 
     private static boolean frameMonitorEnabled;
     private static boolean memoryMonitorEnabled;
+    private static boolean entityMonitorEnabled;
     private static long lastRefreshNanos;
     private static List<String> cachedLines = List.of();
 
@@ -44,9 +45,14 @@ public final class PerformanceHud {
         lastRefreshNanos = 0L;
     }
 
+    public static void setEntityMonitorEnabled(boolean enabled) {
+        entityMonitorEnabled = enabled;
+        lastRefreshNanos = 0L;
+    }
+
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
         if (VyroClickGui.isMinimalHudEnabled()) return;
-        if (!frameMonitorEnabled && !memoryMonitorEnabled) return;
+        if (!frameMonitorEnabled && !memoryMonitorEnabled && !entityMonitorEnabled) return;
 
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden) return;
@@ -83,13 +89,17 @@ public final class PerformanceHud {
         if (lastRefreshNanos != 0L && nowNanos - lastRefreshNanos < REFRESH_INTERVAL_NANOS) return;
 
         List<String> source = FrameTelemetry.snapshotLines();
-        List<String> lines = new ArrayList<>(3);
+        List<String> lines = new ArrayList<>(8);
         if (frameMonitorEnabled) {
             if (!source.isEmpty()) lines.add(source.get(0));
             if (source.size() > 1) lines.add(source.get(1));
         }
         if (memoryMonitorEnabled && source.size() > 2) {
             lines.add(source.get(2));
+        }
+        if (entityMonitorEnabled) {
+            lines.add("ENTITY LOAD");
+            lines.addAll(EntityTelemetry.statusLines());
         }
         cachedLines = List.copyOf(lines);
         lastRefreshNanos = nowNanos;
