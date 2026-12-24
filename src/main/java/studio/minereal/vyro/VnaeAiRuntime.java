@@ -29,6 +29,7 @@ public final class VnaeAiRuntime implements AutoCloseable {
     private long pendingLoadReservedBytes;
     private FutureTask<Void> pendingLoadTask;
     private CompletableFuture<Boolean> pendingLoadResult;
+    private boolean pendingLoadCancelledByClose;
     private volatile boolean closed;
 
     public VnaeAiRuntime() { this(new VnaeAiMemoryBudget()); }
@@ -60,6 +61,7 @@ public final class VnaeAiRuntime implements AutoCloseable {
         }
         modelLoadInFlight = true;
         modelLoadStarted = false;
+        pendingLoadCancelledByClose = false;
         pendingLoadReservedBytes = estimate;
         CompletableFuture<Boolean> result = new CompletableFuture<>();
         FutureTask<Void> task = new FutureTask<>(() -> {
@@ -67,7 +69,9 @@ public final class VnaeAiRuntime implements AutoCloseable {
                 // close() can cancel a task that was dequeued but whose callable
                 // has not started. The reservation is released by close() in that case.
                 if (closed) {
-                    memoryBudget.release(estimate);
+                    // If close() successfully cancelled this FutureTask, it already
+                    // owns the reservation release. Otherwise this worker owns it.
+                    if (!pendingLoadCancelledByClose) memoryBudget.release(estimate);
                     clearPendingLoad();
                     result.complete(false);
                     return null;
@@ -263,13 +267,16 @@ public final class VnaeAiRuntime implements AutoCloseable {
             // and release its reservation here. This also covers a FutureTask already
             // dequeued by the executor but not yet started: cancel(false) prevents its
             // callable from running, so no worker completion path would exist.
+            boolean cancelledQueuedLoad = false;
             if (modelLoadInFlight && !modelLoadStarted && pendingLoadTask != null
                 && pendingLoadTask.cancel(false)) {
                 long reserved = pendingLoadReservedBytes;
                 CompletableFuture<Boolean> pendingResult = pendingLoadResult;
+                pendingLoadCancelledByClose = true;
                 clearPendingLoad();
                 if (reserved > 0L) memoryBudget.release(reserved);
                 if (pendingResult != null) pendingResult.complete(false);
+                cancelledQueuedLoad = true;
             }
             // A queued inference that has not entered model code can be cancelled
             // safely. Keep cleanup on the VNAE worker instead of disposing a native
@@ -278,6 +285,27 @@ public final class VnaeAiRuntime implements AutoCloseable {
                 && pendingInferenceTask.cancel(false)) {
                 inferenceInFlight.set(false);
                 pendingInferenceTask = null;
+                VnaeAiModel previous = model;
+                long previousBytes = reservedModelBytes;
+                model = null;
+                reservedModelBytes = 0L;
+                latestProposal.set(null);
+                try {
+                    worker.execute(() -> {
+                        if (previous != null) closeQuietly(previous);
+                        if (previousBytes > 0L) memoryBudget.release(previousBytes);
+                    });
+                    worker.shutdown();
+                } catch (RuntimeException rejected) {
+                    if (previous != null) closeQuietly(previous);
+                    if (previousBytes > 0L) memoryBudget.release(previousBytes);
+                    worker.shutdownNow();
+                }
+                return;
+            }
+            if (cancelledQueuedLoad) {
+                // No provider code owns the previous model after a queued replacement
+                // is cancelled. Detach it here and dispose it on the VNAE worker.
                 VnaeAiModel previous = model;
                 long previousBytes = reservedModelBytes;
                 model = null;

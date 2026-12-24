@@ -86,11 +86,12 @@ class VnaeAiRuntimeTest {
 
     @Test void closingImmediatelyAfterSchedulingInferenceReleasesModelAndReservation() throws Exception {
         for (int i = 0; i < 100; i++) {
+            final int iteration = i;
             VnaeAiMemoryBudget budget = new VnaeAiMemoryBudget(100);
             VnaeAiRuntime runtime = new VnaeAiRuntime(budget);
             AtomicBoolean modelClosed = new AtomicBoolean();
             VnaeAiModel model = new VnaeAiModel() {
-                @Override public String modelId() { return "inference-close-race-" + i; }
+                @Override public String modelId() { return "inference-close-race-" + iteration; }
                 @Override public long residentBytes() { return 25; }
                 @Override public VnaeAiProposal infer(VnaeAiObservation observation) throws Exception {
                     try {
