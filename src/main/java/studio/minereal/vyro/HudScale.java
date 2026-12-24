@@ -33,7 +33,7 @@ public final class HudScale {
         try (InputStream input = Files.newInputStream(FILE)) {
             properties.load(input);
             setScale(Float.parseFloat(properties.getProperty("scale", "1.0")), false);
-        } catch (IOException | NumberFormatException exception) {
+        } catch (IOException | IllegalArgumentException exception) {
             VyroFpsEngine.LOGGER.warn("Could not load VYRO HUD scale; using 100%", exception);
             scale = 1.0f;
         }
@@ -92,6 +92,11 @@ public final class HudScale {
             }
         } catch (IOException exception) {
             VyroFpsEngine.LOGGER.warn("Could not save VYRO HUD scale", exception);
+            try {
+                Files.deleteIfExists(FILE.resolveSibling(FILE.getFileName() + ".tmp"));
+            } catch (IOException cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
         }
     }
 }

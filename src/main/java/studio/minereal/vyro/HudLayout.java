@@ -20,8 +20,9 @@ public final class HudLayout {
         if (!Files.isRegularFile(FILE)) return;
         try (InputStream input = Files.newInputStream(FILE)) {
             POSITIONS.load(input);
-        } catch (IOException exception) {
-            VyroFpsEngine.LOGGER.warn("Could not load VYRO HUD layout", exception);
+        } catch (IOException | IllegalArgumentException exception) {
+            POSITIONS.clear();
+            VyroFpsEngine.LOGGER.warn("Could not load VYRO HUD layout; using defaults", exception);
         }
     }
 
@@ -92,6 +93,11 @@ public final class HudLayout {
             }
         } catch (IOException exception) {
             VyroFpsEngine.LOGGER.warn("Could not save VYRO HUD layout", exception);
+            try {
+                Files.deleteIfExists(FILE.resolveSibling(FILE.getFileName() + ".tmp"));
+            } catch (IOException cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
         }
     }
 }
