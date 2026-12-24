@@ -160,6 +160,10 @@ public final class ChunkPreparationCoordinator {
                     chunk, captureStarted, deadlineNanos);
                 if (profile == null) {
                     profileDeadlineSkips++;
+                    // Keep the candidate for a later tick instead of silently losing
+                    // its profile when this slice runs out of its cooperative budget.
+                    PENDING.add(key);
+                    break;
                 } else if (SECTION_PROFILES.put(key, profile)) {
                     profileCaptures++;
                     lastProfile = profile;
