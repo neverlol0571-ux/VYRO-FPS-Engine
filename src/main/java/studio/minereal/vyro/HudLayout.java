@@ -43,6 +43,10 @@ public final class HudLayout {
         int maxY = Math.max(1, screenHeight - elementHeight);
         POSITIONS.setProperty(id + ".x", Double.toString(clamp(x, 0, maxX) / (double) maxX));
         POSITIONS.setProperty(id + ".y", Double.toString(clamp(y, 0, maxY) / (double) maxY));
+    }
+
+    /** Persist the latest in-memory layout once a drag operation is complete. */
+    public static void savePositions() {
         save();
     }
 

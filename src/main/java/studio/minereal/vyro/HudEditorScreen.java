@@ -96,7 +96,11 @@ public final class HudEditorScreen extends Screen {
 
     @Override
     public boolean mouseReleased(Click click) {
-        dragging = null;
+        if (dragging != null) {
+            HudLayout.savePositions();
+            dragging = null;
+            return true;
+        }
         return super.mouseReleased(click);
     }
 
