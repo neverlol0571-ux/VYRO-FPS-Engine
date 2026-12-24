@@ -57,6 +57,7 @@ public final class HudEditorScreen extends Screen {
             context.fill(x + element.width - 1, y, x + element.width, y + element.height, border);
             String label = element.label;
             context.drawTextWithShadow(textRenderer, Text.literal(label), x + 5, y + 6, 0xFFF5F5F5);
+            renderPreview(context, element, x, y);
             context.drawTextWithShadow(textRenderer, Text.literal("↔"), x + element.width - 12, y + 6, ORANGE);
         }
         super.render(context, mouseX, mouseY, delta);
@@ -122,6 +123,33 @@ public final class HudEditorScreen extends Screen {
     @Override
     public boolean shouldPause() {
         return false;
+    }
+
+    /** Lightweight representative content makes panel identity and scale clear while editing. */
+    private void renderPreview(DrawContext context, Element element, int x, int y) {
+        int textColor = 0xFFBDB5C8;
+        switch (element.id) {
+            case "equipment" -> {
+                context.drawText(textRenderer, Text.literal("HEALTH  ♥ ♥ ♥"), x + 6, y + 22, 0xFFFF7777, false);
+                context.drawText(textRenderer, Text.literal("ARMOR  ▰ ▰ ▰ ▰"), x + 6, y + 36, 0xFF9BC7FF, false);
+                context.drawText(textRenderer, Text.literal("SWORD  92%"), x + 6, y + 50, 0xFFFFC078, false);
+                context.drawText(textRenderer, Text.literal("EFFECTS  00:42"), x + 6, y + 64, textColor, false);
+                context.drawText(textRenderer, Text.literal("TOTEMS  2"), x + 6, y + 78, 0xFFFFD66B, false);
+            }
+            case "performance" -> {
+                context.drawText(textRenderer, Text.literal("FPS  60  •  FRAME  16 ms"), x + 6, y + 22, 0xFF9FE6A0, false);
+                context.drawText(textRenderer, Text.literal("P95  22 ms  •  HEAP  48%"), x + 6, y + 36, textColor, false);
+            }
+            case "readiness" -> {
+                context.drawText(textRenderer, Text.literal("HP  20/20  •  ARMOR  18"), x + 6, y + 22, 0xFFFFA0A0, false);
+                context.drawText(textRenderer, Text.literal("PING  42 ms"), x + 6, y + 35, textColor, false);
+            }
+            case "fps" -> context.drawText(textRenderer, Text.literal("FPS  60"), x + 6, y + 6, 0xFF9FE6A0, false);
+            case "crop" -> {
+                context.drawText(textRenderer, Text.literal("WHEAT  READY TO HARVEST"), x + 6, y + 22, 0xFFB7E58B, false);
+            }
+            default -> { }
+        }
     }
 
     private static int snap(int value) {
