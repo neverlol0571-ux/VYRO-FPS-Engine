@@ -247,9 +247,15 @@ public final class VyroFpsEngine implements ClientModInitializer {
                         }))
                     .then(ClientCommandManager.literal("model")
                         .executes(context -> {
-                            context.getSource().sendFeedback(Text.literal("VNAE neural model: NOT CONNECTED"));
-                            context.getSource().sendFeedback(Text.literal("Runtime interfaces exist, but no ONNX provider, model weights, or Android native bridge are packaged."));
-                            return 0;
+                            VnaeNativeProbe.Result probe = VnaeNativeProbe.probe();
+                            context.getSource().sendFeedback(Text.literal("VNAE native bridge: "
+                                + (probe.loaded() ? "LOADED" : "NOT AVAILABLE")
+                                + " | protocol: " + probe.protocolVersion()
+                                + " | capabilities: " + probe.capabilities()));
+                            context.getSource().sendFeedback(Text.literal("Native probe: " + probe.detail()));
+                            context.getSource().sendFeedback(Text.literal(
+                                "Neural model/provider: NOT CONNECTED | model weights: NOT BUNDLED | in-game inference capability: DISABLED"));
+                            return probe.loaded() ? 1 : 0;
                         }))
                     .then(ClientCommandManager.literal("status")
                         .executes(context -> {
