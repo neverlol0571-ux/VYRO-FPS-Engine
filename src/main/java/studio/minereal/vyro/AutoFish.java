@@ -1,5 +1,6 @@
 package studio.minereal.vyro;
 
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.Items;
@@ -16,17 +17,23 @@ import java.nio.file.StandardCopyOption;
 import java.util.Properties;
 
 /**
- * Client-side AutoFish. Uses the same server splash sound signal as Aoba,
- * but only reacts to the local player's own fishing bobber.
+ * Client-side AutoFish. Uses the server splash sound signal and only reacts
+ * to the local player's own fishing bobber. Reel-in and recast are separated
+ * across client ticks so the second interaction cannot race the first packet.
  */
 public final class AutoFish {
     private static final Path CONFIG = FabricLoader.getInstance().getConfigDir()
         .resolve("vyro-autofish.properties");
+    private static final long SPLASH_DEBOUNCE_NANOS = 750_000_000L;
+    private static final long RECAST_DELAY_NANOS = 250_000_000L;
     private static boolean initialized;
     private static boolean enabled;
     private static boolean autoSwitch = true;
     private static boolean autoToggle;
     private static long lastSplashNanos;
+    private static long recastAtNanos;
+    private static boolean reelPending;
+    private static boolean recastPending;
 
     private AutoFish() {}
 
@@ -34,16 +41,15 @@ public final class AutoFish {
         if (initialized) return;
         initialized = true;
         load();
+        ClientTickEvents.END_CLIENT_TICK.register(AutoFish::tick);
     }
 
     public static void setEnabled(boolean value) {
         enabled = value;
-        lastSplashNanos = 0L;
+        clearPendingActions();
         if (value) {
             MinecraftClient client = MinecraftClient.getInstance();
-            if (client.player != null && !selectRod(client)) {
-                if (autoToggle) enabled = false;
-            }
+            if (client.player != null && !selectRod(client) && autoToggle) enabled = false;
         }
     }
 
@@ -61,35 +67,76 @@ public final class AutoFish {
         save();
     }
 
-    /** Called from the packet mixin on the Minecraft client thread. */
+    /** Packet callback; all world and inventory access is marshalled to the client thread. */
     public static void onPlaySound(PlaySoundS2CPacket packet) {
-        if (!enabled || packet.getSound().value() != SoundEvents.ENTITY_FISHING_BOBBER_SPLASH) return;
-
+        if (packet.getSound().value() != SoundEvents.ENTITY_FISHING_BOBBER_SPLASH) return;
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || client.world == null || client.interactionManager == null
-            || client.currentScreen != null || client.player.fishHook == null) return;
+        client.execute(() -> queueSplash(client, packet));
+    }
 
-        // Ignore splash packets belonging to other players' bobbers.
+    private static void queueSplash(MinecraftClient client, PlaySoundS2CPacket packet) {
+        if (!enabled || client.player == null || client.world == null
+            || client.interactionManager == null || client.currentScreen != null
+            || client.player.fishHook == null || reelPending || recastPending) return;
+
         double dx = client.player.fishHook.getX() - packet.getX();
         double dy = client.player.fishHook.getY() - packet.getY();
         double dz = client.player.fishHook.getZ() - packet.getZ();
         if (dx * dx + dy * dy + dz * dz > 16.0) return;
 
         long now = System.nanoTime();
-        if (now - lastSplashNanos < 750_000_000L) return;
-        lastSplashNanos = now;
-
+        if (now - lastSplashNanos < SPLASH_DEBOUNCE_NANOS) return;
         if (autoSwitch && !selectRod(client)) {
-            if (autoToggle) enabled = false;
+            if (autoToggle) setEnabled(false);
             return;
         }
         if (!client.player.getMainHandStack().isOf(Items.FISHING_ROD)) return;
 
-        // First interaction reels in; the second casts again, matching Aoba's flow.
-        client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
-        client.player.swingHand(Hand.MAIN_HAND);
-        client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
-        client.player.swingHand(Hand.MAIN_HAND);
+        lastSplashNanos = now;
+        reelPending = true;
+    }
+
+    private static void tick(MinecraftClient client) {
+        if (!enabled || client.player == null || client.world == null
+            || client.interactionManager == null || client.currentScreen != null) {
+            clearPendingActions();
+            return;
+        }
+
+        long now = System.nanoTime();
+        if (reelPending) {
+            if (!client.player.getMainHandStack().isOf(Items.FISHING_ROD)
+                && (!autoSwitch || !selectRod(client))) {
+                clearPendingActions();
+                if (autoToggle) setEnabled(false);
+                return;
+            }
+            client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
+            client.player.swingHand(Hand.MAIN_HAND);
+            reelPending = false;
+            recastPending = true;
+            recastAtNanos = now + RECAST_DELAY_NANOS;
+            return;
+        }
+
+        if (recastPending && now >= recastAtNanos) {
+            if (!client.player.getMainHandStack().isOf(Items.FISHING_ROD)
+                && (!autoSwitch || !selectRod(client))) {
+                clearPendingActions();
+                if (autoToggle) setEnabled(false);
+                return;
+            }
+            client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
+            client.player.swingHand(Hand.MAIN_HAND);
+            recastPending = false;
+            recastAtNanos = 0L;
+        }
+    }
+
+    private static void clearPendingActions() {
+        reelPending = false;
+        recastPending = false;
+        recastAtNanos = 0L;
     }
 
     private static boolean selectRod(MinecraftClient client) {
