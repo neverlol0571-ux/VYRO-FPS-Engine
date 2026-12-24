@@ -30,6 +30,14 @@ class FeatureSearchTest {
         assertFalse(FeatureSearch.matches("Armor HUD", "Показывает прочность брони", "armor_hud", "PvP", "minimap"));
     }
 
+    @Test void escapeClearsOnlyAnActiveSearchQuery() {
+        assertTrue(FeatureSearch.shouldClearOnEscape("armor"));
+        assertTrue(FeatureSearch.shouldClearOnEscape("  БРОНЯ  "));
+        assertFalse(FeatureSearch.shouldClearOnEscape(""));
+        assertFalse(FeatureSearch.shouldClearOnEscape("   "));
+        assertFalse(FeatureSearch.shouldClearOnEscape(null));
+    }
+
     @Test void keyboardSelectionWrapsAndHandlesEmptyLists() {
         assertEquals(0, FeatureSearch.nextIndex(-1, 1, 3));
         assertEquals(2, FeatureSearch.nextIndex(-1, -1, 3));

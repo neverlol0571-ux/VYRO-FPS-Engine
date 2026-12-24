@@ -1151,10 +1151,22 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         public boolean keyPressed(KeyInput input) {
+            int key = input.key();
             if (searchField != null && searchField.isFocused()) {
+                if (key == GLFW.GLFW_KEY_ESCAPE) {
+                    if (FeatureSearch.shouldClearOnEscape(searchField.getText())) {
+                        searchField.setText("");
+                    } else {
+                        searchField.setFocused(false);
+                    }
+                    return true;
+                }
                 return super.keyPressed(input);
             }
-            int key = input.key();
+            if (key == GLFW.GLFW_KEY_F && searchField != null) {
+                searchField.setFocused(true);
+                return true;
+            }
             if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
                 int currentCategory = CATEGORIES.indexOf(selectedCategory);
                 int direction = key == GLFW.GLFW_KEY_RIGHT ? 1 : -1;
