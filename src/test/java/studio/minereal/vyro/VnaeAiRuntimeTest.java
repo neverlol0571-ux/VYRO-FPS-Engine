@@ -84,6 +84,38 @@ class VnaeAiRuntimeTest {
         assertEquals(0, runtime.reservedModelBytes());
     }
 
+    @Test void closingImmediatelyAfterSchedulingInferenceReleasesModelAndReservation() throws Exception {
+        for (int i = 0; i < 100; i++) {
+            VnaeAiMemoryBudget budget = new VnaeAiMemoryBudget(100);
+            VnaeAiRuntime runtime = new VnaeAiRuntime(budget);
+            AtomicBoolean modelClosed = new AtomicBoolean();
+            VnaeAiModel model = new VnaeAiModel() {
+                @Override public String modelId() { return "inference-close-race-" + i; }
+                @Override public long residentBytes() { return 25; }
+                @Override public VnaeAiProposal infer(VnaeAiObservation observation) throws Exception {
+                    try {
+                        Thread.sleep(10);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return null;
+                }
+                @Override public void close() { modelClosed.set(true); }
+            };
+            assertTrue(runtime.installModel(model));
+            assertTrue(runtime.requestInference(
+                new VnaeAiObservation(20.0, 40.0, 60, VnaePolicy.Tier.CONSERVATIVE),
+                1_000_000_000L));
+            runtime.close();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            while ((!modelClosed.get() || budget.reservedBytes() != 0L
+                || runtime.isInferenceInFlight()) && System.nanoTime() < deadline) Thread.sleep(1);
+            assertTrue(modelClosed.get(), "model leaked after inference close race " + i);
+            assertEquals(0, budget.reservedBytes(), "reservation leaked after inference close race " + i);
+            assertFalse(runtime.isInferenceInFlight(), "in-flight flag stuck after close race " + i);
+        }
+    }
+
     @Test void unloadsModelAfterThreeInferenceFailuresAndReleasesBudget() throws Exception {
         VnaeAiMemoryBudget budget = new VnaeAiMemoryBudget(100);
         VnaeAiRuntime runtime = new VnaeAiRuntime(budget);
