@@ -37,39 +37,6 @@ public final class VnaeAiRuntime implements AutoCloseable {
         worker = Executors.newSingleThreadExecutor(factory);
     }
 
-    /** Reserves the provider's upper-bound footprint before loading any weights or runtime buffers. */
-    public synchronized boolean loadModel(VnaeAiModelProvider provider) {
-        if (closed || provider == null || inferenceInFlight.get() || modelLoadInFlight || !provider.isSupported()) return false;
-        long estimate = provider.estimatedResidentBytes();
-        if (estimate <= 0L || !memoryBudget.tryReserve(estimate)) return false;
-        VnaeAiModel candidate = null;
-        try {
-            candidate = provider.load();
-            if (candidate == null) throw new IllegalStateException("Provider returned no model");
-            long actual = candidate.residentBytes();
-            if (actual <= 0L || actual > estimate) throw new IllegalStateException("Model exceeded reserved memory estimate");
-            memoryBudget.release(estimate - actual);
-            if (candidate == model) {
-                memoryBudget.release(actual);
-                return true;
-            }
-            VnaeAiModel previous = model;
-            long previousBytes = reservedModelBytes;
-            model = candidate;
-            reservedModelBytes = actual;
-            if (previous != null) closeQuietly(previous);
-            if (previousBytes > 0L) memoryBudget.release(previousBytes);
-            consecutiveFailures = 0;
-            lastInferenceNanos = 0L;
-            latestProposal.set(null);
-            return true;
-        } catch (Exception failure) {
-            if (candidate != null && candidate != model) closeQuietly(candidate);
-            memoryBudget.release(estimate);
-            return false;
-        }
-    }
-
     /**
      * Loads provider weights and runtime buffers on VNAE's low-priority worker.
      * The currently active model remains installed until the candidate is fully
@@ -242,7 +209,9 @@ public final class VnaeAiRuntime implements AutoCloseable {
         // must reach its finally block so the model is released and the in-flight
         // flag cannot remain stuck forever. Native providers must implement bounded
         // inference and observe interruption where supported.
-        worker.shutdown();
+        // Interrupt an in-progress provider load/inference so cooperative backends
+        // can release native sessions and temporary buffers promptly.
+        worker.shutdownNow();
         if (!inferenceInFlight.get() && !modelLoadInFlight) unloadModel();
     }
 }
