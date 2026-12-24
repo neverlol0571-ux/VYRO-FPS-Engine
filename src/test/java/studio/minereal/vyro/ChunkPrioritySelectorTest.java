@@ -51,6 +51,16 @@ class ChunkPrioritySelectorTest {
     }
 
     @Test
+    void normalizesVeryLargeFiniteDirectionWithoutOverflow() {
+        long ahead = ChunkPrioritySelector.pack(3, 0);
+        long behind = ChunkPrioritySelector.pack(-3, 0);
+        var result = ChunkPrioritySelector.select(List.of(behind, ahead), 0, 0,
+            Double.MAX_VALUE, Double.MAX_VALUE, 64, Long.MAX_VALUE);
+
+        assertEquals(ahead, result.key());
+    }
+
+    @Test
     void zeroDirectionFallsBackToDistanceOnlyOrdering() {
         long near = ChunkPrioritySelector.pack(1, 0);
         long far = ChunkPrioritySelector.pack(0, 4);

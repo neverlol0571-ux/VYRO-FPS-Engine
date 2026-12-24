@@ -18,11 +18,16 @@ final class ChunkPrioritySelector {
         // Motion telemetry can briefly contain non-finite values during world transitions
         // or when another client component supplies an invalid velocity sample.
         // Fall back to distance-only ordering instead of allowing NaN scores to stall selection.
-        double directionLength = Math.hypot(directionX, directionZ);
-        double safeDirectionX = Double.isFinite(directionLength) && directionLength > 1.0e-9
-            ? directionX / directionLength : 0.0;
-        double safeDirectionZ = Double.isFinite(directionLength) && directionLength > 1.0e-9
-            ? directionZ / directionLength : 0.0;
+        // Scale before hypot so even very large finite samples can be normalized
+        // without overflowing their combined length.
+        double directionScale = Math.max(Math.abs(directionX), Math.abs(directionZ));
+        double scaledDirectionX = directionScale > 1.0e-9 ? directionX / directionScale : 0.0;
+        double scaledDirectionZ = directionScale > 1.0e-9 ? directionZ / directionScale : 0.0;
+        double directionLength = Math.hypot(scaledDirectionX, scaledDirectionZ);
+        double safeDirectionX = Double.isFinite(directionLength) && directionLength > 0.0
+            ? scaledDirectionX / directionLength : 0.0;
+        double safeDirectionZ = Double.isFinite(directionLength) && directionLength > 0.0
+            ? scaledDirectionZ / directionLength : 0.0;
 
         Long bestKey = null;
         double bestScore = Double.MAX_VALUE;
