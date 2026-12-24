@@ -6,8 +6,6 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkStatus;
 import net.minecraft.world.chunk.WorldChunk;
 
-import java.util.ArrayDeque;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -27,8 +25,7 @@ public final class ChunkPreparationCoordinator {
     private static final long CACHE_WEIGHT_PER_ENTRY = 48L;
 
     private static final Set<Long> LOADED_KEYS = new LinkedHashSet<>();
-    private static final ArrayDeque<Long> PENDING = new ArrayDeque<>();
-    private static final Set<Long> PENDING_KEYS = new HashSet<>();
+    private static final BoundedChunkWorkQueue PENDING = new BoundedChunkWorkQueue(MAX_PENDING_CHUNKS);
     private static final BoundedMemoryCache<Long, ChunkPriority> PRIORITIES =
         new BoundedMemoryCache<>(1024, 1024L * CACHE_WEIGHT_PER_ENTRY,
             ignored -> CACHE_WEIGHT_PER_ENTRY);
@@ -68,19 +65,17 @@ public final class ChunkPreparationCoordinator {
             LOADED_KEYS.remove(oldest);
             PRIORITIES.invalidate(oldest);
             SECTION_PROFILES.invalidate(oldest);
-            PENDING_KEYS.remove(oldest);
             PENDING.remove(oldest);
             droppedEvents++;
         }
 
         if (!enabled) return;
-        if (PENDING_KEYS.add(key)) {
+        if (!PENDING.contains(key)) {
             if (PENDING.size() >= MAX_PENDING_CHUNKS) {
-                Long discarded = PENDING.removeFirst();
-                PENDING_KEYS.remove(discarded);
+                PENDING.removeOldest();
                 droppedEvents++;
             }
-            PENDING.addLast(key);
+            PENDING.add(key);
         }
     }
 
@@ -92,7 +87,6 @@ public final class ChunkPreparationCoordinator {
         if (PRIORITIES.containsKey(key)) invalidatedEntries++;
         PRIORITIES.invalidate(key);
         SECTION_PROFILES.invalidate(key);
-        PENDING_KEYS.remove(key);
         PENDING.remove(key);
     }
 
@@ -145,7 +139,6 @@ public final class ChunkPreparationCoordinator {
             Long selected = takeNearest(playerChunkX, playerChunkZ, directionX, directionZ, deadlineNanos);
             if (selected == null) break;
             long key = selected;
-            PENDING_KEYS.remove(key);
             processed++;
 
             if (!LOADED_KEYS.contains(key)) continue;
@@ -209,7 +202,6 @@ public final class ChunkPreparationCoordinator {
         DRAIN_GENERATION.advance();
         LOADED_KEYS.clear();
         PENDING.clear();
-        PENDING_KEYS.clear();
         PRIORITIES.clear();
         SECTION_PROFILES.clear();
         lastProfile = null;
@@ -223,15 +215,11 @@ public final class ChunkPreparationCoordinator {
         DRAIN_GENERATION.advance();
         drainScheduled = false;
         PENDING.clear();
-        PENDING_KEYS.clear();
         if (enabled) {
             int queued = 0;
             for (Long key : LOADED_KEYS) {
                 if (queued >= MAX_PENDING_CHUNKS) break;
-                if (PENDING_KEYS.add(key)) {
-                    PENDING.addLast(key);
-                    queued++;
-                }
+                if (!PENDING.contains(key) && PENDING.add(key)) queued++;
             }
         }
     }
