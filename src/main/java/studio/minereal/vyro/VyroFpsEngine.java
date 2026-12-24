@@ -432,6 +432,8 @@ public final class VyroFpsEngine implements ClientModInitializer {
         lines.addAll(VnaeController.statusLines());
         lines.add("--- Compatibility ---");
         sendCompatibility(line -> lines.add(line.getString()));
+        lines.add("--- Loaded mods ---");
+        sendModInventory(line -> lines.add(line.getString()));
         return lines;
     }
 
