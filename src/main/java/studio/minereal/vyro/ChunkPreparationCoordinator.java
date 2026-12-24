@@ -51,6 +51,7 @@ public final class ChunkPreparationCoordinator {
     private static long maxPriorityScanNanos;
     private static long profileCaptures;
     private static long profileMisses;
+    private static long profileDeadlineSkips;
     private static ChunkSectionProfile lastProfile;
 
     private ChunkPreparationCoordinator() {}
@@ -161,8 +162,12 @@ public final class ChunkPreparationCoordinator {
 
             Chunk chunk = client.world.getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
             if (chunk != null) {
-                ChunkSectionProfile profile = ChunkSectionProfile.capture(chunk, System.nanoTime());
-                if (SECTION_PROFILES.put(key, profile)) {
+                long captureStarted = System.nanoTime();
+                ChunkSectionProfile profile = ChunkSectionProfile.captureWithinDeadline(
+                    chunk, captureStarted, deadlineNanos);
+                if (profile == null) {
+                    profileDeadlineSkips++;
+                } else if (SECTION_PROFILES.put(key, profile)) {
                     profileCaptures++;
                     lastProfile = profile;
                 }
@@ -255,7 +260,7 @@ public final class ChunkPreparationCoordinator {
                 + " | indexed " + indexedChunks + " | dropped/capped " + droppedEvents
                 + " | invalidated " + invalidatedEntries,
             "Section profiles: " + SECTION_PROFILES.size() + "/512 | captures " + profileCaptures
-                + " | unavailable chunks " + profileMisses
+                + " | deadline skips " + profileDeadlineSkips + " | unavailable chunks " + profileMisses
                 + (lastProfile == null ? " | no profile sample yet" : " | last: " + lastProfile.nonEmptySections()
                     + "/" + lastProfile.sectionCount() + " non-empty sections, random block/fluid tick sections "
                     + lastProfile.randomBlockTickSections() + "/" + lastProfile.randomFluidTickSections()),

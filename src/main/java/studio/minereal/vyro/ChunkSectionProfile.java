@@ -19,21 +19,31 @@ public record ChunkSectionProfile(
     private static final byte RANDOM_FLUID_TICKS = 1 << 2;
 
     public static ChunkSectionProfile capture(Chunk chunk, long nowNanos) {
+        ChunkSectionProfile profile = captureWithinDeadline(chunk, nowNanos, Long.MAX_VALUE);
+        if (profile == null) throw new IllegalStateException("Unbounded section capture unexpectedly expired");
+        return profile;
+    }
+
+    /**
+     * Captures a compact summary without allocating a temporary flags array.
+     * Returns null when the caller's cooperative time budget expires.
+     */
+    static ChunkSectionProfile captureWithinDeadline(Chunk chunk, long nowNanos, long deadlineNanos) {
         ChunkSection[] sections = chunk.getSectionArray();
-        byte[] flags = new byte[sections.length];
+        int nonEmpty = 0;
+        int randomBlockTicks = 0;
+        int randomFluidTicks = 0;
 
-        for (int i = 0; i < sections.length; i++) {
-            ChunkSection section = sections[i];
+        for (ChunkSection section : sections) {
+            if (System.nanoTime() >= deadlineNanos) return null;
             if (section == null) continue;
-
-            byte value = 0;
-            if (!section.isEmpty()) value |= NON_EMPTY;
-            if (section.hasRandomBlockTicks()) value |= RANDOM_BLOCK_TICKS;
-            if (section.hasRandomFluidTicks()) value |= RANDOM_FLUID_TICKS;
-            flags[i] = value;
+            if (!section.isEmpty()) nonEmpty++;
+            if (section.hasRandomBlockTicks()) randomBlockTicks++;
+            if (section.hasRandomFluidTicks()) randomFluidTicks++;
         }
 
-        return fromFlags(flags, nowNanos);
+        return new ChunkSectionProfile(sections.length, nonEmpty, randomBlockTicks,
+            randomFluidTicks, nowNanos);
     }
 
     static ChunkSectionProfile fromFlags(byte[] flags, long nowNanos) {
