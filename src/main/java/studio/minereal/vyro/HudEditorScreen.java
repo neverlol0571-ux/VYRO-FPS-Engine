@@ -5,7 +5,6 @@ import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
-import net.minecraft.util.math.MathHelper;
 
 import java.util.List;
 
@@ -45,7 +44,11 @@ public final class HudEditorScreen extends Screen {
             int fill = selected ? 0xE0442A16 : 0xD01A1720;
             context.fill(x, y, x + element.width, y + element.height, fill);
             context.fill(x, y, x + element.width, y + 2, selected ? 0xFFFFB36B : ORANGE);
-            context.drawBorder(x, y, element.width, element.height, selected ? 0xFFFFD1A1 : 0xFF8A654A);
+            int border = selected ? 0xFFFFD1A1 : 0xFF8A654A;
+            context.fill(x, y, x + element.width, y + 1, border);
+            context.fill(x, y + element.height - 1, x + element.width, y + element.height, border);
+            context.fill(x, y, x + 1, y + element.height, border);
+            context.fill(x + element.width - 1, y, x + element.width, y + element.height, border);
             String label = element.label;
             context.drawTextWithShadow(textRenderer, Text.literal(label), x + 5, y + 6, 0xFFF5F5F5);
             context.drawTextWithShadow(textRenderer, Text.literal("↔"), x + element.width - 12, y + 6, ORANGE);
