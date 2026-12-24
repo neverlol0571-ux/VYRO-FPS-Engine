@@ -12,7 +12,7 @@ import java.util.List;
  */
 public final class BackgroundTaskScheduler {
     private static final int MAX_QUEUED_TASKS = 32;
-    private static final int MAX_SLICES_PER_TICK = 2;
+    private static final int MAX_SLICES_PER_TICK = 3;
     private static final long DEFAULT_BUDGET_NANOS = 1_000_000L;
     private static final long MAX_TASK_SLICE_NANOS = 350_000L;
 
@@ -84,8 +84,10 @@ public final class BackgroundTaskScheduler {
             return;
         }
         long deadline = start + currentBudgetNanos;
+        int maxSlicesThisTick = SchedulerSliceBudget.maxSlices(
+            currentBudgetNanos, MAX_TASK_SLICE_NANOS, MAX_SLICES_PER_TICK);
         int slices = 0;
-        while (!QUEUE.isEmpty() && slices < MAX_SLICES_PER_TICK
+        while (!QUEUE.isEmpty() && slices < maxSlicesThisTick
             && System.nanoTime() < deadline) {
             QueuedTask queued = QUEUE.removeFirst();
             slices++;
@@ -164,7 +166,7 @@ public final class BackgroundTaskScheduler {
                 + " ms | tick overruns " + budgetOverruns + " | task-slice overruns " + taskSliceOverruns
                 + " | queue high-water " + queueHighWatermark,
             "Cooperative limit: max " + MAX_SLICES_PER_TICK
-                + " slices/tick and " + (MAX_TASK_SLICE_NANOS / 1_000.0)
+                + " adaptive slices/tick and " + (MAX_TASK_SLICE_NANOS / 1_000.0)
                 + " us per task slice; tasks must honor their deadline."
         );
     }
