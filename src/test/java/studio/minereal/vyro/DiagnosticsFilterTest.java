@@ -7,15 +7,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class DiagnosticsFilterTest {
     @Test
-    void emptyQueryReturnsAllLines() {
-        List<String> source = List.of("Frame p95: 16.7 ms", "Heap: 512 MiB");
-        assertEquals(source, DiagnosticsFilter.filter(source, "  "));
+    void emptyQueryReturnsAllNonNullLines() {
+        assertEquals(List.of("Frame p95: 16.7 ms", "Heap: 512 MiB"),
+            DiagnosticsFilter.filter(Arrays.asList("Frame p95: 16.7 ms", null, "Heap: 512 MiB"), "  "));
     }
 
     @Test
     void filtersCaseInsensitivelyAndPreservesOriginalText() {
         List<String> source = List.of("Frame p95: 16.7 ms", "Heap: 512 MiB", "VNAE: OFF");
-        assertEquals(List.of("Frame p95: 16.7 ms", "VNAE: OFF"),
+        assertEquals(List.of("Frame p95: 16.7 ms"),
             DiagnosticsFilter.filter(source, "fRaMe"));
         assertEquals(List.of("Heap: 512 MiB"), DiagnosticsFilter.filter(source, "HEAP"));
     }

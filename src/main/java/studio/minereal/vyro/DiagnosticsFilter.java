@@ -10,9 +10,9 @@ final class DiagnosticsFilter {
     static List<String> filter(List<String> lines, String query) {
         if (lines == null || lines.isEmpty()) return List.of();
         String normalized = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        if (normalized.isEmpty()) return List.copyOf(lines);
         return lines.stream()
-            .filter(line -> line != null && line.toLowerCase(Locale.ROOT).contains(normalized))
+            .filter(line -> line != null)
+            .filter(line -> normalized.isEmpty() || line.toLowerCase(Locale.ROOT).contains(normalized))
             .toList();
     }
 }
