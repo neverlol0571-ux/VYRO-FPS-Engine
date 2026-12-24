@@ -55,6 +55,7 @@ public final class VyroClickGui implements ClientModInitializer {
     private static KeyBinding previousWaypointKey;
     private static KeyBinding nextWaypointKey;
     private static Path configPath;
+    private static String activeProfile = "CUSTOM";
 
     static {
         add("armor_hud", "PvP", "Armor HUD", "Показывает прочность каждой части брони отдельно.", true);
@@ -79,7 +80,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("hud_editor", "Интерфейс", "HUD Editor", "Открывает редактор: перетаскивание панелей HUD и сохранение расположения.", true);
         add("hud_scale", "Интерфейс", "HUD Scale", "Изменяет размер элементов интерфейса.", false);
         add("keybind_manager", "Интерфейс", "Keybind Manager", "Управляет горячими клавишами модулей.", false);
-        add("quick_profiles", "Интерфейс", "Quick Profiles", "Переключает профили PvP, PvE и Survival.", false);
+        add("quick_profiles", "Интерфейс", "Quick Profiles", "Переключает профили PvP, PvE и Survival.", true);
         add("module_search", "Интерфейс", "Module Search", "Ищет функции по названию, описанию и категории прямо в меню.", true);
         add("minimal_hud", "Интерфейс", "Minimal HUD", "Скрывает выбранные второстепенные элементы HUD.", false);
 
@@ -160,6 +161,7 @@ public final class VyroClickGui implements ClientModInitializer {
         PerformanceHud.initialize();
         PerformanceHud.setFrameMonitorEnabled(isEnabled("freeze_monitor"));
         PerformanceHud.setMemoryMonitorEnabled(isEnabled("memory_monitor"));
+        if (!"CUSTOM".equals(activeProfile)) applyProfile(activeProfile, false);
 
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.HOTBAR,
@@ -258,6 +260,8 @@ public final class VyroClickGui implements ClientModInitializer {
         Properties properties = new Properties();
         try (InputStream input = Files.newInputStream(configPath)) {
             properties.load(input);
+            activeProfile = properties.getProperty("active_profile", "CUSTOM");
+            if (!List.of("CUSTOM", "PVP", "PVE", "SURVIVAL").contains(activeProfile)) activeProfile = "CUSTOM";
             for (Feature feature : FEATURES.values()) {
                 // All modules default to OFF. Only implemented modules accept saved ON states.
                 feature.enabled = feature.implemented
@@ -268,12 +272,61 @@ public final class VyroClickGui implements ClientModInitializer {
         }
     }
 
+    private static void applyProfile(String profile, boolean persist) {
+        String normalized = profile == null ? "CUSTOM" : profile.toUpperCase(java.util.Locale.ROOT);
+        java.util.Set<String> enabled = switch (normalized) {
+            case "PVP" -> java.util.Set.of("armor_hud", "weapon_hud", "potion_tracker",
+                "cps_counter", "reach_display", "hit_indicator", "totem_counter",
+                "combat_timer", "auto_sprint", "fps_counter", "readiness_panel");
+            case "PVE" -> java.util.Set.of("armor_hud", "potion_tracker", "smart_farm",
+                "mining_helper", "durability_warning", "death_coordinates", "waypoints",
+                "fps_counter", "readiness_panel", "minimap", "memory_monitor", "freeze_monitor");
+            case "SURVIVAL" -> java.util.Set.of("armor_hud", "weapon_hud", "potion_tracker",
+                "totem_counter", "durability_warning", "death_coordinates", "waypoints",
+                "smart_farm", "mining_helper", "fps_counter", "readiness_panel", "minimap");
+            default -> java.util.Set.of();
+        };
+        if (!"CUSTOM".equals(normalized)) {
+            for (Feature feature : FEATURES.values()) {
+                if (feature.implemented && !"quick_profiles".equals(feature.id)) {
+                    feature.enabled = enabled.contains(feature.id);
+                    applyFeatureState(feature);
+                }
+            }
+        }
+        activeProfile = normalized;
+        if (persist) saveConfig();
+    }
+
+    private static void applyFeatureState(Feature feature) {
+        // Reuse the same wiring as manual toggles without recursively saving per module.
+        if ("readiness_panel".equals(feature.id)) FieldReadinessOverlay.setEnabled(feature.enabled);
+        else if ("armor_hud".equals(feature.id)) EquipmentHud.setArmorEnabled(feature.enabled);
+        else if ("weapon_hud".equals(feature.id)) EquipmentHud.setWeaponEnabled(feature.enabled);
+        else if ("potion_tracker".equals(feature.id)) EquipmentHud.setPotionsEnabled(feature.enabled);
+        else if ("totem_counter".equals(feature.id)) EquipmentHud.setTotemsEnabled(feature.enabled);
+        else if ("durability_warning".equals(feature.id)) EquipmentHud.setDurabilityWarningEnabled(feature.enabled);
+        else if ("death_coordinates".equals(feature.id)) DeathCoordinates.setEnabled(feature.enabled);
+        else if ("mining_helper".equals(feature.id)) MiningHelper.setEnabled(feature.enabled);
+        else if ("smart_farm".equals(feature.id)) CropReadinessHud.setEnabled(feature.enabled);
+        else if ("waypoints".equals(feature.id)) Waypoints.setEnabled(feature.enabled);
+        else if ("minimap".equals(feature.id)) MiniMapHud.setEnabled(feature.enabled);
+        else if ("cps_counter".equals(feature.id)) CombatHud.setCpsEnabled(feature.enabled);
+        else if ("hit_indicator".equals(feature.id)) CombatHud.setHitIndicatorEnabled(feature.enabled);
+        else if ("combat_timer".equals(feature.id)) CombatHud.setCombatTimerEnabled(feature.enabled);
+        else if ("reach_display".equals(feature.id)) CombatHud.setReachEnabled(feature.enabled);
+        else if ("auto_sprint".equals(feature.id)) AutoSprint.setEnabled(feature.enabled);
+        else if ("freeze_monitor".equals(feature.id)) PerformanceHud.setFrameMonitorEnabled(feature.enabled);
+        else if ("memory_monitor".equals(feature.id)) PerformanceHud.setMemoryMonitorEnabled(feature.enabled);
+    }
+
     private static void saveConfig() {
         if (configPath == null) return;
         Properties properties = new Properties();
         for (Feature feature : FEATURES.values()) {
             properties.setProperty(feature.id, Boolean.toString(feature.enabled));
         }
+        properties.setProperty("active_profile", activeProfile);
         try {
             Files.createDirectories(configPath.getParent());
             try (OutputStream output = Files.newOutputStream(configPath)) {
@@ -550,6 +603,77 @@ public final class VyroClickGui implements ClientModInitializer {
         }
     }
 
+    private static final class ProfileScreen extends Screen {
+        private int panelX, panelY, panelWidth, panelHeight;
+        private final String[] ids = {"PVP", "PVE", "SURVIVAL"};
+        private final String[] names = {"PVP", "PVE", "SURVIVAL"};
+        private final String[] descriptions = {
+            "Боевой HUD, счётчики и инструменты PvP.",
+            "Ферма, добыча, метки и мониторинг.",
+            "Сбалансированный набор для обычного выживания."
+        };
+
+        ProfileScreen() { super(Text.literal("VYRO Quick Profiles")); }
+
+        @Override
+        public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+            context.fill(0, 0, width, height, 0xB9000000);
+            panelWidth = Math.min(390, width - 20);
+            panelHeight = Math.min(220, height - 20);
+            panelX = (width - panelWidth) / 2;
+            panelY = (height - panelHeight) / 2;
+            context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL);
+            context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
+            context.drawTextWithShadow(textRenderer, Text.literal("VYRO  QUICK PROFILES"),
+                panelX + 14, panelY + 14, ORANGE);
+            context.drawTextWithShadow(textRenderer, Text.literal("Выбери набор модулей · Esc — назад"),
+                panelX + 14, panelY + 31, MUTED);
+            int top = panelY + 56;
+            for (int i = 0; i < ids.length; i++) {
+                int y = top + i * 43;
+                boolean selected = ids[i].equals(activeProfile);
+                boolean hovered = mouseX >= panelX + 12 && mouseX <= panelX + panelWidth - 12
+                    && mouseY >= y && mouseY < y + 38;
+                context.fill(panelX + 12, y, panelX + panelWidth - 12, y + 38,
+                    selected ? 0xFF3A2416 : hovered ? 0xFF292929 : PANEL_ALT);
+                context.fill(panelX + 12, y, panelX + 15, y + 38, selected ? GREEN : ORANGE);
+                context.drawTextWithShadow(textRenderer, Text.literal(names[i]),
+                    panelX + 23, y + 6, selected ? GREEN : WHITE);
+                context.drawTextWithShadow(textRenderer, Text.literal(descriptions[i]),
+                    panelX + 23, y + 21, MUTED);
+            }
+            super.render(context, mouseX, mouseY, delta);
+        }
+
+        @Override
+        public boolean mouseClicked(Click click, boolean doubled) {
+            int top = panelY + 56;
+            for (int i = 0; i < ids.length; i++) {
+                int y = top + i * 43;
+                if (click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                    && click.x() >= panelX + 12 && click.x() <= panelX + panelWidth - 12
+                    && click.y() >= y && click.y() < y + 38) {
+                    applyProfile(ids[i], true);
+                    MinecraftClient.getInstance().setScreen(new ClickScreen());
+                    return true;
+                }
+            }
+            return super.mouseClicked(click, doubled);
+        }
+
+        @Override
+        public boolean keyPressed(KeyInput input) {
+            if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
+                MinecraftClient.getInstance().setScreen(new ClickScreen());
+                return true;
+            }
+            return super.keyPressed(input);
+        }
+
+        @Override
+        public boolean shouldPause() { return false; }
+    }
+
     private static final class Feature {
         final String id;
         final String category;
@@ -688,6 +812,10 @@ public final class VyroClickGui implements ClientModInitializer {
                     Feature feature = visible.get(index);
                     selectedDescriptionId = feature.id;
                     if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) return true;
+                    if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "quick_profiles".equals(feature.id)) {
+                        MinecraftClient.getInstance().setScreen(new ProfileScreen());
+                        return true;
+                    }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "hud_editor".equals(feature.id)) {
                         MinecraftClient.getInstance().setScreen(new HudEditorScreen());
                         return true;
