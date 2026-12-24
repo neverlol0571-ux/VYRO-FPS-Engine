@@ -61,7 +61,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("weapon_hud", "PvP", "Weapon HUD", "Показывает прочность предмета в правой руке.", true);
         add("potion_tracker", "PvP", "Potion Tracker", "Показывает активные эффекты и оставшееся время.", true);
         add("cps_counter", "PvP", "CPS Counter", "Отображает количество кликов в секунду.", true);
-        add("reach_display", "PvP", "Reach Display", "Показывает расстояние до доступной клиенту цели без изменения дальности атаки.", false);
+        add("reach_display", "PvP", "Reach Display", "Показывает расстояние до цели под прицелом; не меняет дальность атаки.", true);
         add("hit_indicator", "PvP", "Hit Indicator", "Даёт визуальное подтверждение обычного попадания.", true);
         add("totem_counter", "PvP", "Totem Counter", "Показывает количество тотемов в инвентаре.", true);
         add("combat_timer", "PvP", "Combat Timer", "Показывает таймер после последнего нанесённого или полученного удара.", true);
@@ -153,6 +153,7 @@ public final class VyroClickGui implements ClientModInitializer {
         CombatHud.setCpsEnabled(isEnabled("cps_counter"));
         CombatHud.setHitIndicatorEnabled(isEnabled("hit_indicator"));
         CombatHud.setCombatTimerEnabled(isEnabled("combat_timer"));
+        CombatHud.setReachEnabled(isEnabled("reach_display"));
         AutoSprint.initialize();
         AutoSprint.setEnabled(isEnabled("auto_sprint"));
         FieldReadinessOverlay.setEnabled(isEnabled("readiness_panel"));
@@ -240,6 +241,8 @@ public final class VyroClickGui implements ClientModInitializer {
             CombatHud.setHitIndicatorEnabled(enabled);
         } else if ("combat_timer".equals(feature.id)) {
             CombatHud.setCombatTimerEnabled(enabled);
+        } else if ("reach_display".equals(feature.id)) {
+            CombatHud.setReachEnabled(enabled);
         } else if ("auto_sprint".equals(feature.id)) {
             AutoSprint.setEnabled(enabled);
         } else if ("freeze_monitor".equals(feature.id)) {

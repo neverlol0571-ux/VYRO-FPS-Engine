@@ -27,6 +27,7 @@ public final class CombatHud {
     private static boolean cpsEnabled;
     private static boolean hitIndicatorEnabled;
     private static boolean combatTimerEnabled;
+    private static boolean reachEnabled;
     private static long lastCombatAtMillis;
     private static int lastPlayerHurtTime;
     private static boolean leftWasDown;
@@ -117,6 +118,10 @@ public final class CombatHud {
         lastHurtTime = 0;
     }
 
+    public static void setReachEnabled(boolean enabled) {
+        reachEnabled = enabled;
+    }
+
     public static void setCombatTimerEnabled(boolean enabled) {
         combatTimerEnabled = enabled;
         lastCombatAtMillis = 0L;
@@ -137,6 +142,16 @@ public final class CombatHud {
 
         int centerX = client.getWindow().getScaledWidth() / 2;
         int centerY = client.getWindow().getScaledHeight() / 2;
+
+        if (reachEnabled && client.crosshairTarget instanceof EntityHitResult hit) {
+            double distance = client.player.distanceTo(hit.getEntity());
+            String value = String.format(java.util.Locale.ROOT, "REACH  %.2fm", distance);
+            int width = client.textRenderer.getWidth(value);
+            int x = centerX - width / 2;
+            int y = centerY + 16;
+            context.fill(x - 4, y - 2, x + width + 4, y + client.textRenderer.fontHeight + 2, 0x99000000);
+            context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y, 0xFFF5F5F5);
+        }
 
         if (hitIndicatorEnabled && hitPulseTicks > 0) {
             int alpha = Math.min(255, hitPulseTicks * 30);
