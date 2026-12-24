@@ -2,6 +2,7 @@ package studio.minereal.vyro;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -22,6 +23,9 @@ public final class VnaeAiRuntime implements AutoCloseable {
     private long lastInferenceNanos;
     private int consecutiveFailures;
     private boolean modelLoadInFlight;
+    private boolean modelLoadStarted;
+    private long pendingLoadReservedBytes;
+    private FutureTask<Void> pendingLoadTask;
     private volatile boolean closed;
 
     public VnaeAiRuntime() { this(new VnaeAiMemoryBudget()); }
@@ -52,59 +56,77 @@ public final class VnaeAiRuntime implements AutoCloseable {
             return CompletableFuture.completedFuture(false);
         }
         modelLoadInFlight = true;
+        modelLoadStarted = false;
+        pendingLoadReservedBytes = estimate;
         CompletableFuture<Boolean> result = new CompletableFuture<>();
-        try {
-            worker.execute(() -> {
-                VnaeAiModel candidate = null;
-                try {
-                    candidate = provider.load();
-                    if (candidate == null) throw new IllegalStateException("Provider returned no model");
-                    long actual = candidate.residentBytes();
-                    if (actual <= 0L || actual > estimate) {
-                        throw new IllegalStateException("Model exceeded reserved memory estimate");
-                    }
-                    synchronized (VnaeAiRuntime.this) {
-                        if (closed) {
-                            if (candidate != model) closeQuietly(candidate);
-                            memoryBudget.release(estimate);
-                            modelLoadInFlight = false;
-                            unloadModel();
-                            result.complete(false);
-                            return;
-                        }
-                        if (candidate == model) {
-                            memoryBudget.release(estimate);
-                        } else {
-                            memoryBudget.release(estimate - actual);
-                            VnaeAiModel previous = model;
-                            long previousBytes = reservedModelBytes;
-                            model = candidate;
-                            reservedModelBytes = actual;
-                            if (previous != null) closeQuietly(previous);
-                            if (previousBytes > 0L) memoryBudget.release(previousBytes);
-                            consecutiveFailures = 0;
-                            lastInferenceNanos = 0L;
-                            latestProposal.set(null);
-                        }
-                        modelLoadInFlight = false;
-                    }
-                    result.complete(true);
-                } catch (Exception failure) {
-                    if (candidate != null && candidate != model) closeQuietly(candidate);
-                    synchronized (VnaeAiRuntime.this) {
-                        memoryBudget.release(estimate);
-                        modelLoadInFlight = false;
-                        if (closed) unloadModel();
-                    }
-                    result.complete(false);
+        FutureTask<Void> task = new FutureTask<>(() -> {
+            synchronized (VnaeAiRuntime.this) {
+                // close() can cancel a task that was dequeued but whose callable
+                // has not started. The reservation is released by close() in that case.
+                if (closed) return null;
+                modelLoadStarted = true;
+            }
+            VnaeAiModel candidate = null;
+            try {
+                candidate = provider.load();
+                if (candidate == null) throw new IllegalStateException("Provider returned no model");
+                long actual = candidate.residentBytes();
+                if (actual <= 0L || actual > estimate) {
+                    throw new IllegalStateException("Model exceeded reserved memory estimate");
                 }
-            });
+                synchronized (VnaeAiRuntime.this) {
+                    if (closed) {
+                        if (candidate != model) closeQuietly(candidate);
+                        memoryBudget.release(estimate);
+                        clearPendingLoad();
+                        unloadModel();
+                        result.complete(false);
+                        return null;
+                    }
+                    if (candidate == model) {
+                        memoryBudget.release(estimate);
+                    } else {
+                        memoryBudget.release(estimate - actual);
+                        VnaeAiModel previous = model;
+                        long previousBytes = reservedModelBytes;
+                        model = candidate;
+                        reservedModelBytes = actual;
+                        if (previous != null) closeQuietly(previous);
+                        if (previousBytes > 0L) memoryBudget.release(previousBytes);
+                        consecutiveFailures = 0;
+                        lastInferenceNanos = 0L;
+                        latestProposal.set(null);
+                    }
+                    clearPendingLoad();
+                }
+                result.complete(true);
+            } catch (Exception failure) {
+                if (candidate != null && candidate != model) closeQuietly(candidate);
+                synchronized (VnaeAiRuntime.this) {
+                    memoryBudget.release(estimate);
+                    clearPendingLoad();
+                    if (closed) unloadModel();
+                }
+                result.complete(false);
+            }
+            return null;
+        });
+        pendingLoadTask = task;
+        try {
+            worker.execute(task);
         } catch (RuntimeException rejected) {
             memoryBudget.release(estimate);
-            modelLoadInFlight = false;
+            clearPendingLoad();
             result.complete(false);
         }
         return result;
+    }
+
+    private void clearPendingLoad() {
+        modelLoadInFlight = false;
+        modelLoadStarted = false;
+        pendingLoadReservedBytes = 0L;
+        pendingLoadTask = null;
     }
 
     /** Test/integration hook for a model already loaded elsewhere; reserves its reported footprint. */
@@ -210,9 +232,18 @@ public final class VnaeAiRuntime implements AutoCloseable {
         // flag cannot remain stuck forever. Native providers must implement bounded
         // inference and observe interruption where supported.
         if (inferenceInFlight.get() || modelLoadInFlight) {
-            // Interrupt an in-progress provider load/inference so cooperative backends
-            // can release native sessions and temporary buffers promptly. The active
-            // worker owns final model cleanup in its completion path.
+            // If the load has not entered provider code, cancel it without interruption
+            // and release its reservation here. This also covers a FutureTask already
+            // dequeued by the executor but not yet started: cancel(false) prevents its
+            // callable from running, so no worker completion path would exist.
+            if (modelLoadInFlight && !modelLoadStarted && pendingLoadTask != null
+                && pendingLoadTask.cancel(false)) {
+                long reserved = pendingLoadReservedBytes;
+                clearPendingLoad();
+                if (reserved > 0L) memoryBudget.release(reserved);
+            }
+            // A running provider load/inference owns its completion cleanup. Interrupt
+            // cooperative backends so native sessions and temporary buffers can exit.
             worker.shutdownNow();
             return;
         }

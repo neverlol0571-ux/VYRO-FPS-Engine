@@ -49,6 +49,29 @@ class VnaeAiRuntimeAsyncLoadTest {
         assertEquals(0, budget.reservedBytes());
     }
 
+    @Test
+    void closingImmediatelyAfterSchedulingLoadAlwaysReleasesReservation() throws Exception {
+        for (int i = 0; i < 100; i++) {
+            VnaeAiMemoryBudget budget = new VnaeAiMemoryBudget(100);
+            VnaeAiRuntime runtime = new VnaeAiRuntime(budget);
+            AtomicBoolean candidateClosed = new AtomicBoolean();
+            var load = runtime.loadModelAsync(new VnaeAiModelProvider() {
+                @Override public String providerId() { return "close-race-provider"; }
+                @Override public boolean isSupported() { return true; }
+                @Override public long estimatedResidentBytes() { return 40; }
+                @Override public VnaeAiModel load() {
+                    return new TestModel(30, candidateClosed);
+                }
+            });
+            runtime.close();
+            try { load.get(2, TimeUnit.SECONDS); } catch (java.util.concurrent.CancellationException ignored) {}
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+            while (budget.reservedBytes() != 0L && System.nanoTime() < deadline) Thread.sleep(1);
+            assertEquals(0, budget.reservedBytes(), "reservation leaked on close race " + i);
+            if (candidateClosed.get()) assertFalse(runtime.isModelLoaded());
+        }
+    }
+
     private record TestModel(long residentBytes, AtomicBoolean closed) implements VnaeAiModel {
         @Override public String modelId() { return "async-load-test"; }
         @Override public VnaeAiProposal infer(VnaeAiObservation observation) { return null; }
