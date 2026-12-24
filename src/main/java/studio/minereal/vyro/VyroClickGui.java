@@ -69,6 +69,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("combat_timer", "PvP", "Combat Timer", "Показывает таймер после последнего нанесённого или полученного удара.", true);
         add("auto_sprint", "PvP", "Auto Sprint", "Автоматический бег; двойное нажатие W переключает режим ходьбы.", true);
 
+        add("block_inspector", "PvE", "Block Inspector", "Показывает название блока под прицелом и его координаты.", true);
         add("smart_farm", "PvE", "Smart Farm", "Показывает зрелость возрастных растений, когда на них наведен прицел.", true);
         add("mining_helper", "PvE", "Mining Helper", "Ведёт локальную статистику успешно добытых блоков локально.", true);
         add("durability_warning", "PvE", "Durability Warning", "Предупреждает, когда прочность предмета в руке опускается до 20% или ниже.", true);
@@ -147,6 +148,8 @@ public final class VyroClickGui implements ClientModInitializer {
         MiningHelper.initialize();
         MiningHelper.setEnabled(isEnabled("mining_helper"));
         CropReadinessHud.initialize();
+        BlockInspector.initialize();
+        BlockInspector.setEnabled(isEnabled("block_inspector"));
         CropReadinessHud.setEnabled(isEnabled("smart_farm"));
         Waypoints.initialize();
         Waypoints.setEnabled(isEnabled("waypoints"));
@@ -242,6 +245,8 @@ public final class VyroClickGui implements ClientModInitializer {
             MiningHelper.setEnabled(enabled);
         } else if ("smart_farm".equals(feature.id)) {
             CropReadinessHud.setEnabled(enabled);
+        } else if ("block_inspector".equals(feature.id)) {
+            BlockInspector.setEnabled(enabled);
         } else if ("waypoints".equals(feature.id)) {
             Waypoints.setEnabled(enabled);
         } else if ("minimap".equals(feature.id)) {
@@ -295,12 +300,12 @@ public final class VyroClickGui implements ClientModInitializer {
             case "PVP" -> java.util.Set.of("armor_hud", "weapon_hud", "potion_tracker",
                 "cps_counter", "reach_display", "target_info", "hit_indicator", "totem_counter",
                 "combat_timer", "auto_sprint", "fps_counter", "readiness_panel");
-            case "PVE" -> java.util.Set.of("armor_hud", "potion_tracker", "smart_farm",
+            case "PVE" -> java.util.Set.of("armor_hud", "potion_tracker", "block_inspector", "smart_farm",
                 "mining_helper", "durability_warning", "death_coordinates", "waypoints",
                 "fps_counter", "readiness_panel", "minimap", "memory_monitor", "freeze_monitor", "entity_load_monitor", "chunk_optimizer", "smart_fps");
             case "SURVIVAL" -> java.util.Set.of("armor_hud", "weapon_hud", "potion_tracker",
                 "totem_counter", "durability_warning", "death_coordinates", "waypoints",
-                "smart_farm", "mining_helper", "fps_counter", "readiness_panel", "minimap", "chunk_optimizer", "smart_fps", "entity_load_monitor");
+                "block_inspector", "smart_farm", "mining_helper", "fps_counter", "readiness_panel", "minimap", "chunk_optimizer", "smart_fps", "entity_load_monitor");
             default -> java.util.Set.of();
         };
         if (!"CUSTOM".equals(normalized)) {
@@ -335,6 +340,7 @@ public final class VyroClickGui implements ClientModInitializer {
         else if ("death_coordinates".equals(feature.id)) DeathCoordinates.setEnabled(feature.enabled);
         else if ("mining_helper".equals(feature.id)) MiningHelper.setEnabled(feature.enabled);
         else if ("smart_farm".equals(feature.id)) CropReadinessHud.setEnabled(feature.enabled);
+        else if ("block_inspector".equals(feature.id)) BlockInspector.setEnabled(feature.enabled);
         else if ("waypoints".equals(feature.id)) Waypoints.setEnabled(feature.enabled);
         else if ("minimap".equals(feature.id)) MiniMapHud.setEnabled(feature.enabled);
         else if ("chunk_optimizer".equals(feature.id)) ChunkPreparationCoordinator.setEnabled(feature.enabled);
