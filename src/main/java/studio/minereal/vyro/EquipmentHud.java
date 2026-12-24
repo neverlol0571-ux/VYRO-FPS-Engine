@@ -135,8 +135,11 @@ public final class EquipmentHud {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden) return;
 
-        int x = 8;
-        int y = 8;
+        int screenWidth = client.getWindow().getScaledWidth();
+        int screenHeight = client.getWindow().getScaledHeight();
+        int[] position = HudLayout.position("equipment", 8, 8, 150, 128, screenWidth, screenHeight);
+        int x = position[0];
+        int y = position[1];
         int lineHeight = 12;
         int lineCount = 0;
         if (armorEnabled) {

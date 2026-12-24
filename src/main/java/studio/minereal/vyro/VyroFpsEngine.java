@@ -192,8 +192,11 @@ public final class VyroFpsEngine implements ClientModInitializer {
         int width = client.getWindow().getScaledWidth();
         int height = client.getWindow().getScaledHeight();
         int textWidth = cachedFpsTextWidth;
-        int x = (width - textWidth) / 2;
-        int y = height - 57; // centered horizontally, with a clear gap above the vanilla hotbar
+        int elementHeight = client.textRenderer.fontHeight + 6;
+        int[] position = HudLayout.position("fps", (width - textWidth) / 2, height - 57,
+            textWidth + 10, elementHeight, width, height);
+        int x = position[0] + 5;
+        int y = position[1] + 3;
 
         context.fill(x - 5, y - 3, x + textWidth + 5, y + client.textRenderer.fontHeight + 3, 0x90000000);
         context.drawTextWithShadow(client.textRenderer, cachedFpsText, x, y, cachedFpsColor);

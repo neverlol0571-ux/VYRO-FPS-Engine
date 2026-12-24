@@ -59,8 +59,10 @@ public final class PerformanceHud {
         int maxTextWidth = Math.max(60, Math.min(280, screenWidth - 28));
         int panelWidth = maxTextWidth + 14;
         int panelHeight = 19 + cachedLines.size() * 10;
-        int x = 7;
-        int y = Math.max(7, screenHeight - panelHeight - 78);
+        int[] position = HudLayout.position("performance", 7, Math.max(7, screenHeight - panelHeight - 78),
+            panelWidth, panelHeight, screenWidth, screenHeight);
+        int x = position[0];
+        int y = position[1];
 
         context.fill(x, y, x + panelWidth, y + panelHeight, 0xD0101018);
         context.fill(x, y, x + 3, y + panelHeight, ORANGE);

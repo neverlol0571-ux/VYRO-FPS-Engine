@@ -64,8 +64,10 @@ public final class CropReadinessHud {
         String detail = status;
         int width = Math.max(client.textRenderer.getWidth(title), client.textRenderer.getWidth(detail)) + 18;
         width = Math.min(width, screenWidth - 14);
-        int x = (screenWidth - width) / 2;
-        int y = Math.max(8, screenHeight / 2 + 22);
+        int[] position = HudLayout.position("crop", (screenWidth - width) / 2,
+            Math.max(8, screenHeight / 2 + 22), width, 31, screenWidth, screenHeight);
+        int x = position[0];
+        int y = position[1];
         context.fill(x, y, x + width, y + 31, PANEL);
         context.fill(x, y, x + 2, y + 31, ACCENT);
         context.drawTextWithShadow(client.textRenderer, Text.literal(title), x + 7, y + 5, 0xFFF4F4F4);

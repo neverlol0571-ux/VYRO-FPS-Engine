@@ -57,10 +57,14 @@ public final class FieldReadinessOverlay {
             lastRenderNanos = now;
         }
 
-        int x = 8;
-        int y = client.getWindow().getScaledHeight() - 83;
         int width = 112;
         int height = 43;
+        int screenWidth = client.getWindow().getScaledWidth();
+        int screenHeight = client.getWindow().getScaledHeight();
+        int[] position = HudLayout.position("readiness", 8, screenHeight - 83,
+            width, height, screenWidth, screenHeight);
+        int x = position[0];
+        int y = position[1];
         context.fill(x, y, x + width, y + height, 0xA9161022);
         context.fill(x, y, x + 2, y + height, 0xFFFF8A35);
 

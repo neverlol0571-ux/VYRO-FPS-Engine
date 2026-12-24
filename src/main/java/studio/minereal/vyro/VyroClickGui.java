@@ -76,7 +76,7 @@ public final class VyroClickGui implements ClientModInitializer {
 
         add("fps_counter", "Интерфейс", "FPS Counter", "Показывает текущий FPS.", true);
         add("readiness_panel", "Интерфейс", "Readiness Panel", "Показывает локальные HP, броню, пинг и прочность каждой части брони.", true);
-        add("hud_editor", "Интерфейс", "HUD Editor", "Позволяет перемещать и настраивать элементы HUD.", false);
+        add("hud_editor", "Интерфейс", "HUD Editor", "Открывает редактор: перетаскивание панелей HUD и сохранение расположения.", true);
         add("hud_scale", "Интерфейс", "HUD Scale", "Изменяет размер элементов интерфейса.", false);
         add("keybind_manager", "Интерфейс", "Keybind Manager", "Управляет горячими клавишами модулей.", false);
         add("quick_profiles", "Интерфейс", "Quick Profiles", "Переключает профили PvP, PvE и Survival.", false);
@@ -131,6 +131,7 @@ public final class VyroClickGui implements ClientModInitializer {
             KEY_CATEGORY
         ));
 
+        HudLayout.initialize();
         FieldReadinessOverlay.initialize();
         EquipmentHud.initialize();
         EquipmentHud.setArmorEnabled(isEnabled("armor_hud"));
@@ -684,6 +685,10 @@ public final class VyroClickGui implements ClientModInitializer {
                     Feature feature = visible.get(index);
                     selectedDescriptionId = feature.id;
                     if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) return true;
+                    if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "hud_editor".equals(feature.id)) {
+                        MinecraftClient.getInstance().setScreen(new HudEditorScreen());
+                        return true;
+                    }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && feature.implemented)
                         setEnabled(feature, !feature.enabled);
                     return true;
