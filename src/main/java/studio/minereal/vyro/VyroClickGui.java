@@ -73,6 +73,8 @@ public final class VyroClickGui implements ClientModInitializer {
 
         add("block_inspector", "PvE", "Block Inspector", "Показывает название блока под прицелом и его координаты.", true);
         add("food_status", "PvE", "Food Status", "Показывает уровень голода и насыщение игрока.", true);
+        add("oxygen_status", "PvE", "Oxygen Status", "Показывает запас воздуха под водой и предупреждает о критически низком уровне.", true);
+        add("mount_status", "PvE", "Mount Status", "Показывает здоровье и состояние текущего ездового существа.", true);
         add("smart_farm", "PvE", "Smart Farm", "Показывает зрелость возрастных растений, когда на них наведен прицел.", true);
         add("mining_helper", "PvE", "Mining Helper", "Ведёт локальную статистику успешно добытых блоков локально.", true);
         add("durability_warning", "PvE", "Durability Warning", "Предупреждает, когда прочность предмета в руке опускается до 20% или ниже.", true);
@@ -148,6 +150,9 @@ public final class VyroClickGui implements ClientModInitializer {
         FieldReadinessOverlay.initialize();
         FoodStatusHud.initialize();
         FoodStatusHud.setEnabled(isEnabled("food_status"));
+        SurvivalStatusHud.initialize();
+        SurvivalStatusHud.setOxygenEnabled(isEnabled("oxygen_status"));
+        SurvivalStatusHud.setMountEnabled(isEnabled("mount_status"));
         EquipmentHud.initialize();
         EquipmentHud.setArmorEnabled(isEnabled("armor_hud"));
         EquipmentHud.setWeaponEnabled(isEnabled("weapon_hud"));
@@ -269,6 +274,10 @@ public final class VyroClickGui implements ClientModInitializer {
             BlockInspector.setEnabled(enabled);
         } else if ("food_status".equals(feature.id)) {
             FoodStatusHud.setEnabled(enabled);
+        } else if ("oxygen_status".equals(feature.id)) {
+            SurvivalStatusHud.setOxygenEnabled(enabled);
+        } else if ("mount_status".equals(feature.id)) {
+            SurvivalStatusHud.setMountEnabled(enabled);
         } else if ("waypoints".equals(feature.id)) {
             Waypoints.setEnabled(enabled);
         } else if ("minimap".equals(feature.id)) {
@@ -326,10 +335,10 @@ public final class VyroClickGui implements ClientModInitializer {
                 "combat_timer", "attack_cooldown", "auto_sprint", "fps_counter", "readiness_panel");
             case "PVE" -> java.util.Set.of("armor_hud", "potion_tracker", "block_inspector", "smart_farm",
                 "mining_helper", "durability_warning", "death_coordinates", "waypoints",
-                "fps_counter", "readiness_panel", "minimap", "memory_monitor", "freeze_monitor", "entity_load_monitor", "chunk_optimizer", "smart_fps", "food_status");
+                "fps_counter", "readiness_panel", "minimap", "memory_monitor", "freeze_monitor", "entity_load_monitor", "chunk_optimizer", "smart_fps", "food_status", "oxygen_status", "mount_status");
             case "SURVIVAL" -> java.util.Set.of("armor_hud", "weapon_hud", "potion_tracker",
                 "totem_counter", "durability_warning", "death_coordinates", "waypoints",
-                "block_inspector", "smart_farm", "mining_helper", "fps_counter", "readiness_panel", "minimap", "chunk_optimizer", "smart_fps", "entity_load_monitor", "food_status");
+                "block_inspector", "smart_farm", "mining_helper", "fps_counter", "readiness_panel", "minimap", "chunk_optimizer", "smart_fps", "entity_load_monitor", "food_status", "oxygen_status", "mount_status");
             default -> java.util.Set.of();
         };
         if (!"CUSTOM".equals(normalized)) {
@@ -366,6 +375,8 @@ public final class VyroClickGui implements ClientModInitializer {
         else if ("smart_farm".equals(feature.id)) CropReadinessHud.setEnabled(feature.enabled);
         else if ("block_inspector".equals(feature.id)) BlockInspector.setEnabled(feature.enabled);
         else if ("food_status".equals(feature.id)) FoodStatusHud.setEnabled(feature.enabled);
+        else if ("oxygen_status".equals(feature.id)) SurvivalStatusHud.setOxygenEnabled(feature.enabled);
+        else if ("mount_status".equals(feature.id)) SurvivalStatusHud.setMountEnabled(feature.enabled);
         else if ("waypoints".equals(feature.id)) Waypoints.setEnabled(feature.enabled);
         else if ("minimap".equals(feature.id)) MiniMapHud.setEnabled(feature.enabled);
         else if ("chunk_optimizer".equals(feature.id)) ChunkPreparationCoordinator.setEnabled(feature.enabled);
