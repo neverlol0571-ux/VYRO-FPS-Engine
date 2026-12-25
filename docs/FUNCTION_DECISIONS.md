@@ -555,3 +555,20 @@ The user rejected Vanilla HUD Customizer. Do not add a separate feature for movi
 ## Audit count update
 
 Decision #69 was rejected, decision #70 was accepted, and decision #71 was rejected. The running accepted-feature count is now **44**; **36 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
+
+
+## Decision 72 — Horse Statistics (rejected, 2026-12-25)
+
+The user rejected Horse Statistics. Do not add a separate feature that displays horse or other rideable-animal statistics such as movement speed, jump strength, or health.
+
+## Decision 73 — Player Message Highlighter (rejected, 2026-12-25)
+
+The user rejected Player Message Highlighter. Do not add a separate feature for assigning colors to selected players' chat messages.
+
+## Decision 74 — Sign Preview (rejected, 2026-12-25)
+
+The user rejected Sign Preview. Do not add a separate preview feature for sign contents or framed maps.
+
+## Audit count update
+
+Decisions #72, #73, and #74 were all rejected. The running accepted-feature count remains **44**; **36 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
