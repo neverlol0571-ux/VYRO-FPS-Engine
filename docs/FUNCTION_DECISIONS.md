@@ -90,3 +90,9 @@
 | # | Feature | Decision / status | Category | Required notes |
 |---:|---|---|---|---|
 | 35 | VYRO Name Tag | User proposed; accepted for the feature list | Other / QoL (not a cheat by itself) | Show the four-letter `VYRO` prefix before another player's name only when the presence of the VYRO mod on that player's client is positively confirmed. Do not infer installation from the nickname or appearance. Requires a supported client-to-client/server-mediated handshake or another legitimate, compatible signal; if the server does not permit such exchange, show no tag. Keep the indicator visually subtle. CPU/RAM expected to be very low; implementation complexity medium due to networking/compatibility. |
+
+## Decision 36 — World Info HUD
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 36 | World Info HUD | Rejected | Survival / HUD | User does not consider a display for Minecraft time, weather, world day, or time until sunrise/sunset useful enough. Do not add. |
