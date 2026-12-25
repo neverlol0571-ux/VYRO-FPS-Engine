@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Feature decisions through #83 and subsequent clarifications are recorded below; do not invent decisions for future items.
+- Feature decisions through #89 and subsequent clarifications are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -648,3 +648,80 @@ The user accepted the Aim Assist feature and explicitly selected Aoba as the ups
 ## Audit count update
 
 Decision #81 and #83 are accepted; decision #82 is rejected as a duplicate of an existing VYRO implementation. The running accepted-feature count is now **46**; **34 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
+
+
+## Decision 84 — Adaptive Render Resolution (conditionally retained; pending existing-mod verification, 2026-12-25)
+
+The user conditionally retained this proposal only if a ready-made, compatible implementation already exists and can be integrated. The user explicitly does not want VYRO to spend an excessive amount of time building dynamic resolution from scratch.
+
+**Acceptance gate**
+- Do not begin a custom implementation.
+- Research an existing source-available mod that implements dynamic render/framebuffer resolution for Minecraft Java 1.21.11, Fabric, and the Android/MojoLauncher target.
+- Verify that the exact implementation is compatible with the project's renderer stack (including the actual Sodium/rendering setup), and that it can be integrated lawfully with its license and dependencies.
+- If a complete, compatible implementation is found, propose that exact source/release for approval or proceed under the user's existing integration policy.
+- If no suitable ready-made implementation exists, mark this proposal rejected/not accepted and do not build it from scratch.
+- This is **conditional/pending**, not yet counted as an accepted feature.
+
+## Decision 85 — Smart Block Entity Render Distance (accepted, 2026-12-25)
+
+The user accepted Smart Block Entity Render Distance for Optimization.
+
+**Required behavior and implementation notes**
+- Allow independent render-distance limits for supported Block Entity types (for example, chests, signs, banners, and other suitable block entities).
+- Objects should become visible again when the player approaches; do not change world state, block interaction, or server data.
+- Provide sensible defaults, per-type controls where feasible, and a master enable/disable setting.
+- Preserve important gameplay/UI-relevant objects where hiding them would make interaction confusing.
+- Preferred candidate from the proposal: Block Entity Render Distance. Its exact source, release, license, dependencies, Minecraft 1.21.11/Fabric support, and renderer compatibility are **not yet verified**. Do not import until audited.
+- Complexity: medium. Expected CPU/RAM overhead should be low; GPU work may decrease in scenes with many block entities, but no FPS gain is promised without device measurements.
+- Test on Android/MojoLauncher with the actual VYRO renderer stack and check visual pop-in and interaction edge cases.
+
+## Decision 86 — Jump Reset Analyzer (rejected, 2026-12-25)
+
+The user rejected Jump Reset Analyzer, describing the proposal as useless. Do not add a separate Jump Reset statistics/training feature.
+
+## Decision 87 — Knockback Direction Predictor (accepted; clarified behavior, category: Cheats, 2026-12-25)
+
+The user clarified that the desired feature is not merely a post-hit indicator. It should **predict and show in advance which direction an opponent is expected to be knocked back after the player's hit**.
+
+**Required behavior**
+- Display a compact directional prediction for the currently relevant target before the hit, using only information and physics the client can legitimately calculate.
+- Make clear visually that this is a prediction, not a guaranteed server outcome.
+- Do not automatically aim, attack, rotate, move the player, or alter packets.
+- If server-side knockback modifiers, latency, hidden state, or other unknown variables make a reliable prediction impossible, show an uncertainty state or suppress the prediction rather than inventing a direction.
+- The user explicitly wants this retained. Because it provides predictive opponent-combat information and an unfair combat advantage, place it in the **Cheats** category under the project's existing category policy, not ordinary PvP.
+- Complexity: medium, subject to confirming which relevant client-side inputs are available. Expected CPU/RAM/GPU overhead should be low if calculated only for the current target and rendered as a small indicator; measure rather than promise.
+- The earlier proposed Ballistics/Knockback Visualizer candidate is preliminary only. Verify its exact source, license, dependencies, target version, and whether it actually predicts pre-hit knockback. Do not assume a post-hit visualizer satisfies this clarified requirement.
+
+## Decision 88 — Freecam (accepted; prefer Aoba, 2026-12-25)
+
+The user accepted Freecam and specifically requested checking Aoba first; if Aoba does not contain a suitable implementation, research another existing mod rather than immediately writing it from scratch.
+
+**Research result and preferred upstream**
+- Aoba's official module documentation lists Freecam and describes a detached camera that can move independently while the player remains at the original position. The official Aoba wiki also documents a configurable camera speed.
+- Research references: https://www.aobaclient.com/wiki/hacks/freecam and https://www.aobaclient.com/wiki
+- Aoba's official download page lists a Minecraft 1.21.11 build, but the exact source revision corresponding to that build and its full license/dependency state must be verified before code reuse.
+- Preferred candidate: Aoba's complete Freecam module, if the exact 1.21.11 source is available and compatible. If not, search for another source-available Fabric implementation matching Minecraft 1.21.11.
+- Port the full Freecam module and all necessary supporting code (camera state/controller, input handling, settings, events, mixins, utilities, rendering integration, and required framework pieces). Do not copy only the visible module class or import unrelated Aoba features wholesale.
+- Integrate it as a VYRO feature in **Cheats**, with Russian-facing controls and an individual enable/disable setting.
+- Verify camera restoration on disable, death, disconnect, world change, GUI transitions, and exceptions. Check compatibility with Sodium and Android/MojoLauncher.
+- Verify the exact upstream license at the selected revision; preserve copyright headers, author attribution, LICENSE/notices, and all applicable license obligations. Aoba's repository has historically identified GPLv3, but do not assume without checking the selected revision.
+- No source import, build, or in-game test is claimed yet.
+
+## Decision 89 — Player ESP (accepted; complete Aoba module port, 2026-12-25)
+
+The user accepted Player ESP and explicitly requested the complete Aoba implementation, including the full ESP mechanics and every necessary supporting component so the feature works correctly.
+
+**Research result and preferred upstream**
+- Aoba's official module/wiki listings include entity/player ESP functionality; its command documentation also lists a PlayerESP toggle. This confirms that Aoba has a relevant feature, but not yet that the exact source revision is ready to transplant unchanged.
+- Research references: https://www.aobaclient.com/wiki and https://www.aobaclient.com/wiki/basics/commands
+- Preferred upstream: Aoba's complete Player ESP implementation for the exact Minecraft 1.21.11-compatible source revision, subject to source and license verification.
+- Inspect and port the entire Player ESP module and its dependency graph: entity/player filtering, render hooks, outline/box/tracer/name/distance components actually included by the upstream module, settings, event handlers, mixins, helpers, utilities, and any Aoba framework code required for correct operation. Preserve the actual upstream feature set; do not invent unsupported modes or copy unrelated modules wholesale.
+- Integrate into VYRO's **Cheats** category with Russian UI, a VYRO enable/disable control, and settings exposed through VYRO's interface.
+- Audit interaction and avoid duplicate/conflicting entity rendering with Anti-Invisibility (#30), Hitbox Visualizer (#12), Target Information (#18), and other ESP/outline systems. Avoid excessive per-frame allocations and test scenes with many players/entities.
+- Confirm what entities/data the server actually sends; never claim that ESP can reveal players or entities absent from the client's received world data.
+- Verify exact Aoba source revision, Minecraft/Fabric compatibility, Java version, Android/MojoLauncher behavior, license and dependencies. Preserve all upstream author attribution, copyright headers, LICENSE and notices; comply with the exact selected revision's license (historical Aoba sources identify GPLv3, but verify the actual revision).
+- No source import, build, or in-game test is claimed yet.
+
+## Audit count update
+
+Decisions #85, #87, #88, and #89 are accepted; #86 is rejected; #84 remains conditional and is not counted until a complete, compatible existing implementation is verified. The running accepted-feature count is now **50**; **30 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
