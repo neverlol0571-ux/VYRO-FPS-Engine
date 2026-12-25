@@ -1048,3 +1048,55 @@ The user explicitly requires every feature/module placed in VYRO's **Optimizatio
 ## Audit count update
 
 Decisions #121–#128 are now resolved. Accepted in this batch: #122, #123, #126, and #128 (4 accepted); rejected: #121, #124, #125, and #127 (4 rejected). The running accepted-feature count is now **70**; **10 additional accepted features** are needed to reach the user's target of 80. #128 is an accepted full-module port request, not a claim that the Aoba source has already been imported or that the existing VYRO implementation has been verified.
+
+## Decisions 129–136 — Batch review (2026-12-25)
+
+### Decision 129 — Cooldown Tracker (rejected)
+- The user rejected this proposal. Do not add it based on this proposal.
+
+### Decision 130 — Armor Durability HUD (accepted; duplicate reported, not previously recorded)
+- The user marked this proposal as a duplicate of a previously discussed feature, but it was not present in this decision document. Per the user's explicit instruction, record it as accepted rather than silently dropping it.
+- Show durability for each equipped armor piece in a compact HUD, with configurable low-durability warning thresholds, colors, and display options.
+- Avoid duplicate implementation/menu entries if an equivalent feature already exists in the codebase; audit existing code before implementation.
+- Complexity: low; expected runtime overhead very low.
+
+### Decision 131 — Chunk Loading Optimizer (accepted)
+- Add an optimizer for client-side chunk loading/processing queues to reduce sudden workload spikes and prioritize chunks most relevant to the player's current view/location.
+- Respect Minecraft/Fabric/Sodium threading and lifecycle constraints; do not move unsafe world operations across threads or alter server-side world data.
+- Include bounded background work/adaptive scheduling and safe fallback behavior under load. Avoid causing missing chunks, visual pop-in, corruption, or worse frame pacing.
+- Must participate in the mandatory Optimization compatibility matrix and combined-profile testing. It must coexist with every other enabled Optimization module or be blocked with a clear conflict explanation.
+- Complexity: high; expected CPU overhead low–medium depending on workload, memory overhead low; actual impact must be benchmarked on Android/MojoLauncher.
+
+### Decision 132 — Memory Leak Watchdog (accepted)
+- Add lightweight diagnostics that monitor memory-use trends and flag sustained/unusual growth that may indicate a leak.
+- Provide a bounded history/diagnostic report and useful warnings; distinguish suspected leaks from normal temporary allocation/garbage-collection behavior.
+- Do not claim to identify or automatically fix every leak. Avoid aggressive forced garbage collection or unsafe unloading of resources.
+- Must participate in the mandatory Optimization compatibility matrix and combined-profile testing.
+- Complexity: high; expected monitoring overhead low, with bounded storage and sampling frequency.
+
+### Decision 133 — Mob Awareness (rejected)
+- The user rejected this proposal. Do not add it based on this proposal.
+
+### Decision 134 — Tool Condition Monitor (accepted; duplicate reported, not previously recorded)
+- The user marked this proposal as a duplicate of a previously discussed feature, but it was not present in this decision document. Per the user's explicit instruction, record it as accepted.
+- Show the durability/condition of the currently used tool, with configurable warnings before it breaks. Support relevant tool types, including fishing rods where applicable.
+- Audit the existing VYRO feature set and implementation before adding anything; consolidate with an equivalent feature rather than creating duplicate modules or menu entries.
+- Complexity: low; expected runtime overhead very low.
+
+### Decision 135 — Freecam (accepted; duplicate reported, not previously recorded)
+- The user marked this proposal as a duplicate of a previously discussed feature, but it was not present in this decision document. Per the user's explicit instruction, record it as accepted.
+- Record the requested Freecam capability for a full implementation audit: detached client camera with configurable movement speed and a reliable return-to-player control. It must not move the server-side player.
+- Audit existing VYRO code and previously discussed/accepted requirements before implementation; do not create a duplicate module.
+- Clearly document that server rules may prohibit Freecam and that acceptance is not a claim of server compatibility or anti-cheat safety.
+- Complexity: high; runtime CPU/RAM overhead low, GPU overhead may vary with rendered view distance and camera movement.
+
+### Decision 136 — Auto Tool (accepted; duplicate reported, not previously recorded)
+- The user marked this proposal as a duplicate of a previously discussed feature, but it was not present in this decision document. Per the user's explicit instruction, record it as accepted.
+- Record automatic selection of the best suitable tool available in the hotbar for the block being mined, with safe restoration of the previous slot when appropriate.
+- Audit existing VYRO modules and earlier accepted decisions first; consolidate with an equivalent implementation rather than creating duplicate modules/menu entries.
+- Respect user input/manual slot changes and server rules; do not bypass server restrictions.
+- Complexity: medium; expected runtime CPU/RAM overhead very low.
+
+## Audit count update
+
+Decisions #129–#136 are now resolved. Accepted in this batch: #130, #131, #132, #134, #135, and #136 (6 accepted); rejected: #129 and #133 (2 rejected). The running accepted-feature count is now **76**; **4 additional accepted features** are needed to reach the user's target of 80. For #130, #134, #135, and #136, the user explicitly identified them as duplicates; because no corresponding decision records were found in this repository document, they are recorded as accepted per the user's instruction. Their existing implementations/earlier decisions still need codebase audit to avoid duplicates. These are decision records, not claims that implementations have been integrated or tested.
