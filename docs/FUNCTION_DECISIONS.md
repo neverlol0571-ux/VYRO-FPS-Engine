@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Feature decisions through #112 and subsequent clarifications are recorded below; do not invent decisions for future items.
+- Feature decisions through #120 and subsequent clarifications are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -941,3 +941,43 @@ The user requested an option to hide the **Cheats** section from the ordinary VY
 ## Audit count update
 
 Decision #112 is accepted as a UI customization feature, not as anti-cheat evasion. The running accepted-feature count is now **63**; **17 additional accepted features** are needed to reach the user's target of 80.
+
+
+## Decisions 113–120 — Batch review (2026-12-25)
+
+### Decision 113 — Opponent Resource Tracker (pending clarification; not counted)
+- The user asked whether this feature would show how many consumable items the opponent has left.
+- Clarification provided: the original proposal only counts observed uses/events (for example, observed ender pearl or golden apple use); it cannot reliably reveal exact remaining inventory from ordinary client-visible information.
+- The user has not yet accepted or rejected either the observed-use counter or a separately designed estimated-remaining counter.
+- Keep this decision pending. Do not count it as accepted or rejected and do not implement until the user specifies which behavior they want.
+
+### Decision 114 — Incoming Projectile Warning (rejected)
+- The user rejected the proposed warning indicator for incoming projectiles. Do not add it based on this proposal.
+
+### Decision 115 — Background FPS Manager (accepted)
+- Add separate FPS behavior/limits for the game in the foreground versus when it is unfocused or minimized, with configurable values and prompt restoration when focus returns.
+- Avoid changing active gameplay performance while the user is playing.
+- Candidate Dynamic FPS was suggested (MIT; project page indicates Fabric/1.21.11); verify exact source revision, license file, dependencies, and MojoLauncher behavior before integration. No import or benchmark is claimed.
+- Complexity: medium; expected overhead very low.
+
+### Decision 116 — Smart Texture Memory Manager (accepted)
+- Add a carefully engineered texture-memory management capability that monitors texture use and manages eligible unused resources without unloading anything still required for rendering.
+- Must account for Sodium, Iris, resource packs, and Android GPU/memory behavior. Measure actual memory pressure and stutter; do not promise fixed memory savings or FPS gains.
+- Candidate Optis was suggested (MIT; project page indicates Fabric/1.21.11); exact source, revision, dependencies, compatibility, and whether it truly implements the described texture-memory behavior must be audited before adoption. Do not assume its feature set based only on the project listing.
+- Complexity: very high; runtime overhead should be minimized and measured.
+
+### Decision 117 — Villager Trade Ledger (rejected)
+- The user rejected the proposed villager trade database. Do not add it based on this proposal.
+
+### Decision 118 — Boss Encounter Tracker (rejected)
+- The user rejected the proposed boss encounter statistics/tracker. Do not add it based on this proposal.
+
+### Decision 119 — Auto Totem (rejected)
+- The user rejected the proposed automatic totem equip feature. Do not add it based on this proposal.
+
+### Decision 120 — Auto Armor (rejected)
+- The user rejected the proposed automatic armor selection/equip feature. Do not add it based on this proposal.
+
+## Audit count update
+
+Decisions #114–#120 are recorded. Accepted in this batch: #115 and #116 (2 accepted); rejected: #114, #117, #118, #119, and #120 (5 rejected). Decision #113 remains pending clarification and is excluded from the count. The running accepted-feature count is now **65**; **15 additional accepted features** are needed to reach the user's target of 80. These are decisions only, not claims that implementations have been integrated or tested.
