@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Decisions through #57 are recorded below; do not invent decisions for future items.
+- Decisions through #60 are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -247,3 +247,38 @@
 - When a suitable upstream implementation is not in Russian, translate only user-facing text/resources into Russian. Preserve the upstream structure, logic, and functionality; localization must not change behavior or redesign the feature.
 - Perform an appropriate quick security/malware check on imported mod files and updates before integration. A quick check is a screening step, not a guarantee that a file is safe.
 - Decisions 54–57 were confirmed by the user on 2026-12-25.
+- Decisions 58–61 were confirmed by the user on 2026-12-25.
+
+
+## Decision 58 — Effect Expiration Warning
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 58 | Effect Expiration Warning | Accepted; changed from a general effect-status display | HUD | Do not add a permanent potion/effect list or a continuously visible timer. When an active status effect is about to expire, show its Russian name above the hotbar and a short countdown: 5, 4, 3, 2, 1. When it expires, show a concise message that the effect has ended, then clear the notice. Handle multiple effects without overlapping or flooding the HUD; keep the display compact and lightweight. |
+
+## Decision 59 — Compass and Waypoint Navigation
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 59 | Compass and Waypoint Navigation | Accepted; expanded scope | HUD / QoL | The compass must show cardinal directions and the bearing/direction toward death markers and user-created coordinate waypoints. Show distance to the currently selected target in blocks. Support creating/editing markers by entering X/Y/Z coordinates, selecting a target, and automatically recording death locations where the game/client makes that information available. Keep the HUD compact and allow toggling/configuration. Do not assume a server will provide death-location data if it is unavailable to the client. |
+
+### Preliminary upstream research for Decision 59
+
+- **Waylite** advertises Fabric support for Minecraft 1.21.9–1.21.11, coordinate waypoints, a compass display mode, distance display, and optional automatic death waypoints. Its listed license is ARR (All Rights Reserved), so do not copy, modify, or integrate its code/assets without explicit permission or another clearly applicable authorization. It is a strong functional reference, not an approved code source. Source: https://modrinth.com/mod/waylite
+- **WayPointMod** advertises Fabric 1.21.11 support, a compass-style waypoint locator, editable coordinate waypoints, and automatic death points. Its listed license is CC-BY-NC-ND-4.0; the NoDerivatives condition makes it unsuitable for adapting its code into VYRO. Treat it as a feature reference only unless licensing terms are authoritatively clarified. Source: https://modrinth.com/mod/waypointmod
+- **WayFinder+** advertises Fabric 1.21.11 support, coordinate waypoints, on-screen direction indicators, and name/distance labels, but its listed license is ARR. Do not reuse its implementation without permission. Source: https://modrinth.com/mod/wayfinderr
+- Before choosing any upstream implementation, inspect its exact source repository, license text, dependencies, and target-version build. No external mod has been imported or approved for code reuse by this research alone.
+
+## Decision 60 — Block Counter
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 60 | Block Counter | Accepted | HUD / Survival | Show the count of the user-selected block type currently available in the player's inventory. Keep it compact, update reliably as inventory changes, and provide a way to select/change the tracked block and toggle the feature. Do not add a broad inventory-summary overlay. |
+
+## Decision 61 — Quick Screenshot
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 61 | Quick Screenshot | Rejected | Other / QoL | User declined. Do not add a separate quick-screenshot feature or keybind as part of this audit. |
+
+- Decisions 58–61 were confirmed by the user on 2026-12-25.
