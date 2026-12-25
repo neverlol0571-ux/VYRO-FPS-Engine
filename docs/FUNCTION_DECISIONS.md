@@ -1201,3 +1201,12 @@ Decisions #141–#148 are resolved. Accepted: #144, #145, and #148 (3); rejected
 - Ни один из перечисленных проектов ещё не импортирован, не собран и не проверен в игре. Наличие страницы/заявленной версии не заменяет проверку исходников и фактическую сборку.
 - Все новые находки в следующих поисковых пакетах добавлять сюда с явной привязкой к номеру и названию функции VYRO. Если проект подходит нескольким функциям, перечислять каждую связь отдельно; если совпадение частичное или лицензия/версия не подтверждена — явно отмечать это.
 
+## Clarification — acceptable upstream match strength (2026-12-25)
+
+- A candidate mod does **not** have to be an exact 100% match to be worth recording. The user explicitly allows projects that are a **good/substantial fit** for an accepted VYRO feature.
+- Record good-fit candidates as well as exact matches, and map each candidate to the precise VYRO feature number and name. If one mod covers multiple accepted features, create a separate mapping for each feature.
+- For every mapping, state what requested behavior is covered, what is missing or different, and whether the gap is small, material, or disqualifying. Do not silently claim full coverage when only part of a feature is supported.
+- Prioritize a practical integration candidate with source availability, compatible license, Minecraft Java 1.21.11 + Fabric support, dependencies, and plausible Android/MojoLauncher compatibility. A good functional match still must pass source/license/dependency/build/device checks before integration.
+- Keep rejected features excluded from the candidate mapping unless the user explicitly reopens them. Existing accepted duplicates must map to their canonical feature rather than creating duplicate VYRO modules.
+- Maintain the feature-to-mod register in this file as research proceeds; do not treat a discovery list as proof of integration or completed testing.
+
