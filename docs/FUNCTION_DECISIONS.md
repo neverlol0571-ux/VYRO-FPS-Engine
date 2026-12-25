@@ -483,3 +483,32 @@ The user accepted Advanced Mouse Tweaks and explicitly asked VYRO to find and us
 ## Audit count update
 
 Decisions #62 and #63 are accepted. The running accepted-feature count is now **41** (previously 39); **39 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
+
+
+## Decision 64 — Chat Heads (rejected, 2026-12-25)
+
+The user rejected Chat Heads. Do not add player-head/avatar icons beside Minecraft chat messages as a separate VYRO feature.
+
+## Decision 65 — Paginated Advancements (rejected, 2026-12-25)
+
+The user rejected Paginated Advancements. Do not add a separate paginated/expanded advancements-screen feature based on this proposal.
+
+## New feature proposal — VYRO Client-to-Client Voice Chat (proposed as #66; awaiting user acceptance)
+
+The user proposed a built-in voice-chat feature intended to work between players who both have the same VYRO Client installed. Desired experience: speak with a friend from inside Minecraft, similar in convenience to Discord voice chat, without requiring a VPN. This is a proposal only and is not included in the accepted-feature count until the user explicitly accepts it.
+
+**Required behavior to investigate**
+- Voice communication between consenting players who both run a compatible VYRO Client version.
+- Push-to-talk as the safe/simple default, with configurable keybind and a clear microphone/transmission indicator; optional voice activation only if it can be implemented reliably and safely.
+- User-controlled mute, per-player volume, input/output device selection, and a visible indication of who is speaking.
+- No requirement for the Minecraft game server to host voice traffic if a separate relay/service can be used; investigate direct peer-to-peer where feasible and a relay fallback for NAT/firewall restrictions.
+- No VPN requirement as a design goal, but do not promise that voice will work on every network without VPN. Some networks, carrier NATs, firewalls, or regional restrictions may block direct connections or relay endpoints.
+- Only transmit voice to explicitly accepted/authorized VYRO peers or a user-created voice group; do not broadcast microphone audio publicly by default.
+- Clearly request microphone permission, show when the microphone is active, and provide an immediate mute/disable control. Do not record or store conversations by default.
+- Evaluate voice codec, jitter buffer, packet loss handling, encryption/authentication, server discovery/signaling, relay hosting/cost, abuse prevention, privacy, and Android/MojoLauncher microphone permission/background limitations.
+- Research open-source projects and libraries compatible with Minecraft Java 1.21.11/Fabric and Android. Inspect exact licenses and source before reuse; preserve attribution and license notices.
+- Test latency, CPU/RAM, bandwidth, battery use, Android microphone permissions, and behavior on Wi-Fi/mobile networks before claiming usability.
+
+**Technical caution**
+A client mod alone cannot guarantee connectivity between two players behind NAT/firewalls. A robust solution may require a signaling service and/or voice relay. "No VPN" is a goal, not a guarantee of universal connectivity. Do not implement covert microphone access, background recording, or automatic transmission.
+
