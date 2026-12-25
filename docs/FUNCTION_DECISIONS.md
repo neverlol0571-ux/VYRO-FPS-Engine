@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Feature decisions through #103 and subsequent clarifications are recorded below; do not invent decisions for future items.
+- Feature decisions through #111 and subsequent clarifications are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -865,3 +865,59 @@ The user confirmed that **Effortless Building** is exactly the Minecraft mod the
 ## Audit count update
 
 Decision #103 is accepted. The running accepted-feature count is now **57**; **23 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
+
+
+## Decisions 104–110 — Batch review (2026-12-25)
+
+### Decision 104 — Fullbright (accepted)
+- Add a client-side brightness/visibility option for dark environments, with enable/disable and intensity controls where technically supported.
+- Must not create real server-side light sources or modify world lighting.
+- Complexity: low–medium; expected overhead very low.
+- Candidate: Aoba was proposed, but the exact source module, revision, dependencies, and license obligations must be verified before porting. No import or compatibility test is claimed.
+
+### Decision 105 — Auto Eat (rejected)
+- The user rejected automatic food consumption. Do not add this feature based on this proposal.
+
+### Decision 106 — Fast Place (rejected)
+- The user rejected accelerated block placement and questioned whether Aoba contains this feature. Do not claim Aoba has a Fast Place module or use it as an upstream source without new evidence and explicit approval.
+
+### Decision 107 — NoSlowdown (rejected)
+- The user rejected this feature. Do not add it based on this proposal.
+
+### Decision 108 — Trajectory Preview (accepted)
+- Add a visual prediction of the trajectory and approximate landing point for supported thrown/projectile items.
+- Account for gravity and block collision where practical; update prediction as the player's aim changes.
+- Visual guidance only: no automatic aiming or throwing.
+- Complexity: high; expected overhead low–medium depending on prediction frequency and collision checks.
+- Candidate Aoba was proposed; exact module/revision/dependencies/license and 1.21.11 compatibility remain to be verified before integration.
+
+### Decision 109 — Auto Respawn (accepted)
+- Add an optional automatic activation of the Respawn action after death, with configurable delay and a clear enable/disable setting.
+- Do not trigger unrelated death-screen actions.
+- Complexity: low; expected overhead negligible.
+- Candidate PvPClient was proposed (MIT); verify exact source revision, license file, dependencies, and 1.21.11/Fabric compatibility before reuse. No source import is claimed.
+
+### Decision 110 — No Fog (accepted)
+- Add a client-side option to disable supported visual fog effects, with separate controls for fog types where feasible.
+- Must not change server data or render distance. Test compatibility with Sodium and Iris; note that increased visibility may increase GPU load in some scenes.
+- Complexity: medium; expected overhead low, with possible GPU cost from additional visible scene content.
+- Candidate Aoba was proposed; verify exact source module/revision, dependencies, license, and compatibility before porting.
+
+## Decision 111 — Smart Optimization Selector (accepted; user-proposed, 2026-12-25)
+
+The user proposed an optimizer-selection mode inside VYRO's **Optimization** section: the client itself evaluates which available optimization functions should be enabled to achieve the best practical performance and visual quality on the current device/setup.
+
+**Required behavior**
+- Analyze the current device/runtime and available VYRO optimization modules, their settings, compatibility, dependencies, and known conflicts.
+- Select a coherent set of optimization features rather than enabling every option indiscriminately.
+- Consider performance, image quality, stability, and compatibility together; provide at least a balanced recommendation, with a way to prioritize performance or visual quality if appropriate.
+- Explain briefly why each selected optimization is recommended and what trade-offs it introduces.
+- Prefer a preview/recommendation followed by user confirmation before changing settings. If the user later requests a one-tap automatic mode, it may apply the selected profile and provide a clear undo/restore option.
+- Do not claim guaranteed FPS gains. Where practical, compare before/after measurements using consistent test conditions and avoid attributing unrelated changes to the selector.
+- Keep a record of the selected profile and allow returning to the previous settings.
+- Complexity: high. Expected overhead during analysis is low–medium; normal runtime overhead should be negligible after the profile is applied. Actual performance effect depends on hardware, world, mods, and workload.
+- Status: accepted as feature #111. This is a decision/specification only; implementation and device benchmarking are not yet claimed.
+
+## Audit count update
+
+Decisions #104–#111 are recorded. Accepted in this batch: #104, #108, #109, #110, and #111 (5 accepted); rejected: #105, #106, and #107 (3 rejected). The running accepted-feature count is now **62**; **18 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that implementations are already integrated or tested.
