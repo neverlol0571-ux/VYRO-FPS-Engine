@@ -1210,3 +1210,72 @@ Decisions #141–#148 are resolved. Accepted: #144, #145, and #148 (3); rejected
 - Keep rejected features excluded from the candidate mapping unless the user explicitly reopens them. Existing accepted duplicates must map to their canonical feature rather than creating duplicate VYRO modules.
 - Maintain the feature-to-mod register in this file as research proceeds; do not treat a discovery list as proof of integration or completed testing.
 
+## Upstream mod research — feature mappings, batch 1 (2026-12-25)
+
+**Interpretation:** entries below are research candidates, not approved integrations. “Good fit” means the project's published feature description substantially overlaps the VYRO requirement. Russian localization has not been confirmed unless explicitly stated; VYRO must provide Russian labels/settings/tooltips/messages where the upstream language is not Russian. Exact source revision, full dependency graph, Android/MojoLauncher operation, and integration build still require audit.
+
+### Aoba-first research for Cheats
+
+Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-3.0. The official download page lists an older Minecraft 1.21.11 build but explicitly labels those builds outdated and unsupported; current builds have moved to Minecraft 26.3. Therefore, Aoba is the first source to inspect for the accepted cheat modules, but the exact 1.21.11 source revision and porting effort must be checked before copying. Preserve GPLv3 notices and obligations. The user-selected Aoba-first mapping is:
+
+| VYRO feature | Aoba source candidate | Research status / gap |
+|---|---|---|
+| #3 Trigger Bot | Aoba TriggerBot | User-confirmed existing VYRO port; audit current source and dependencies only if changes are needed. |
+| #6 Reach Display | Aoba Reach | Candidate named in Aoba feature ecosystem; verify exact module source and match with VYRO display behavior. |
+| #12 Hitbox Visualizer | Aoba hitbox-related module, if present in target source | Not yet source-confirmed; search exact source tree before considering it found. |
+| #30 Anti-Invisibility | Aoba AntiInvis | Explicit user-selected full-module port; verify complete module/dependencies and target revision. |
+| #83 Aim Assist / Aim Bot | Aoba Aim Bot | Explicit user-selected complete-section port; verify exact source, dependencies, and license. |
+| #88 / #135 Freecam | Aoba Freecam | Aoba documentation previously identified this module; inspect complete camera/input/rendering dependency graph. #135 is a duplicate of the canonical Freecam capability, not a second module. |
+| #89 Player ESP | Aoba PlayerESP | Aoba docs/commands previously identified PlayerESP; inspect full render/filter/settings dependency graph. |
+| #95 X-Ray | Aoba X-Ray | Explicit user-selected complete-module port; inspect all block-selection and render hooks. |
+| #104 Fullbright | Aoba Fullbright | Candidate from the previously recorded proposal; exact source module/revision still to verify. |
+| #108 Trajectory Preview | Aoba Trajectory | Candidate from the previously recorded proposal; inspect prediction logic and target-version hooks. |
+| #128 Auto Fish | Aoba AutoFish | Explicit user-selected complete-module port; audit existing VYRO implementation first and avoid duplicate registrations. |
+| #138 Target Information HUD | Aoba target/player information module, if the prior selected module is present | Exact upstream identity is still unresolved; do not assume it is the same as Mob Information Inspector. |
+| #140 Reach Display | Same canonical feature as #6 | Duplicate confirmation only; do not create a second module. |
+
+### Other good-fit candidates found
+
+| VYRO feature | Candidate project | License / target evidence | Fit, gaps, and next check |
+|---|---|---|---|
+| #1 FPS Counter | Magic HUD — https://modrinth.com/project/magic-hud | MIT; Fabric 1.21.6–1.21.11 | Good fit for lightweight FPS widget; inspect source and Russian localization. Existing VYRO counter already exists, so compare/repair rather than duplicate. |
+| #1 FPS Counter; #5 Potion Tracker; #14 Armor Status; #16 Coordinates HUD; #17 Direction HUD; #22 Frame Time Display; #23 RAM Monitor; #38 Keystrokes HUD | EvergreenHUD — https://modrinth.com/mod/1yIQcc2b | GPL-3.0 with Minecraft Linking Exception; Fabric 1.21.10–1.21.11; needs OneConfig, Fabric Language Kotlin, Fabric API | Broad feature coverage. Good reference/candidate, but OneConfig and extra dependencies may be heavy for Android/MojoLauncher. Audit GPL terms and mobile dependency cost before integration. |
+| #5 Potion Tracker; #14 Armor Status; #16 Coordinates HUD; #23 RAM Monitor; #38 Keystrokes HUD | Eltra's HUD — https://modrinth.com/project/i5OngQ29 | MIT; Fabric 1.21.4–1.21.11; client-side | Good multi-widget HUD candidate. Verify source, actual module coverage, dependencies, and mobile input/layout behavior. |
+| #5 Potion Tracker; #14 Armor Status; #49 Item Durability Percentage; #70 Durability Numbers; #58 Effect Expiration Warning | DuraHUD — https://modrinth.com/mod/durahud | MIT; Fabric 1.21.11; English and Turkish translations listed | Strong fit for durability/effect timers and inventory potion counts. It does not by itself cover every requested armor/tooltip interaction; inspect source and add Russian localization. |
+| #14 Armor Status; #15 Durability Warning; #130 Armor Durability HUD | Armor HUD — https://modrinth.com/mod/armor-hud | MIT; Fabric 1.21.11; client-side | Strong fit for armor durability and pre-break warnings. Consolidate with existing Armor Status; do not add duplicate HUDs. |
+| #51 Container Preview | Shulker Box Tooltip — https://modrinth.com/mod/shulkerboxtooltip | MIT; Fabric 1.21.11; client-side; Fabric API required | Strong fit: shulker and other supported container previews; latest 1.21.11 release adds generic container component preview. Inspect full source/dependencies and translate UI to Russian. |
+| #52 Better Tooltips | Held Item Tooltips — https://modrinth.com/mod/held-item-tooltips | MPL-2.0; Fabric 1.21.7–1.21.11; requires Puzzles Lib, Fabric API and Forge Config API Port | Strong fit for enchantments, durability, potion effects, attributes, container contents and customizable item details. Audit MPL obligations and dependencies; Russian localization required. |
+| #59 Compass and Waypoint Navigation; #4 Waypoints; #11 Death Markers | Waydot — https://modrinth.com/mod/waydot | Waydot Source Available License 1.0; Fabric 1.21.11 | Good waypoint feature fit with tags, holograms, import/export and backups. Its custom source-available license is not automatically an OSI open-source license; inspect permissions before reuse. Death-marker behavior still needs separate verification. |
+| #45 Chat Timestamps | Chat Utilities — https://modrinth.com/project/chat-utilities | MIT; Fabric 1.21.10–1.21.11; client-side | Strong fit for timestamp format/color/position; also includes chat tabs/windows and filters. Search function not established; do not map it to #67 Chat Search without source confirmation. |
+| #104 Fullbright; #110 No Fog | No Fog + FullBright — https://modrinth.com/mod/no-fog-plus-fullbright | LGPL-3.0-only; Fabric 1.21.4–1.21.11; client-side | Strong fit for both separate visual capabilities. Verify settings granularity and LGPL obligations; translate settings to Russian. |
+| #39 Zoom | Scope — https://modrinth.com/mod/scope | MIT; Fabric 1.21.11; client-side | Good fit for hold/toggle zoom and configurable behavior; inspect exact source and keybind handling. |
+| #39 Zoom | ZoomX — https://modrinth.com/mod/zoomx | MIT; Fabric 1.21.4–1.21.11; Fabric | Alternative lightweight candidate; compare code size, dependencies, and Sodium behavior with Scope. |
+| #97 Block Placement Preview | Blocks Previewer — https://modrinth.com/mod/blocks-previewer | MIT; Fabric 1.21.10–1.21.11; client-side | Good fit for previewing block orientation before placement. It may not provide every placement ghost/position adjustment requested; inspect source and compare with Build Better. |
+| #97 Block Placement Preview | Build Better — https://modrinth.com/project/build-better | MIT; Fabric 1.21.1–1.21.11 | Stronger placement preview/adjustment candidate, including orientation and precise nudging. Verify server interaction, source, and dependency graph. |
+| #98 Inventory Full Alert | StatusHud — https://modrinth.com/project/satushudinv | CC0-1.0; Fabric 1.21.11 | Partial fit: displays free inventory slots and related status, but an alert threshold/notification behavior is not confirmed. |
+| #103 Effortless Building | Effortless Building — https://modrinth.com/mod/effortless-building | LGPL-3.0-only; Fabric 1.21.11 | Strong confirmed candidate for Survival shape/region building, mirrors, arrays and randomizer. Verify exact source revision and server-side requirements. |
+| #109 Auto Respawn | PvPClient — previously named in decision #109 | MIT was recorded in the decision log; exact project/release URL not yet revalidated | Candidate only; re-find exact upstream project and verify 1.21.11/Fabric support before counting as a match. |
+| #115 Background FPS Manager | Dynamic FPS — https://modrinth.com/mod/dynamic-fps | MIT; Fabric 1.21.11 | Strong fit for background/unfocused FPS behavior. Verify Android/MojoLauncher focus semantics and source integration. |
+| #81 Memory Footprint Optimizer | FerriteCore — https://modrinth.com/mod/ferrite-core | MIT; Fabric 1.21.3–1.21.11 | Strong memory optimization candidate, but measure on target device and inspect whether all transformations are suitable for client-only integration. |
+| #85 Smart Block Entity Render Distance | No confirmed candidate in this batch | — | Keep searching. Do not equate general Entity Culling with configurable per-block-entity render distance. |
+| #126 Spawner Activation Visualizer | SpawnerHUD — https://modrinth.com/mod/spawnerhud | MIT; Fabric 1.21.8–1.21.11 | Partial fit only: reads the displayed mob type from a spawner; it does not implement the requested activation-range/area visualizer. Continue searching; if no better match exists, this function remains a custom-development candidate. |
+| #145 Performance Profiler | Performance Profiler — https://github.com/Fractal420/Performance-Profiler-Mod | MIT; project states Fabric 1.21.11 support | Primary candidate from initial research; verify actual CPU/frame-time/memory coverage, dependencies, Android support and source revision. |
+| #145 Performance Profiler | TaskManager — https://modrinth.com/mod/o5oHJO2w | PolyForm-Noncommercial-1.0.0; Fabric 1.21.6–1.21.11 | Good profiling coverage, but non-commercial restriction must be reviewed against VYRO's intended distribution; do not integrate unless permitted. |
+| #145 Performance Profiler | spark — https://modrinth.com/mod/spark | GPL-3.0-only; Fabric release for 1.21.11 | Alternative CPU/memory profiling candidate; verify client-side measurements and GPL obligations. |
+| #148 NoHurtCam | BetterHurtCam — https://modrinth.com/mod/betterhurtcam | MIT; Fabric 1.21.11 | Strong exact-behavior candidate; verify source and ensure only local camera shake is affected. |
+
+### Candidates explicitly not accepted as open-source reuse yet
+
+- OFF Client is ARR, so its existence does not satisfy the user's open-source-source-reuse requirement.
+- InventoryHUD+ is ARR; do not reuse its code under the current policy.
+- DeathLogPlus is ARR; it is not an approved source-reuse candidate for Death Markers.
+- Entity Culling uses a custom protective license; do not assume it permits source integration. Inspect exact terms separately.
+- Waydot's custom Source Available License must be reviewed; source visibility alone does not establish open-source reuse rights.
+
+### Research boundaries and next work
+
+- This batch covers only candidates found in this search pass; it is not a completed search for all accepted VYRO functions.
+- A candidate is not marked “found/ready” until its actual source repository, exact commit/release, license text, dependencies, Fabric 1.21.11 build, and Android/MojoLauncher behavior have been checked.
+- The Aoba 1.21.11 binaries are labelled outdated/unsupported by Aoba's official download page. Treat Aoba as the first source to inspect, but do not assume a current 1.21.11-ready source tree exists.
+- For every feature still lacking a suitable open-source implementation after the full search, record “custom VYRO implementation required” with the searches performed and reason; do not prematurely label it missing after one search.
+
