@@ -1100,3 +1100,34 @@ Decisions #121–#128 are now resolved. Accepted in this batch: #122, #123, #126
 ## Audit count update
 
 Decisions #129–#136 are now resolved. Accepted in this batch: #130, #131, #132, #134, #135, and #136 (6 accepted); rejected: #129 and #133 (2 rejected). The running accepted-feature count is now **76**; **4 additional accepted features** are needed to reach the user's target of 80. For #130, #134, #135, and #136, the user explicitly identified them as duplicates; because no corresponding decision records were found in this repository document, they are recorded as accepted per the user's instruction. Their existing implementations/earlier decisions still need codebase audit to avoid duplicates. These are decision records, not claims that implementations have been integrated or tested.
+
+
+## Decisions 137–140 — Final audit batch (2026-12-25)
+
+### Decision 137 — Potion Effect HUD (accepted as covered by an existing feature; duplicate)
+- The user said this had already been proposed and should remain if it was not recorded in the repository.
+- The repository already contains accepted Decision #5, Potion Tracker, which covers the active potion/effect display. Treat #137 as the same capability, not a second feature or menu entry.
+- Preserve and improve the existing Potion Tracker rather than creating a duplicate. Ensure active effects, levels, remaining duration, and compact configurable presentation are covered where supported by the existing specification.
+- No additional accepted-feature count is added because the equivalent accepted feature is already recorded as #5.
+
+### Decision 138 — Target Information HUD (accepted; replace custom implementation with a compatible upstream mod)
+- The user identified the proposed custom-built implementation as a duplicate of work already done in VYRO and explicitly instructed that this custom implementation be removed.
+- Do not retain or extend the custom Target Information implementation. First identify and audit the exact upstream mod previously discussed/selected; integrate its complete compatible implementation as one individually toggleable VYRO feature, not as a separately exposed installed mod.
+- Preserve the upstream feature's behavior and required supporting code/dependencies. Verify the exact source revision, Minecraft Java 1.21.11/Fabric compatibility, license, attribution/notices, and Android/MojoLauncher compatibility before integration. Localize user-facing UI into Russian without changing behavior.
+- Keep a single Target Information feature/menu entry; remove duplicate custom registrations/settings/hooks. Do not delete unrelated target/player-information functionality without confirming it belongs to the superseded custom implementation.
+- Category: **Cheats** if the imported behavior exposes cheat-like target/player information; otherwise classify according to the actual audited behavior. Do not label it PvP merely because it is used in combat.
+- The precise upstream mod identity must be confirmed from the prior proposal/context before source integration. No removal, import, build, or test is claimed by this decision record.
+
+### Decision 139 — Dynamic Render Distance (rejected)
+- The user explicitly rejected this proposal previously and reaffirmed rejection in this batch.
+- Do not add automatic/dynamic render-distance adjustment. Preserve manual render-distance control.
+
+### Decision 140 — Reach Display (accepted as an existing feature; duplicate)
+- The user confirmed this had already been proposed and accepted.
+- The repository already contains accepted Decision #6, Reach Display, categorized exclusively under **Cheats**. Treat #140 as confirmation of that existing feature, not a second module or menu entry.
+- Preserve the existing accepted Reach Display specification and audit the code for a single implementation/registration. Do not create a duplicate.
+- No additional accepted-feature count is added because the equivalent accepted feature is already recorded as #6.
+
+## Audit count update
+
+Decisions #137–#140 are resolved. #137 and #140 are duplicates of already accepted Decisions #5 and #6, respectively; #139 is rejected; #138 is accepted as a replacement of the custom implementation with the exact compatible upstream mod, pending identification and source audit. Therefore this batch adds **1 accepted feature** (#138) and **1 rejected feature** (#139); the two duplicate confirmations add no new accepted features. The running count is **77 accepted / 80**, with **3 additional distinct accepted features** needed. This is a decision record only: it does not claim that custom code has been removed or an upstream mod imported, built, or tested.
