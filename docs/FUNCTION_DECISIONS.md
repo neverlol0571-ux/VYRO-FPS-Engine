@@ -1568,3 +1568,20 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 
 - **#85:** Block Entity Render Distance is now a confirmed public MIT source repository and a strong functional match. Important version caveat: inspected source branch targets 1.21.10 while Modrinth separately lists a 1.21.11 Fabric release. Do not mark the 1.21.11 source as verified until a matching revision is pinned.
 - No source was imported, modified, built, or tested on Android/MojoLauncher. No feature is claimed implemented or integration-ready.
+
+
+## Upstream mod research — feature mappings, batch 15 (2026-12-25)
+
+**Scope:** resolve the previously open source/license/version questions for #84 Adaptive Render Resolution, and recheck #132 Memory Leak Watchdog. This batch supersedes the earlier *unverified-license* status for RenderScale in batch 13. No source was imported.
+
+| VYRO feature | Candidate project | License / exact source evidence | Fit, gaps, and decision |
+|---|---|---|---|
+| #84 Adaptive Render Resolution | RenderScale — https://github.com/Zolo101/RenderScale | Public canonical GitHub repository. Directly inspected `LICENSE.txt`: MIT. Directly inspected `stonecutter.properties.toml`: `[fabric."1.21.11"]` explicitly sets Minecraft 1.21.11, Fabric API 0.139.4+1.21.11, Iris 1.10.2+1.21.11, Sodium 0.8.12, Cloth Config 21.11.151, Mod Menu 17.0.0-alpha.1; module metadata declares MIT and client-only. Modrinth's exact Fabric 1.21.11 release 1.3.6 lists MIT and provides `renderscale-fabric-1.21.11-1.3.6-sources.jar`. | **Source-verified strong candidate; previous batch 13 caveat is resolved.** Implements independent 3D render resolution, FSR 1 upscaling, sharpening, and dynamic scaling to target FPS. Upstream README explicitly says dynamic scaling is unavailable with shaders because of stuttering; support aims to include Sodium/Iris but does not guarantee every combination. For VYRO, selectively port or adapt the render-scale controller and UI, localize settings/tooltips into Russian, retain MIT notices, and avoid assuming shader-enabled dynamic scaling. Before integration, pin the 1.21.11 source archive/revision, inspect render mixins and dependencies, and test actual MojoLauncher/Android GPU drivers with and without Sodium/Iris. Do not copy binaries as a substitute for source review. |
+| #132 Memory Leak Watchdog | Fern — https://github.com/ftbxx1/Fern (previous batch 12) | MIT source and 1.21.11 configuration were already verified in batch 12. New search pass did not identify a stronger source-verified 1.21.11 client leak watchdog. | **Still unresolved as a complete feature.** Fern remains a useful metrics/profiling foundation, but no verified retained-object leak detector, sustained-growth classification, or suspected-leak alert has been established. A VYRO-native layer is still required. Do not use a server-side intentional-leak stress-test plugin as a client watchdog. |
+
+### Batch 15 conclusions and status
+
+- **#84 RenderScale:** promote from “license/source uncertain” to **MIT + public source + explicit Fabric 1.21.11 build configuration verified**. Exact Modrinth 1.21.11 release also supplies a sources JAR. This is currently the strongest reusable upstream candidate for adaptive render resolution.
+- **#132:** no new qualifying direct implementation found; Fern remains diagnostics-only foundation.
+- A separate search for #122 did not establish a source-verified candidate that meets VYRO's exact hit-confirmation scope; do not import a superficially similar mod without source and behavior audit.
+- No source was imported, modified, built, or tested on Android/MojoLauncher. No feature is claimed implemented or integration-ready.
