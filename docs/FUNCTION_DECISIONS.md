@@ -1501,3 +1501,22 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - **#116:** Optis remains a no-source-verified candidate; no copying.
 - **#132:** remains unresolved.
 - No source was imported, modified, built, or tested on Android/MojoLauncher. No feature is claimed implemented or integration-ready.
+
+
+## Upstream mod research — feature mappings, batch 11 (2026-12-25)
+
+**Scope:** renewed source-availability check for #116 and #136, plus evaluation of a similarly named memory-leak testing project for #132. No source was imported.
+
+| VYRO feature | Candidate project | License / target evidence | Fit, gaps, and decision |
+|---|---|---|---|
+| #116 Smart Texture Memory Manager | Optis — https://modrinth.com/project/optis | Official Modrinth project and version pages list MIT, Fabric client, and a 1.21.11 release (1.0.0). The page describes texture-use tracking, VRAM budgeting, residency management, asynchronous restoration, and a debug overlay. A third-party catalog explicitly reports that source code is not published; no canonical public source repository or inspectable source archive was found in this pass. | **Not approved for source reuse.** The 1.21.11 binary/release and MIT metadata are confirmed, but no matching source code was verified. MIT metadata does not grant practical permission to copy code that has not been made available. Keep only as a functional reference; request/pursue the author's source publication before reconsidering. Do not reverse-engineer or copy the binary. |
+| #136 Auto Tool | Toolbot 1.0.8 — https://modrinth.com/mod/toolbot/version/1.0.8 | Official release page confirms Fabric client-side Minecraft 1.21.11, MIT metadata, Fabric API requirement, and a supplementary `toolbot-1.0.8-sources.jar` (7.58 KiB). The source-JAR link is visible on the official page, but attempts to retrieve the archive for inspection failed in this pass. | **Still a candidate only; source contents not verified.** Cannot confirm archive completeness, embedded license/copyright notices, exact source correspondence, or implementation details until bytes can be inspected. Do not copy yet. If later verified, restrict VYRO behavior to selecting a suitable tool for block breaking and preserve user control; check server rules and avoid combat automation. |
+| #132 Memory Leak Watchdog | Memory Leak — https://modrinth.com/mod/memory-leak/ | Official Modrinth page lists MIT and Fabric releases including 1.21.10–1.21.11, but explicitly describes a **dedicated-server-only** administrator/developer tool for intentionally creating controlled memory leaks during stress tests. | **Not a functional match.** It generates test memory pressure; it does not monitor a player's client heap, identify sustained growth, or warn about suspected leaks. It must not be used on public/production servers as a substitute for diagnostics. Keep #132 unresolved. |
+| #132 Memory Leak Watchdog | Lomka — https://github.com/Starlevka/Lomka | Previously inspected public source, LGPL-3.0-only, with Minecraft 1.21.11 support. | **Optimization reference only, not a watchdog.** Its allocation/retained-memory optimizations can reduce memory pressure but do not provide leak-trend monitoring or suspected-leak reporting. Keep its role separate from #132. |
+
+### Batch 11 conclusions and status
+
+- **#116:** Optis has a confirmed Fabric 1.21.11 release and MIT metadata, but no verifiable public source was found. It remains ineligible for source copying until a matching source repository/archive is available.
+- **#136:** Toolbot's official 1.21.11 page advertises a 7.58 KiB source JAR, but the archive could not be retrieved and inspected. Keep it as an unverified candidate; no source reuse is approved.
+- **#132:** The similarly named Memory Leak project is a dedicated-server stress-test utility that intentionally creates memory pressure, not a client watchdog. It is not suitable for VYRO's feature. #132 remains unresolved and should likely be implemented natively with bounded trend sampling and conservative warnings.
+- No source was imported, modified, built, or tested on Android/MojoLauncher. No feature is claimed implemented or integration-ready.
