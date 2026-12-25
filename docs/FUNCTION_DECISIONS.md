@@ -512,3 +512,15 @@ The user proposed a built-in voice-chat feature intended to work between players
 **Technical caution**
 A client mod alone cannot guarantee connectivity between two players behind NAT/firewalls. A robust solution may require a signaling service and/or voice relay. "No VPN" is a goal, not a guarantee of universal connectivity. Do not implement covert microphone access, background recording, or automatic transmission.
 
+
+
+### Research update for proposed feature #66 — open-source voice-chat candidate (2026-12-25)
+
+- **Plasmo Voice** is a genuine public-source candidate: https://github.com/plasmoapp/plasmo-voice . Its repository exposes source folders for client, protocol, server, and proxy components and identifies LGPL-3.0. Preserve the LGPL obligations and notices if any code is reused.
+- Its Modrinth release 2.2.0 explicitly targets Minecraft Java 1.21.11 / Fabric and supports client-and-server deployment: https://modrinth.com/mod/plasmo-voice/version/7UH24tCF .
+- Upstream client features include push-to-talk or voice activation, input/output device selection, a Discord-like overlay, Opus audio, noise reduction, and encrypted voice communication. Its normal multiplayer architecture expects a compatible server-side Plasmo Voice component; a client-only installation is not enough for arbitrary multiplayer servers.
+- Plasmo Voice lists a group-chat add-on for communication independent of proximity, but this remains part of its server-side ecosystem. It is not proof that two VYRO clients can call each other on every arbitrary Minecraft server without any additional service.
+- Simple Voice Chat also has a 1.21.11 Fabric release and a public GitHub repository, but its Modrinth listing is ARR, so do not treat it as an open-source code-reuse candidate without separate permission. Its documented setup requires server-side installation and a UDP voice port.
+- **Key feasibility conclusion:** no VPN can be a design goal, but cannot be guaranteed on every network. A private VYRO call that works independently of the Minecraft server will require a signaling path and usually a reachable voice relay/service, or successful direct peer-to-peer connectivity; NAT/firewalls can prevent direct connections. A dedicated relay avoids requiring the Minecraft server owner to install a voice mod, but introduces hosting, privacy, security, and operating-cost requirements.
+- **Unverified target-device risk:** Android/MojoLauncher microphone capture, audio-device enumeration, and background/permission behavior must be prototyped on the target device before selecting an upstream implementation. Do not assume desktop audio capture support proves Android compatibility.
+- Preliminary recommendation: investigate Plasmo Voice as an LGPL source/reference base, but compare whether its client/server architecture can be adapted lawfully and reliably to the desired independent VYRO friend-call model. No implementation choice or acceptance is made by this research note.
