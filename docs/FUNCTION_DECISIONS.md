@@ -282,3 +282,27 @@
 | 61 | Quick Screenshot | Rejected | Other / QoL | User declined. Do not add a separate quick-screenshot feature or keybind as part of this audit. |
 
 - Decisions 58–61 were confirmed by the user on 2026-12-25.
+
+
+## Decision 59 — Add-on selection and integration architecture (user clarification, 2026-12-25)
+
+The user selected **Waylite** and **WayFinder+** as the preferred upstream candidates to investigate for the navigation/waypoint capability. The user's preferred architecture is to keep each upstream mod as a separate, unmodified optional add-on rather than merge or rewrite its source code. VYRO should present an integration/control layer so the user can manage the optional capability as part of the VYRO feature experience, with clear source/author attribution and links.
+
+**Mandatory legal gate**
+- Both Modrinth project pages currently identify the selected projects as **ARR (All Rights Reserved)**: Waylite and WayFinder+. A source link or attribution alone does not grant redistribution, bundling, mirroring, or sublicensing rights.
+- Do not package, redistribute, mirror, or automatically download either JAR as part of VYRO unless the author gives explicit permission or the applicable license/terms are changed to clearly permit that exact distribution method.
+- If permission is not obtained, VYRO may link users to the authors' official project pages and document them as optional external dependencies; do not include their files in VYRO.
+- Preserve each upstream mod unmodified if permission is obtained. Keep author, project URL, exact version, license/permission evidence, and required notices in a third-party attribution record.
+
+**Runtime/technical gate**
+- The user wants optional modules to be switchable without leaving a Minecraft world/server. Treat this as a desired UX, not a confirmed capability. Fabric Loader does not provide a general safe mod unload/reload lifecycle; mods can register global state, mixins, registries, event handlers, and inter-mod references that cannot reliably be undone. Do not promise arbitrary third-party mod hot-unloading.
+- Investigate whether each selected mod has a supported in-game enable/disable setting that safely disables its own behavior. If so, expose/control that supported toggle through VYRO only if there is a stable documented integration API and permission to do so. Otherwise, mark it as requiring restart or offer a VYRO-owned enable/disable switch only for independently implemented VYRO code.
+- Do not inject into, patch, modify, or reverse-engineer the selected add-on code to force runtime toggling. The user explicitly prefers the upstream add-ons to remain unmodified.
+- If the authors object or permission is withdrawn, remove any unauthorized bundled copy promptly; do not treat possible takedown as a substitute for obtaining permission beforehand.
+
+**Research references**
+- Waylite: https://modrinth.com/mod/waylite — Modrinth currently lists Fabric client-side support for Minecraft 1.21.9–1.21.11 and ARR.
+- WayFinder+: https://modrinth.com/mod/wayfinderr — Modrinth currently lists Fabric client-side support for Minecraft 1.21.11 and ARR.
+- Fabric Loader discussion of runtime mod unloading: https://github.com/FabricMC/fabric-loader/issues/855 — describes the lifecycle/state cleanup difficulties; this is a technical discussion, not a supported API guarantee.
+
+This clarification does not authorize bundling either mod until the legal and technical gates above are satisfied.
