@@ -1131,3 +1131,53 @@ Decisions #129–#136 are now resolved. Accepted in this batch: #130, #131, #132
 ## Audit count update
 
 Decisions #137–#140 are resolved. #137 and #140 are duplicates of already accepted Decisions #5 and #6, respectively; #139 is rejected; #138 is accepted as a replacement of the custom implementation with the exact compatible upstream mod, pending identification and source audit. Therefore this batch adds **1 accepted feature** (#138) and **1 rejected feature** (#139); the two duplicate confirmations add no new accepted features. The running count is **77 accepted / 80**, with **3 additional distinct accepted features** needed. This is a decision record only: it does not claim that custom code has been removed or an upstream mod imported, built, or tested.
+
+
+## Decisions 141–148 — Batch review (2026-12-25)
+
+### Decision 141 — Combat Direction Indicator (rejected)
+- The user rejected this proposal. Do not add it.
+
+### Decision 142 — Combat Hotbar Assistant (rejected)
+- The user rejected this proposal. Do not add it.
+
+### Decision 143 — Mob Health Bars (rejected)
+- The user rejected this proposal. Do not add it.
+
+### Decision 144 — Mob Information Inspector (accepted; upstream-mod-first)
+- The user accepted this feature.
+- Required behavior: when the player aims at a mob, show a compact information card with its name/type, health when legitimately available to the client, and other reliable known characteristics. Clearly omit or mark unavailable data rather than infer hidden server state.
+- Before any custom implementation, search for an existing open-source Minecraft Java 1.21.11 Fabric mod that substantially or fully provides this behavior. If a suitable compatible project exists and its license permits integration, reuse its complete implementation and supporting dependencies as an individually toggleable VYRO feature; do not develop a duplicate from scratch.
+- Verify source revision, exact license and obligations, dependencies, Fabric/Minecraft compatibility, Android/MojoLauncher behavior, and Russian localization. No import/build/test is claimed.
+
+### Decision 145 — Performance Profiler (accepted; upstream-mod-first)
+- The user accepted this feature.
+- Required behavior: diagnose client performance using CPU, memory, frame-time, and expensive client-task measurements where available; identify likely bottlenecks and provide a useful report/recommendations. Avoid unsupported attribution of load to individual mods.
+- Before custom implementation, search for an existing open-source Minecraft Java 1.21.11 Fabric profiler/diagnostic mod that substantially or fully provides this behavior. Prefer integrating a suitable compatible project as an individually toggleable VYRO feature, including all required supporting code/dependencies, rather than reimplementing it.
+- Verify source revision, exact license and obligations, dependencies, Fabric/Minecraft compatibility, Android/MojoLauncher behavior, overhead, and Russian localization. No import/build/test is claimed.
+
+### Decision 146 — Startup Load Optimizer (rejected)
+- The user rejected this proposal. Do not add it.
+
+### Decision 147 — Player Tracers (rejected)
+- The user rejected this proposal. Do not add it.
+
+### Decision 148 — NoHurtCam (accepted; upstream-mod-first)
+- The user accepted this feature.
+- Required behavior: disable only the local visual camera hurt/shake effect. Do not alter damage, knockback, server-side mechanics, or other gameplay behavior.
+- Before custom implementation, search for an existing open-source Minecraft Java 1.21.11 Fabric mod that provides this exact behavior. If a suitable compatible project exists and its license permits integration, reuse the complete implementation as an individually toggleable VYRO feature rather than writing a duplicate.
+- Verify source revision, exact license and obligations, dependencies, Fabric/Minecraft compatibility, Android/MojoLauncher behavior, and Russian localization. No import/build/test is claimed.
+
+## Mandatory upstream-mod-first integration policy (user instruction, 2026-12-25)
+
+- For every accepted VYRO feature, research existing Minecraft mods/projects before considering custom development. Search for open-source projects compatible with the target Minecraft Java 1.21.11 + Fabric environment.
+- If a suitable project fully or substantially implements the accepted feature and its license permits the intended integration, prefer reusing/integrating the complete implementation, including required helper classes, resources, hooks, and dependencies. Expose it as a native individually toggleable VYRO feature; do not present it to the user as a separate installed mod or duplicate menu entry.
+- Do not implement an accepted feature from scratch merely because the first search did not find a match. Search alternative names, Modrinth/GitHub sources, and relevant upstream projects; document the search and compatibility findings first.
+- “Open source” does not mean “license-free.” A project with no explicit license is not automatically free to copy, modify, or redistribute; treat its code as unavailable for reuse unless the author grants permission or a suitable license is established. Prefer permissive licenses where possible, but comply with the actual license (including copyleft obligations) and preserve attribution/copyright notices.
+- For each candidate, verify the exact source repository/revision, license file and obligations, target version, loader, dependencies, maintenance/build status, and Android/MojoLauncher compatibility. Do not claim compatibility or integration before testing.
+- If no suitable, license-compatible project exists after a reasonable search, report the gap and ask/record the user's decision before proposing custom implementation.
+- This is a project-wide rule for all accepted features, not only decisions #144, #145, and #148.
+
+## Audit count update
+
+Decisions #141–#148 are resolved. Accepted: #144, #145, and #148 (3); rejected: #141, #142, #143, #146, and #147 (5). The running count is **80 accepted / 80 target**. This completes the accepted-feature count, but does not mean all features are implemented or that the project itself is finished. The three newly accepted features are decisions/specifications only; upstream source discovery, license review, integration, build, and device testing remain outstanding.
