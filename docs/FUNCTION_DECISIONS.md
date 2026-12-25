@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Feature decisions through #71 and subsequent clarifications are recorded below; do not invent decisions for future items.
+- Feature decisions through #77 and subsequent clarifications are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -572,3 +572,20 @@ The user rejected Sign Preview. Do not add a separate preview feature for sign c
 ## Audit count update
 
 Decisions #72, #73, and #74 were all rejected. The running accepted-feature count remains **44**; **36 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
+
+
+## Decision 75 — Inventory Layout Profiles (rejected, 2026-12-25)
+
+The user rejected Inventory Layout Profiles. Do not add a feature for saving, switching, or applying named inventory/container slot-layout presets.
+
+## Decision 76 — Advanced Item Data (rejected, 2026-12-25)
+
+The user rejected Advanced Item Data. Do not add a separate advanced NBT/item-component data inspector or expanded technical item-data tooltip.
+
+## Decision 77 — Block Contents Inspector (rejected, 2026-12-25)
+
+The user rejected Block Contents Inspector. Do not add a separate targeted-block contents inspector for information such as bookshelf contents, beehive contents, or honey level.
+
+## Audit count update
+
+Decisions #75, #76, and #77 were all rejected. The running accepted-feature count remains **44**; **36 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
