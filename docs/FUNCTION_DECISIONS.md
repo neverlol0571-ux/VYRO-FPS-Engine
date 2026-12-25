@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Decisions through #49 are recorded below; do not invent decisions for future items.
+- Decisions through #53 are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -184,3 +184,32 @@
 | 49 | Item Durability Percentage | Accepted | HUD / Survival | Show the exact durability percentage for an item when the player hovers over it in the inventory. Keep it lightweight and readable. |
 
 - Decisions 46–49 were confirmed by the user on 2026-12-25.
+
+
+## Decision 50 — Totem Pop Counter
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 50 | Totem Pop Counter | Rejected | Cheats | User declined. Do not add a counter for other players' totem activations. |
+
+## Decision 51 — Container Preview
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 51 | Container Preview | Accepted; prefer reuse of an existing compatible mod | Other / QoL | Show the contents of supported containers (including shulker boxes) on hover. Before implementing from scratch, research existing mods that fully match the required behavior and support Minecraft Java 1.21.11 with Fabric. Prefer a lawful source-code integration or dependency reuse only when the license, attribution, dependencies, and compatibility permit it. Do not blindly copy code or violate licenses. If no suitable compatible implementation exists, report the gap before choosing a custom implementation. |
+
+## Decision 52 — Better Tooltips
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 52 | Better Tooltips | Accepted; prefer reuse of an existing compatible mod | HUD / QoL | Improve item tooltips with relevant details such as enchantments, attributes, and durability. Research existing mods that fully match and support Minecraft Java 1.21.11 with Fabric; prefer lawful reuse/integration when license and dependencies allow. All user-facing informational features and item-related information displays in VYRO Client must be written or translated into Russian, including labels, descriptions, tooltips, settings, and relevant HUD text. Do not blindly copy code or violate licenses; report compatibility or licensing gaps before implementation. |
+
+## Decision 53 — Chat Filter
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 53 | Chat Filter | Rejected | Other / QoL | User declined. Do not add custom word/rule filtering or spam/repeated-message hiding as a separate feature. |
+
+- Decisions 50–53 were confirmed by the user on 2026-12-25.
+- General reuse rule requested by the user: for future accepted features, first research whether an existing mod fully satisfies the requested behavior and target environment. Prefer compatible, license-compliant reuse/integration over reimplementing from scratch. Verify source license, required attribution, dependencies, Minecraft/Fabric version compatibility, and maintenance/build implications. If no suitable implementation exists, explain the missing pieces before proposing custom development.
+- Russian localization rule: user-facing informational features and item-information displays must use Russian text; translate or rewrite imported UI text into Russian.
