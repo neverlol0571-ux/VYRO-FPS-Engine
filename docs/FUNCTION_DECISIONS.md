@@ -84,3 +84,9 @@
 - Decisions 1–29 were collected in the feature audit conversation.
 - Decisions 30–34 were confirmed by the user on 2026-12-25.
 - This document is a decision log, not a statement that every accepted feature is already implemented.
+
+## Decision 35 — VYRO Name Tag
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 35 | VYRO Name Tag | User proposed; accepted for the feature list | Other / QoL (not a cheat by itself) | Show the four-letter `VYRO` prefix before another player's name only when the presence of the VYRO mod on that player's client is positively confirmed. Do not infer installation from the nickname or appearance. Requires a supported client-to-client/server-mediated handshake or another legitimate, compatible signal; if the server does not permit such exchange, show no tag. Keep the indicator visually subtle. CPU/RAM expected to be very low; implementation complexity medium due to networking/compatibility. |
