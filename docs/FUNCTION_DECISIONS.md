@@ -1,0 +1,86 @@
+# VYRO FPS Engine — Function Decisions
+
+> This document is the decision record for the user's requested feature audit. It records accepted, rejected, deferred, and repair-only items so decisions are not lost between development sessions.
+>
+> **Scope:** Minecraft Java 1.21.11, Fabric, Android / MojoLauncher.
+> **Rule for categories:** Any feature that is a cheat or even resembles a cheat belongs **only** in the **Cheats** category. Do not classify cheat-like features under PvP, PvE, Survival, HUD, or Optimization. PvP/PvE describe legitimate gameplay utility, not a place for cheats.
+
+## Category policy
+
+- **Cheats:** all cheat-like or unfair-advantage features, including Trigger Bot, Anti-Invisibility, Hitbox Visualizer, and Reach Display. If uncertain whether a feature resembles a cheat, keep it in Cheats until explicitly decided otherwise.
+- **PvP / PvE / Survival:** legitimate gameplay helpers only; never use these categories for cheat features.
+- **HUD:** visual information and layout tools that are not cheat-like.
+- **Optimization:** performance, resource, and compatibility features.
+- **Other / QoL:** general convenience features that do not fit elsewhere.
+
+## Decisions 1–34
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 1 | FPS Counter | Keep; implemented | HUD | Minimal display: number + FPS only; green at >=50, orange 30–49, red <30; smoothed, 4 updates/sec; no background/frame or extra labels. |
+| 2 | Auto Sprint | Keep; implementation exists | QoL | Retain; verify in-game behavior. |
+| 3 | Trigger Bot | Keep; implemented and user-confirmed working | **Cheats** | Ported from Aoba; user confirmed it works in-game. B toggles auto-attacks only; module enable remains separate. |
+| 4 | Waypoints | Keep; repair required | HUD / QoL | Current behavior does not meet expectations; investigate and fix. |
+| 5 | Potion Tracker | Keep; improve | HUD | Improve readability and presentation; current display is hard to see/read. |
+| 6 | Reach Display | Keep | **Cheats** | Cheat-like combat/reach information belongs exclusively in Cheats. |
+| 7 | Quick Profiles | Remove in a future version | Other / QoL | User does not use it. |
+| 8 | Food Status | Keep | HUD | Show hunger status in the same location as Minecraft's standard hunger indicator. |
+| 9 | Attack Cooldown HUD | Keep | HUD | Retain. |
+| 10 | HUD Editor | Keep; major repair required | HUD | Currently does not work and crashes the launcher. Must be fixed and tested before considered ready. |
+| 11 | Death Markers | Keep; repair required | HUD / QoL | Death marker does not appear on servers after death; investigate server/client constraints and fix where possible. |
+| 12 | Hitbox Visualizer | Keep | **Cheats** | Separate toggles for player and NPC hitboxes. Double-right-click a feature to open settings; settings must be mouse-operable, including draggable sliders; persist settings. |
+| 13 | Entity Counter | Keep | HUD | Retain. |
+| 14 | Armor Status | Keep, but replace previous version | HUD | Rebuild to match the compact reference shown during the audit: small armor icons and durability indicators. Do not merely restyle the old implementation. |
+| 15 | Durability Warning | Keep | HUD / Survival | Retain. |
+| 16 | Coordinates HUD | Keep | HUD | Place directly below FPS; do not overlap the FPS counter. |
+| 17 | Direction HUD | Keep | HUD | Retain. |
+| 18 | Target Information | Do not add a duplicate; improve existing feature | **Cheats** if it exposes cheat-like target/player information | Existing equivalent is useful but visually too large and unattractive; make it compact. Keep it in Cheats if its behavior is cheat-like. |
+| 19 | Ping Display | Do not add a duplicate; improve existing feature | HUD | Existing equivalent works; improve visual design. |
+| 20 | Chunk Loading Monitor | Reject | Optimization | Too complex for the value; do not spend development time on it. |
+| 21 | FPS Graph | Reject | Optimization / HUD | User declined. |
+| 22 | Frame Time Display | Keep | Optimization / HUD | Retain; preferred over FPS Graph. |
+| 23 | RAM Monitor | Keep | Optimization / HUD | Display together with Frame Time in one compact block. |
+| 24 | Microfreeze Detector | Reject | Optimization | User declined; micro-freezes are rare. |
+| 25 | Performance Profiles | Keep; high-priority engineering care | Optimization | High complexity; dedicate additional implementation and testing effort. |
+| 26 | Smart Render Distance | Reject | Optimization | User prefers to set a lower render distance manually rather than have it change dynamically. |
+| 27 | Entity Culling | Keep; high-complexity compatibility work | Optimization | Carefully investigate supported APIs and compatibility. Do not promise FPS gains without device measurements; do not cull gameplay-relevant entities or alter world simulation. |
+| 28 | Dynamic Particle Control | Reject | Optimization | User already disables particles manually. |
+| 29 | Background Task Limiter | Keep; high-priority engineering care | Optimization | High complexity; dedicate additional implementation and testing effort. |
+| 30 | Anti-Invisibility | Keep; planned port from Aoba | **Cheats** | Reuse Aoba's existing implementation and all required logic/dependencies rather than reimplementing from scratch. Preserve upstream attribution and comply with the applicable GPLv3 terms. Desired visual: glowing outline shifting between purple and light green. Validate compatibility with MC 1.21.11/Fabric. Can only reveal entities whose relevant data is available to the client; do not claim it can reveal entities the server does not send. |
+| 31 | Low Health Warning | Keep; planned | Survival / HUD | Warn when the local player's health is low. Keep lightweight and unobtrusive. |
+| 32 | Nearby Loot Indicator | Reject | Survival | User declined. |
+| 33 | Hostile Mob Alert | Reject | PvE / Survival | User declined, especially because their play is on servers. |
+| 34 | Auto Tool Switch | Keep; planned | Survival / QoL | Automatically choose a suitable tool for the block interaction (for example, pickaxe for stone, axe for wood). |
+
+## Global visual requirements
+
+- All in-game HUD/overlay elements outside the mod menu must be compact, clean, consistent, and unobtrusive. The current overall screen presentation feels crowded; this is a global requirement, not just a Potion Tracker issue.
+- Main palette: black, purple, and orange. Anti-Invisibility has its separately requested purple-to-light-green animated outline.
+- HUD backgrounds/panels should be transparent or visually subtle; avoid oversized panels, unnecessary labels, decorative borders, and clutter.
+- Preserve the player's view; do not cover the crosshair, hotbar, or important gameplay information.
+- Main menu reference: dark minimal layout, large VYRO logo on the left, vertical menu, separate FPS/memory/graphics cards on the right, purple neon accents.
+- Main menu should occupy about 45% of total screen area; background alpha around 0x80 (50% opacity).
+- FPS counter should remain only the number and “FPS”, without mod name or panel.
+
+## Aoba reuse and licensing notes
+
+- The user explicitly approved reusing Aoba's complete Trigger Bot logic; that port is already in VYRO and was confirmed working in-game by the user.
+- The user also explicitly approved reusing Aoba's Anti-Invisibility implementation and all dependencies needed for it to work, rather than spending time on a new implementation.
+- Before integrating Anti-Invisibility, inspect the exact upstream source, dependency graph, rendering hooks, and Minecraft/Fabric compatibility. Do not copy only a source file if it depends on Aoba framework classes.
+- Preserve copyright notices and attribution, retain the exact upstream revision in third-party notices, and ensure the repository's licensing files/metadata consistently satisfy the applicable GPLv3 obligations. Do not claim the port is complete until it builds and is tested in-game.
+
+## Development and verification rules
+
+- Group related features into coherent implementation batches; avoid one commit per tiny feature.
+- Run CI after each logical batch and inspect the result.
+- CI success proves build/test success only; it does not prove correct behavior or performance on the target phone.
+- Do not claim FPS improvements without repeatable on-device measurements.
+- Do not deliver intermediate JARs unless the user explicitly asks.
+- Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
+- Items 35–38 have not yet been proposed or decided. Do not invent decisions for them.
+
+## Audit history
+
+- Decisions 1–29 were collected in the feature audit conversation.
+- Decisions 30–34 were confirmed by the user on 2026-12-25.
+- This document is a decision log, not a statement that every accepted feature is already implemented.
