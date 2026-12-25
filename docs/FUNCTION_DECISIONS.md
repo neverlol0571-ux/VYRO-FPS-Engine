@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Feature decisions through #61 and subsequent clarifications are recorded below; do not invent decisions for future items.
+- Feature decisions through #68 and subsequent clarifications are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -492,3 +492,39 @@ The user rejected Chat Heads. Do not add player-head/avatar icons beside Minecra
 ## Decision 65 — Paginated Advancements (rejected, 2026-12-25)
 
 The user rejected Paginated Advancements. Do not add a separate paginated/expanded advancements-screen feature based on this proposal.
+
+
+## Decision 66 — Item Pickup Log (rejected, 2026-12-25)
+
+The user rejected Item Pickup Log. Do not add a separate HUD notification/history feature for recently collected items.
+
+## Decision 67 — Chat Search (accepted, 2026-12-25)
+
+The user accepted Chat Search (the user's “СЫКСЕВЕН” refers to the second proposal, #67). Add search across the Minecraft chat history so the player can find messages by player name, word, or phrase.
+
+**Implementation requirements**
+- Search only messages available in the local client's chat history; do not imply access to messages that were never received or retained.
+- Provide a clear search interface and readable matching results, with navigation to the relevant message/context where feasible.
+- Keep the feature lightweight; avoid expensive repeated scans on every keystroke. Bound or reuse the locally retained history.
+- All VYRO-facing labels, settings, and messages must be in Russian.
+- Research a compatible Minecraft Java 1.21.11 / Fabric implementation before custom development. The previously mentioned EMUtils candidate is unverified and must not be imported until its exact source, release, license, dependencies, and feature coverage are confirmed.
+- Do not claim implementation, build success, or in-game testing until actually completed.
+
+## Decision 68 — Item Visual Customizer (accepted, 2026-12-25)
+
+The user accepted Item Visual Customizer. Add per-item visual customization for how held items and inventory item renders are displayed.
+
+**Required scope**
+- Allow adjustment of item display size.
+- Allow adjustment of horizontal (X) and vertical (Y) position.
+- Support individual settings for different items where technically feasible.
+- Clearly distinguish first-person held-item rendering from inventory-slot rendering; expose only controls that can be implemented consistently and safely in the target environment.
+- Keep settings configurable and resettable; avoid changing item behavior, hitboxes, server state, or gameplay mechanics.
+- Target Minecraft Java 1.21.11, Fabric, Android / MojoLauncher. Check touch/mobile usability and performance.
+- All VYRO-facing settings and text must be in Russian.
+- Research an exact compatible implementation before reuse. The previously mentioned ItemViz candidate is unverified: inspect its canonical source, exact 1.21.11 release, license, dependencies, mixins, and behavior before importing. Preserve all required attribution and notices.
+- Do not claim implementation, build success, or in-game testing until actually completed.
+
+## Audit count update
+
+Decision #66 was rejected; decisions #67 and #68 are accepted. The running accepted-feature count is now **43**; **37 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
