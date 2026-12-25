@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Feature decisions through #120 and subsequent clarifications are recorded below; do not invent decisions for future items.
+- Feature decisions through #128 and subsequent clarifications are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -983,4 +983,68 @@ Decision #112 is accepted as a UI customization feature, not as anti-cheat evasi
 
 ## Audit count update
 
-Decisions #113–#120 are now resolved. Accepted in this batch: #113, #115, and #116 (3 accepted); rejected: #114, #117, #118, #119, and #120 (5 rejected). The running accepted-feature count is now **66**; **14 additional accepted features** are needed to reach the user's target of 80. These are decisions only, not claims that implementations have been integrated or tested.
+Decisions #113–#128 are now resolved. Accepted in this batch: #113, #115, and #116 (3 accepted); rejected: #114, #117, #118, #119, and #120 (5 rejected). The running accepted-feature count is now **66**; **14 additional accepted features** are needed to reach the user's target of 80. These are decisions only, not claims that implementations have been integrated or tested.
+
+
+## Decisions 121–128 — Batch review (2026-12-25)
+
+### Decision 121 — Combat Session Analyzer (rejected)
+- The user rejected the proposed combat-session statistics and history feature. Do not add it based on this proposal.
+
+### Decision 122 — Hit Confirmation Indicator (accepted; distinctive sound requested)
+- Add a clear visual indication when a hit is actually registered; do not confuse an attack swing/attempt with a confirmed hit.
+- Support player and mob targets where the client can reliably distinguish them. Keep the indicator compact and provide independent visual/sound settings.
+- The user specifically wants an unusual/distinctive confirmation sound rather than a generic default click. Select or create an original short sound effect that is clearly recognizable but not disruptive; provide volume and mute controls. Do not use copyrighted audio without permission.
+- Keep the feedback lightweight and avoid repeated/spammy playback from duplicate events.
+- Category: PvP (legitimate feedback utility, not a cheat).
+- Complexity: medium; expected CPU/RAM/GPU overhead negligible, with only brief audio playback on confirmed events.
+
+### Decision 123 — Adaptive Frame Pacing (accepted)
+- Add an adaptive frame-pacing option that observes frame-time stability and selects a reasonable frame cap to reduce uneven pacing.
+- Include automatic and manual modes, account for the display refresh rate when available, and use hysteresis/cooldowns so the cap does not oscillate rapidly.
+- Preserve user control and provide a clear way to disable/restore the previous cap. Do not promise higher average FPS; the goal is steadier frame delivery and reduced unnecessary load.
+- Category: Optimization.
+- Complexity: high; expected ongoing CPU/RAM overhead low. Validate on Android/MojoLauncher and measure frame-time behavior on the target device.
+
+### Decision 124 — Shader Compatibility Guard (rejected)
+- The user rejected this proposal. Do not add a separate shader compatibility guard/profile feature based on this item.
+
+### Decision 125 — Mob Farm Efficiency Monitor (rejected)
+- The user rejected the proposed mob-farm statistics and efficiency monitor. Do not add it based on this proposal.
+
+### Decision 126 — Spawner Activation Visualizer (accepted)
+- Add a visualizer for the supported spawner's activation range and spawn area, including the player's current position relative to the activation zone.
+- Display only information that can be derived reliably from the client-visible world and known Minecraft mechanics; clearly indicate when state is approximate or unavailable. Do not claim access to hidden server state.
+- Keep the visualization toggleable, configurable, and visually restrained. Avoid continuous expensive scans; update only when relevant player position/world state changes.
+- Category: PvE (legitimate gameplay information).
+- Complexity: medium; expected CPU/RAM overhead low and GPU overhead low–medium while the overlay is visible.
+
+### Decision 127 — Auto Refill (rejected)
+- The user rejected the proposed automatic hotbar refill feature. Do not add it based on this proposal.
+
+### Decision 128 — Auto Fish (accepted as a complete Aoba module port; existing VYRO equivalent must be audited)
+- The user says the Auto Fish feature already exists in the candidate/source context and explicitly requests copying the **entire Aoba Auto Fish module**, not writing a partial substitute.
+- Audit the existing VYRO Auto Fish implementation first. Avoid duplicate registrations or duplicate menu entries; replace/upgrade the existing implementation as appropriate so the resulting VYRO feature exposes the complete intended Aoba functionality.
+- Port the full module and every required supporting/helper component, settings, event hooks, utilities, and dependency in its dependency graph. Do not copy only the main class or omit “extra” supporting pieces needed for complete behavior.
+- Inspect the exact Aoba source revision and module behavior before copying. Verify the applicable license (Aoba is expected to require GPLv3 compliance), preserve copyright notices and attribution, include required license/source notices, and ensure the integration/distribution model complies with the exact upstream terms.
+- Validate Minecraft Java 1.21.11, Fabric, Java 21, and Android/MojoLauncher compatibility. Test interaction with existing VYRO inventory/input modules and server behavior. Respect server rules; do not add bypasses for server restrictions or anti-cheat.
+- Category: **Cheats** (all cheat-like automation belongs exclusively in this category).
+- Complexity: medium–high depending on Aoba's dependency graph; expected runtime CPU/RAM overhead low, but measure actual behavior. Russian UI/settings are required.
+- Status: accepted for full-source audit and integration planning. No source has been imported, built, or tested as part of this decision record.
+
+## Global Optimization Compatibility Requirement (user-mandated, 2026-12-25)
+
+The user explicitly requires every feature/module placed in VYRO's **Optimization** section to work compatibly with the other Optimization features.
+
+- Preferred outcome: the user can enable the entire Optimization section at once and all enabled modules work together without conflicts, duplicate hooks, competing settings, resource races, or unstable frame pacing.
+- Before integration, maintain an explicit compatibility/dependency/conflict matrix for Optimization modules. Test individual modules, relevant pairs, and the complete supported combined profile on the target Minecraft/Fabric/Sodium/Iris/Android environment.
+- Do not assume compatibility merely because each module works individually. Resolve conflicts at the shared API/configuration/resource-management level where practical.
+- If two or more features cannot safely coexist, implement explicit conflict/dependency checks: when the user enables one feature, VYRO must prevent enabling a conflicting feature (or disable it only with clear user confirmation and explanation). Show which feature conflicts and why; never silently leave both active in a broken state.
+- The Smart Optimization Selector (#111) must use the same compatibility data and must never recommend an invalid combination.
+- Provide a one-action “enable all compatible optimizations” path if feasible; it must enable the maximum verified compatible set, not blindly toggle every item.
+- Any Optimization module that cannot pass the compatibility checks must remain unavailable/blocked from the combined profile until fixed. Document known limitations and retest after updates.
+- This is a mandatory architecture and QA requirement for the Optimization category, not an optional convenience. Do not promise that every future third-party mod will be compatible without testing.
+
+## Audit count update
+
+Decisions #121–#128 are now resolved. Accepted in this batch: #122, #123, #126, and #128 (4 accepted); rejected: #121, #124, #125, and #127 (4 rejected). The running accepted-feature count is now **70**; **10 additional accepted features** are needed to reach the user's target of 80. #128 is an accepted full-module port request, not a claim that the Aoba source has already been imported or that the existing VYRO implementation has been verified.
