@@ -395,3 +395,37 @@ The user clarified the exact required scope of the unified VYRO navigation featu
 - Diorama is another promising open-source candidate: its repository describes Fabric support through Minecraft 1.21.11, minimap/fullscreen map, world/in-world waypoints, death-location marker, waypoint distances, and MIT licensing. Confirm whether its UI supports direct manual XYZ entry and the required four-direction compass; inspect exact version sources and performance before selection.
 - Do not select either candidate based on feature descriptions alone. Verify the exact 1.21.11 branch/build, LICENSE text, source provenance, dependencies, compatibility, security, and actual behavior before integration. Keep Waylite and WayFinder+ as previously agreed fallback/reference candidates under their existing permission conditions.
 - The desired final VYRO experience is one coherent navigation feature, not several competing minimaps or waypoint systems. Reuse an upstream implementation only within its license terms and preserve attribution/notices; do not merge incompatible implementations blindly.
+
+
+## Decision 59 — Select Velorise Simple Map as the chosen minimap/navigation upstream candidate (user decision, 2026-12-25)
+
+The user selected **option 2: Velorise Simple Map** as the preferred upstream project for the VYRO navigation/minimap feature. This selection supersedes the earlier preliminary preference for Diorama. Diorama remains only an unselected research alternative; Waylite and WayFinder+ remain fallback/reference candidates under the previously recorded author-permission conditions.
+
+**Selected upstream project**
+- Project: Velorise Simple Map.
+- Source repository: https://github.com/Velorise/SimpleMap (verify canonical repository URL, exact default branch, tags/releases, and current source state before implementation).
+- The project was identified in preliminary research as advertising Fabric support for Minecraft 1.21.11 and an MIT license. These claims must be confirmed against the exact repository revision and LICENSE file before code is imported.
+- Do not claim the mod has already been downloaded, integrated, tested, or committed as source. This decision records the user's selection of the project, not completion of technical/legal validation.
+
+**Plan for turning it into one VYRO Client feature**
+1. Inspect the complete upstream repository, exact 1.21.11-compatible revision, LICENSE, copyright notices, dependencies, assets, mixins, entrypoints, keybinds, config handling, and build scripts.
+2. Confirm MIT conditions and preserve copyright/license notices and attribution. Record the exact upstream commit/tag and imported files in a third-party notices/attribution document.
+3. Build and test the upstream project independently against Minecraft Java 1.21.11 and the target Fabric Loader/API before integration.
+4. Map its existing features to VYRO requirements: minimap, fullscreen map if available, direct XYZ entry, named waypoint markers, visible in-world direction/locator, distance in blocks, death-location marker, and cardinal compass labels (С/В/Ю/З).
+5. Reuse the upstream implementation as an internal VYRO capability rather than presenting it as a separate user-managed mod. Keep its useful logic and behavior intact; localize user-facing strings into Russian without changing behavior.
+6. Integrate through a maintainable internal module/adapter or source integration permitted by the license. Avoid blindly copying incompatible files or duplicating minimap renderers, keybinds, settings, or event handlers.
+7. Add one VYRO settings/control surface for enabling/disabling the feature and configuring minimap placement, size, zoom, opacity, waypoint selection, and navigation display where upstream supports them.
+8. Resolve any missing required functionality only after the upstream audit. Prefer small VYRO-owned extensions around stable integration points; do not claim upstream supports a feature until verified.
+9. Validate performance and compatibility on the actual target setup (Minecraft 1.21.11, Fabric, Android/MojoLauncher). Run build/tests/CI and then in-game tests; measure CPU/RAM/frame-time impact instead of promising FPS gains.
+10. Keep provenance clear: identify upstream authors/project and MIT license; VYRO's integration layer must not claim ownership of upstream code.
+
+**Required end-state**
+- One coherent VYRO-facing minimap/navigation feature.
+- User can enter X/Y/Z and navigate to a visible waypoint with remaining distance in blocks.
+- Automatic death waypoint when death coordinates are available to the client.
+- Compass with all four cardinal directions, localized as С/В/Ю/З.
+- Compact, configurable HUD that does not obscure crosshair or hotbar.
+- No separate duplicate minimap/waypoint mods exposed in the user's normal VYRO workflow.
+
+**Research gate**
+- The user also asked to continue finding new useful client features. Continue the feature audit in coherent batches, avoid repeating already accepted/rejected items #1–61, and immediately append each new batch's decisions to this document after the user responds.
