@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Feature decisions through #68 and subsequent clarifications are recorded below; do not invent decisions for future items.
+- Feature decisions through #71 and subsequent clarifications are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -528,3 +528,30 @@ The user accepted Item Visual Customizer. Add per-item visual customization for 
 ## Audit count update
 
 Decision #66 was rejected; decisions #67 and #68 are accepted. The running accepted-feature count is now **43**; **37 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
+
+
+## Decision 69 — Enhanced Subtitles (rejected, 2026-12-25)
+
+The user rejected Enhanced Subtitles. Do not add a separate customizable sound-subtitle panel with sound icons, categories, or configurable placement/appearance.
+
+## Decision 70 — Durability Numbers (accepted, 2026-12-25)
+
+The user accepted Durability Numbers. Show an item's current durability numerically directly on its inventory and/or hotbar icon, so the value can be read without hovering over the item.
+
+**Implementation requirements**
+- Display the remaining durability as a clear numeric value on the item icon; choose a compact presentation that remains readable on the target mobile screen.
+- Keep the overlay unobtrusive and avoid obscuring the item texture or other important slot information.
+- Apply only to damageable items; handle undamaged and non-damageable items cleanly without misleading values.
+- Keep rendering lightweight and avoid unnecessary per-frame work.
+- Preserve the distinct scope of #49: #49 shows the exact durability percentage on hover, while #70 places a numeric durability indicator directly on the inventory/hotbar icon. Coordinate the two features so they complement rather than duplicate or conflict.
+- All VYRO-facing labels/settings must be in Russian.
+- The previously researched Show Durability candidate is preliminary only. Before reuse, verify its exact 1.21.11 Fabric source/release, license text, dependencies, rendering behavior, and compatibility. Preserve required notices and attribution.
+- Do not claim implementation, build success, or in-game testing until actually completed.
+
+## Decision 71 — Vanilla HUD Customizer (rejected, 2026-12-25)
+
+The user rejected Vanilla HUD Customizer. Do not add a separate feature for moving, resizing, or hiding vanilla boss bars, scoreboards, action bars, or tab-list elements. Do not introduce a competing HUD editor alongside the existing HUD Editor (#10).
+
+## Audit count update
+
+Decision #69 was rejected, decision #70 was accepted, and decision #71 was rejected. The running accepted-feature count is now **44**; **36 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
