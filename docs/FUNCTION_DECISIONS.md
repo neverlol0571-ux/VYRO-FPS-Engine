@@ -375,3 +375,23 @@ The user clarified that **Waylite and WayFinder+ should both remain on the candi
 - The intended result remains one coherent VYRO-facing waypoint/compass feature. If an open-source candidate is selected, preserve required notices and integrate it lawfully. If none meets the requirements, retain Waylite and WayFinder+ as possible author-permitted binary backends or consider an independent implementation.
 
 This clarification supplements the binary-only Waylite/WayFinder+ plan; it does not revoke the user's reported permissions or authorize any additional reuse.
+
+
+## Decision 59 — Full minimap, coordinate-entry navigation, death markers, and cardinal compass (user clarification, 2026-12-25)
+
+The user clarified the exact required scope of the unified VYRO navigation feature. A waypoint list or compass-only overlay is insufficient: the feature must include a visible minimap and practical turn-by-turn-style navigation toward entered coordinates.
+
+**Required functionality**
+- **Minimap:** continuously visible, configurable corner placement, size, shape, zoom, and opacity; show the player's position/orientation and the selected waypoint. Keep rendering lightweight and allow the minimap to be disabled independently.
+- **Manual XYZ entry:** provide fields for X, Y, and Z coordinates, plus a waypoint name; create a visible marker at those coordinates. Allow editing, selecting, hiding, and deleting waypoints.
+- **Navigation to target:** display a clear direction/arrow or locator toward the selected waypoint, including when it is outside the visible terrain/minimap area; show remaining distance in blocks, preferably with vertical difference/height information too. Indicate when the player reaches the destination.
+- **Automatic death waypoint:** record the local player's death location when the client has reliable access to it; show it on the minimap and in-world navigation, with distance and direction. Retain prior death markers subject to user-configurable history/cleanup.
+- **Cardinal compass:** show all four cardinal directions (N/E/S/W, with Russian labels С/В/Ю/З where localized), the player's current facing direction, and the bearing toward the selected waypoint where supported.
+- **Russian localization:** all VYRO-facing settings, labels, and notices must be in Russian.
+- **Target environment:** Minecraft Java 1.21.11, Fabric, client-side, Android/MojoLauncher. Prioritize low CPU/RAM/GPU overhead and avoid cluttering the crosshair/hotbar.
+
+**Candidate research note (not yet selected or approved for integration)**
+- Velorise Simple Map is a promising open-source candidate: its repository describes a minimap and fullscreen map, Go-To Coordinates accepting X/Z or X/Y/Z, HUD waypoint modes, and Minecraft 1.21.11 Fabric target; repository identifies MIT licensing. Its exact source, dependencies, performance, death-marker behavior, and compass details still require review.
+- Diorama is another promising open-source candidate: its repository describes Fabric support through Minecraft 1.21.11, minimap/fullscreen map, world/in-world waypoints, death-location marker, waypoint distances, and MIT licensing. Confirm whether its UI supports direct manual XYZ entry and the required four-direction compass; inspect exact version sources and performance before selection.
+- Do not select either candidate based on feature descriptions alone. Verify the exact 1.21.11 branch/build, LICENSE text, source provenance, dependencies, compatibility, security, and actual behavior before integration. Keep Waylite and WayFinder+ as previously agreed fallback/reference candidates under their existing permission conditions.
+- The desired final VYRO experience is one coherent navigation feature, not several competing minimaps or waypoint systems. Reuse an upstream implementation only within its license terms and preserve attribution/notices; do not merge incompatible implementations blindly.
