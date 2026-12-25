@@ -945,11 +945,14 @@ Decision #112 is accepted as a UI customization feature, not as anti-cheat evasi
 
 ## Decisions 113–120 — Batch review (2026-12-25)
 
-### Decision 113 — Opponent Resource Tracker (pending clarification; not counted)
-- The user asked whether this feature would show how many consumable items the opponent has left.
-- Clarification provided: the original proposal only counts observed uses/events (for example, observed ender pearl or golden apple use); it cannot reliably reveal exact remaining inventory from ordinary client-visible information.
-- The user has not yet accepted or rejected either the observed-use counter or a separately designed estimated-remaining counter.
-- Keep this decision pending. Do not count it as accepted or rejected and do not implement until the user specifies which behavior they want.
+### Decision 113 — Opponent Remaining Consumables Estimator (accepted with uncertainty limits)
+- The user wants to see **how many consumable items the opponent may still have**, rather than merely how many times the opponent has used them, and confirmed the feature should be kept.
+- The display should estimate remaining quantities for supported consumables (for example, ender pearls, golden apples, and cobwebs) using only legitimately available client-side observations and a clearly stated/defensible starting-count assumption.
+- Show confidence/uncertainty and distinguish an estimate from a verified inventory count. Never present an inferred number as exact.
+- If the client has no reliable starting quantity or sufficient observations, display “unknown” or a broad estimate rather than inventing a count. Do not inspect hidden server inventory, exploit packet behavior, or claim access to information the client is not legitimately given.
+- Keep observed-use events as internal inputs to the estimate, not the primary user-facing feature.
+- Complexity: high because replenishment, item pickup, crafting, inventory changes, deaths, and missed observations can invalidate estimates. Expected runtime overhead low.
+- Status: accepted as #113 with the above limits. Implementation and accuracy are not yet established.
 
 ### Decision 114 — Incoming Projectile Warning (rejected)
 - The user rejected the proposed warning indicator for incoming projectiles. Do not add it based on this proposal.
@@ -980,4 +983,4 @@ Decision #112 is accepted as a UI customization feature, not as anti-cheat evasi
 
 ## Audit count update
 
-Decisions #114–#120 are recorded. Accepted in this batch: #115 and #116 (2 accepted); rejected: #114, #117, #118, #119, and #120 (5 rejected). Decision #113 remains pending clarification and is excluded from the count. The running accepted-feature count is now **65**; **15 additional accepted features** are needed to reach the user's target of 80. These are decisions only, not claims that implementations have been integrated or tested.
+Decisions #113–#120 are now resolved. Accepted in this batch: #113, #115, and #116 (3 accepted); rejected: #114, #117, #118, #119, and #120 (5 rejected). The running accepted-feature count is now **66**; **14 additional accepted features** are needed to reach the user's target of 80. These are decisions only, not claims that implementations have been integrated or tested.
