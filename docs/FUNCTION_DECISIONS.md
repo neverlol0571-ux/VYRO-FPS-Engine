@@ -306,3 +306,28 @@ The user selected **Waylite** and **WayFinder+** as the preferred upstream candi
 - Fabric Loader discussion of runtime mod unloading: https://github.com/FabricMC/fabric-loader/issues/855 — describes the lifecycle/state cleanup difficulties; this is a technical discussion, not a supported API guarantee.
 
 This clarification does not authorize bundling either mod until the legal and technical gates above are satisfied.
+
+
+## Decision 59 — Unified VYRO waypoint/compass module (latest user clarification, 2026-12-25)
+
+The user's preferred technical result is now **one unified VYRO mod/module**, not two separately presented add-on mods. The user wants to combine the existing implementations of Waylite and WayFinder+ into one integrated codebase, preserve their useful functionality, resolve overlap/conflicts between them, and expose the result as one VYRO feature. The user does not want a from-scratch reimplementation if the existing implementations can be lawfully reused.
+
+**Required functionality to reconcile**
+- Compass/directional indicator.
+- User-created coordinate waypoints.
+- Death-location markers where available to the client.
+- Direction/bearing and distance in blocks to the selected marker.
+- Avoid duplicate compass/marker renderers and conflicting keybinds/settings.
+- Keep the final VYRO user experience as one feature/module, with coherent settings and Russian user-facing text.
+
+**Mandatory source-rights condition**
+- The current project listings identify Waylite and WayFinder+ as ARR (All Rights Reserved). Merging their code, renaming it, or packaging it as one VYRO mod does not transfer copyright or grant permission.
+- Do not copy, merge, adapt, distribute, or publish either project's source/binaries unless explicit written permission from the relevant rights holders is obtained or the applicable license is changed to permit the intended use.
+- If permission is obtained, preserve the original notices/attribution and record the exact upstream revisions, scope of permission, and any conditions in the repository's third-party notices.
+- If permission cannot be obtained, the lawful options are to request a suitable license from the authors, use only a documented API under its terms, or build an independently implemented equivalent without copying protected source. Do not present an unauthorized merge as VYRO-owned code.
+
+**Engineering conditions if permission is obtained**
+- Inspect both full source trees, dependency graphs, mixins, registries, event handlers, keybinds, rendering layers, settings, and supported MC/Fabric versions before merging.
+- Make a compatibility plan first; then integrate in coherent batches and run CI.
+- Do not claim that the two implementations are conflict-free until source-level review, build/tests, and in-game verification are complete.
+- The intended deliverable is one VYRO module/feature, not two separately exposed add-ons.
