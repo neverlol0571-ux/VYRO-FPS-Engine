@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Feature decisions through #102 and subsequent clarifications are recorded below; do not invent decisions for future items.
+- Feature decisions through #103 and subsequent clarifications are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -840,3 +840,28 @@ Decisions #96, #97, #98, and #101 are accepted; #99 and #100 are rejected. Decis
 ## Clarification — VYRO Cheats design philosophy (2026-12-25)
 
 The user clarified that VYRO is not intended to remove the Cheats category or reject all cheat-like features. VYRO may include selected, relatively mild/useful cheat features; each proposal must be judged individually by its intensity, usefulness, and the user's stated preference. Rejection of Chest ESP (#94) applies to that specific aggressive container-highlighting feature and is not a blanket rejection of Cheats. Continue classifying cheat-like features under **Cheats**, but do not assume that category itself is unwanted.
+
+
+## Decision 103 — Effortless Building / Survival Shape Builder (accepted; exact candidate confirmed by user, 2026-12-25)
+
+The user confirmed that **Effortless Building** is exactly the Minecraft mod they meant, including the viral-style fast region/shape building workflow they had described.
+
+**Preferred upstream candidate**
+- Project: Effortless Building.
+- Project page: https://modrinth.com/mod/effortless-building
+- The candidate's documented feature set includes shape/region building tools such as Cube, Floor, Wall, Sphere, Cylinder, Mirror, and Array. The user's confirmation identifies this as the intended mod.
+- The surfaced project information indicates Fabric support including Minecraft 1.21.11 and Survival use. Re-check the exact downloadable release, source revision, dependencies, and license metadata before integration; the project has been identified with LGPL licensing, but verify the exact license file and obligations for the selected revision.
+
+**Required behavior and integration**
+- Port/integrate the complete relevant Effortless Building functionality rather than a superficial imitation: region/shape selection, previews, placement modes, supported shape tools, orientation/mirroring/array behavior, settings, keybinds, and all required helper/render/input components.
+- Include Survival-compatible placement: consume actual blocks from the player's inventory and respect ordinary placement constraints. Do not generate free blocks or bypass server permissions/protection.
+- Make the feature available as a VYRO Client building capability with Russian UI, configurable controls, clear previews, progress/stop/cancel behavior, and sensible limits.
+- On multiplayer servers, placement remains subject to server acceptance, protection plugins, rate limits, and anti-cheat rules. Do not promise that large builds will complete in a fixed number of seconds.
+- Verify Minecraft Java 1.21.11, Fabric, Java 21, Sodium/Iris compatibility, Android/MojoLauncher input/rendering behavior, and interactions with the existing placement preview (#97) and measuring tool (#101).
+- Preserve all required upstream copyright notices, author attribution, license files, and LGPL obligations. Verify whether the integration model requires source disclosure or relinking/replacement provisions for the exact selected release.
+- Complexity: high due to broad placement modes, rendering previews, input handling, server constraints, and compatibility. Benchmark CPU/network/rendering overhead and test small and large selections.
+- Status: accepted as feature #103; candidate identity confirmed by the user. Source import, compatibility, successful build, and in-game testing are not yet claimed.
+
+## Audit count update
+
+Decision #103 is accepted. The running accepted-feature count is now **57**; **23 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
