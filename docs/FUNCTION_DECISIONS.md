@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Feature decisions through #89 and subsequent clarifications are recorded below; do not invent decisions for future items.
+- Feature decisions through #95 and subsequent clarifications are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -725,3 +725,43 @@ The user accepted Player ESP and explicitly requested the complete Aoba implemen
 ## Audit count update
 
 Decisions #85, #87, #88, and #89 are accepted; #86 is rejected; #84 remains conditional and is not counted until a complete, compatible existing implementation is verified. The running accepted-feature count is now **50**; **30 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
+
+
+## Decision 90 — Smart Entity Update Scheduler (rejected, 2026-12-25)
+
+The user rejected Smart Entity Update Scheduler. Do not add a scheduler that reduces visual entity update frequency based on distance or priority.
+
+## Decision 91 — Better Block Entity Renderer (rejected, 2026-12-25)
+
+The user rejected Better Block Entity Renderer. The proposed upstream candidate has its own license, which the user does not want to adopt for this feature; implementing an equivalent renderer independently would take too much development time. Do not import this candidate or begin a lengthy custom implementation.
+
+## Decision 92 — Duel Alert Detector (rejected, 2026-12-25)
+
+The user rejected Duel Alert Detector as unsuitable for their SMP-server use case. Do not add duel-acceptance/start chat parsing, notifications, or server-specific duel message patterns.
+
+## Decision 93 — Shield Stun Tracker (rejected, 2026-12-25)
+
+The user rejected Shield Stun Tracker. Do not add shield-disable/stun attempt tracking, statistics, or fight summaries.
+
+## Decision 94 — Chest ESP (rejected, 2026-12-25)
+
+The user rejected Chest ESP. The user wants VYRO Client to remain a useful client and does not want this more aggressive cheat-style container-highlighting feature. Do not add Chest ESP or equivalent highlighting of storage containers.
+
+## Decision 95 — X-Ray (accepted; complete Aoba port, 2026-12-25)
+
+The user accepted X-Ray and explicitly requested reusing the complete Aoba implementation ("take/copy everything from Aoba") rather than developing an equivalent feature from scratch.
+
+**Required source and integration work**
+- Use Aoba's X-Ray implementation as the preferred upstream. Inspect the exact canonical repository and source revision compatible with Minecraft Java 1.21.11 and Fabric before importing.
+- Port the complete X-Ray feature, not only its main module class: include all required block-selection/whitelist logic, fluid settings, render hooks, mixins, event handlers, settings, helpers, utilities, and every Aoba-owned framework component or dependency required for it to function.
+- Preserve the actual Aoba feature behavior and supported settings; do not silently omit components to create a reduced approximation.
+- Integrate it as a VYRO feature in the **Cheats** category, with VYRO enable/disable control and Russian-facing settings and descriptions.
+- Audit compatibility with Sodium/Iris and VYRO's rendering features, including Player ESP (#89), Anti-Invisibility (#30), and Smart Block Entity Render Distance (#85). Resolve render-pipeline conflicts and avoid unnecessary per-frame allocations.
+- Respect the client/server boundary: X-Ray can only render block information that the client has received; do not claim it can reveal blocks or data never sent to the client.
+- Verify the exact Aoba source revision's license and obligations before copying. Preserve copyright headers, author attribution, LICENSE and required notices, and comply with the applicable license. The user's request to reuse Aoba code does not authorize removing or bypassing its license.
+- Verify Minecraft 1.21.11, Fabric, Java 21, Android/MojoLauncher compatibility, and test enable/disable, whitelist/fluid settings, world changes, and rendering conflicts.
+- No source import, successful build, or in-game test is claimed until actually completed.
+
+## Audit count update
+
+Decisions #90, #91, #92, #93, and #94 were rejected; #95 is accepted. The running accepted-feature count is now **51**; **29 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
