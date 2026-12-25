@@ -1554,3 +1554,17 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - **#84:** RenderScale is the strongest newly found functional lead, but the inspected fork's license and exact 1.21.11 source revision remain unverified. The MIT ResolutionControl++ upstream is pinned to 1.21.4 and cannot substitute for the fork's missing license. Pulse is excluded from copying because its custom license prohibits commercial/monetized derivatives and its function is adaptive settings, not adaptive render resolution.
 - **#122:** Combat Tracker is MIT and 1.21.11 but is not a hit-confirmation overlay. Hit Marker is a functional match but ARR, so it is not eligible for source reuse.
 - No source was imported, modified, built, or tested on Android/MojoLauncher. No feature is claimed implemented or integration-ready.
+
+
+## Upstream mod research — feature mappings, batch 14 (2026-12-25)
+
+**Scope:** source-level recheck of #85 Smart Block Entity Render Distance. No source was imported.
+
+| VYRO feature | Candidate project | License / exact source evidence | Fit, gaps, and decision |
+|---|---|---|---|
+| #85 Smart Block Entity Render Distance | Block Entity Render Distance — https://github.com/Lolip-p/Block-Entity-Render-Distance | Official Modrinth page links this public GitHub repository, lists MIT, client-side Fabric and a Minecraft 1.21.11 release. Repository LICENSE was directly inspected and is MIT (copyright Lolip-p, 2025). Source repository is small and contains Java source/build files. However, the current default-branch `gradle.properties` pins Minecraft 1.21.10, Yarn 1.21.10+build.3, Loader 0.18.1, Fabric API 0.138.3+1.21.10. | **Strong functional/source-available lead, but exact 1.21.11 source revision not yet verified.** The mod configures per-block-entity render distances and checks player distance periodically; this is a close match for #85. Modrinth's 1.21.11 binary metadata does not prove that the current default-branch source corresponds to that release. Before copying, locate and pin the historical 1.21.11 source revision/archive, inspect source/mixins and license notices, and verify behavior with Sodium/Iris and MojoLauncher. If the matching source cannot be pinned, implement the feature natively rather than copy a different version. The Modrinth description documents Russian localization, so user-facing VYRO UI still needs consistent Russian terminology. |
+
+### Batch 14 conclusions and status
+
+- **#85:** Block Entity Render Distance is now a confirmed public MIT source repository and a strong functional match. Important version caveat: inspected source branch targets 1.21.10 while Modrinth separately lists a 1.21.11 Fabric release. Do not mark the 1.21.11 source as verified until a matching revision is pinned.
+- No source was imported, modified, built, or tested on Android/MojoLauncher. No feature is claimed implemented or integration-ready.
