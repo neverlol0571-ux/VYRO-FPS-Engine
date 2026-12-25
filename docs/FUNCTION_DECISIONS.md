@@ -359,3 +359,19 @@ The user reports that **both Waylite and WayFinder+ authors have agreed** to the
 - Do not decompile or reverse-engineer the binary to recreate private source. Use only supported integration points and the authors' expressly permitted original binaries.
 
 This latest binary-only, mutually exclusive backend plan supersedes the earlier preference to merge both source implementations into one codebase. The desired VYRO-facing experience remains one navigation feature, but the upstream JARs remain separate, unmodified implementations under the VYRO integration layer.
+
+
+## Decision 59 — Keep the two author-approved candidates while researching open-source alternatives (user clarification, 2026-12-25)
+
+The user clarified that **Waylite and WayFinder+ should both remain on the candidate list**; do not discard either project or treat the open-source search as an immediate replacement decision. The user also wants VYRO to investigate open-source implementations and find the strongest overall option for the unified waypoint/compass feature.
+
+**Research and selection requirements**
+- Keep Waylite and WayFinder+ as fallback/reference candidates under the previously recorded author-permission and binary-only integration conditions.
+- In parallel, search for genuinely open-source projects whose licenses permit the exact intended use in VYRO. Prefer a compatible, maintained Fabric implementation for Minecraft Java 1.21.11.
+- Evaluate candidates by functional coverage (coordinate waypoints, compass/direction, distance, death markers), source availability, license compatibility, dependencies, maintenance/activity, performance, stability, and integration effort.
+- Do not choose a project merely because it is labeled “open source”; inspect the actual license and its conditions, including attribution, copyleft, non-commercial, and no-derivatives restrictions.
+- Prefer the best technically and legally suitable candidate, not necessarily the first one found. Present a concise comparison and explain any missing functionality before selecting an implementation.
+- Do not import, copy, bundle, or adapt any candidate until its source, exact license, dependencies, and Minecraft/Fabric 1.21.11 compatibility have been checked.
+- The intended result remains one coherent VYRO-facing waypoint/compass feature. If an open-source candidate is selected, preserve required notices and integrate it lawfully. If none meets the requirements, retain Waylite and WayFinder+ as possible author-permitted binary backends or consider an independent implementation.
+
+This clarification supplements the binary-only Waylite/WayFinder+ plan; it does not revoke the user's reported permissions or authorize any additional reuse.
