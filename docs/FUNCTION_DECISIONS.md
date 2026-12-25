@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Feature decisions through #95 and subsequent clarifications are recorded below; do not invent decisions for future items.
+- Feature decisions through #102 and subsequent clarifications are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -765,3 +765,78 @@ The user accepted X-Ray and explicitly requested reusing the complete Aoba imple
 ## Audit count update
 
 Decisions #90, #91, #92, #93, and #94 were rejected; #95 is accepted. The running accepted-feature count is now **51**; **29 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
+
+
+## Decision 96 — Dynamic Lights (accepted, 2026-12-25)
+
+The user accepted Dynamic Lights.
+
+- Add dynamic illumination from supported held or moving light sources, such as torches and lanterns, without placing a block in the world.
+- Provide an individual VYRO enable/disable control and practical settings where supported (for example, light-source handling and visual range).
+- This is client-side visual lighting; do not imply it changes server world lighting or places real light blocks.
+- Research compatible source implementations for Minecraft Java 1.21.11/Fabric and the project's Sodium/Iris renderer stack. Verify exact release, license, source revision, dependencies, and Android/MojoLauncher compatibility before reuse.
+- Complexity: high because of rendering integration. Expected CPU/GPU cost is scene- and implementation-dependent; RAM overhead should be low. Benchmark rather than promise FPS impact.
+- Russian UI and settings are required.
+
+## Decision 97 — Block Placement Preview (accepted, 2026-12-25)
+
+The user accepted Block Placement Preview.
+
+- Show a translucent/ghost preview of the block that would be placed, including its expected orientation/state where the client can determine it.
+- Support a compact outline or translucent model presentation and an individual VYRO enable/disable control.
+- Do not automatically place blocks or change player input.
+- Research compatible Minecraft Java 1.21.11/Fabric implementations before custom development; verify source, license, dependencies, renderer compatibility, and target-device behavior.
+- Complexity: medium to high depending on block-state/orientation coverage; expected CPU/RAM overhead low, GPU overhead low to medium. Measure actual impact.
+- Russian UI and settings are required.
+
+## Decision 98 — Inventory Full Alert (accepted, 2026-12-25)
+
+The user accepted Inventory Full Alert.
+
+- Monitor available storage in the player's inventory and issue a compact warning when the configurable low-free-slot threshold is reached.
+- Avoid repeated notification spam; provide controls for threshold, sound, and enable/disable.
+- Keep the implementation event-driven/lightweight; do not add a large inventory overlay.
+- Research compatible Minecraft Java 1.21.11/Fabric source and verify license/dependencies before reuse. Russian UI is required.
+- Expected CPU/RAM/GPU overhead: very low. Complexity: low.
+
+## Decision 99 — Chat Message Copy (rejected, 2026-12-25)
+
+The user rejected Chat Message Copy. Do not add a separate chat text-selection/copying feature.
+
+## Decision 100 — Persistent Chat History (rejected, 2026-12-25)
+
+The user rejected Persistent Chat History. Do not add a separate per-server chat-history persistence and restoration feature.
+
+## Decision 101 — Architect's Measuring Tool (accepted, 2026-12-25)
+
+The user accepted Architect's Measuring Tool.
+
+- Allow the player to mark two points in the world and display a compact selection outline and the dimensions (length, width, height) in blocks.
+- Where feasible, show the selected volume/block count and allow clearing/resetting the measurement.
+- This is a measurement/visualization utility only; it must not alter blocks or send world-edit operations.
+- Research a compatible Minecraft Java 1.21.11/Fabric implementation. Verify exact source/release, license, dependencies, and Android/MojoLauncher rendering/input behavior before reuse.
+- Expected CPU/RAM overhead low; GPU overhead low to medium depending on selection size and outline rendering. Complexity medium.
+- Russian UI and measurements are required.
+
+## Decision 102 — Survival Region Builder / Fast Region Fill (accepted; compatible-version verification pending, 2026-12-25)
+
+The user additionally requested a Java Edition building mod that allows selecting a three-dimensional region and filling it with a chosen block in Survival mode, then asked to include this functionality in VYRO.
+
+**Closest identified candidate**
+- Project: Survival Builder.
+- Project page: https://www.curseforge.com/minecraft/mc-mods/survival-builder
+- The available project description identifies it as a Fabric mod for Minecraft 1.20.1. It allows selecting two corners of a 3D region, choosing a fill block from the inventory, and placing blocks using normal vanilla placement logic while consuming real inventory blocks. Its described speed options are 10, 20, or 40 blocks per second.
+- This is a close functional match to the user's description, but the surfaced release is for 1.20.1, not the VYRO target 1.21.11. Do not assume compatibility or import it unchanged.
+- Research the exact source/release, license, dependencies, and whether a maintained 1.21.11 Fabric port or compatible alternative exists. If no compatible release exists, report the gap before deciding on a port/backport.
+- Preserve Survival-mode constraints: require actual blocks in inventory and consume them; do not silently create blocks, bypass server permissions, or claim that client-only changes can force edits on a server. On multiplayer servers, placement speed and region edits remain subject to server acceptance, protection plugins, and anti-cheat rules.
+- Integrate as a distinct VYRO building utility with Russian UI, individual enable/disable, visible region preview, clear progress/stop behavior, and safe handling of unloaded chunks, dimension changes, disconnects, and insufficient materials.
+- Complexity high. CPU/network load and placement throughput depend on implementation and server response; benchmark and do not promise a fixed completion time.
+- Status: accepted as a requested capability, but upstream compatibility and legal reuse remain unverified. No source import or implementation is claimed.
+
+## Audit count update
+
+Decisions #96, #97, #98, and #101 are accepted; #99 and #100 are rejected. Decision #102 is also accepted as a requested Survival building capability, with compatible 1.21.11/Fabric source verification pending. The running accepted-feature count is now **56**; **24 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
+
+## Clarification — VYRO Cheats design philosophy (2026-12-25)
+
+The user clarified that VYRO is not intended to remove the Cheats category or reject all cheat-like features. VYRO may include selected, relatively mild/useful cheat features; each proposal must be judged individually by its intensity, usefulness, and the user's stated preference. Rejection of Chest ESP (#94) applies to that specific aggressive container-highlighting feature and is not a blanket rejection of Cheats. Continue classifying cheat-like features under **Cheats**, but do not assume that category itself is unwanted.
