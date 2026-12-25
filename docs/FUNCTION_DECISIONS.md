@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Decisions through #53 are recorded below; do not invent decisions for future items.
+- Decisions through #57 are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -213,3 +213,37 @@
 - Decisions 50–53 were confirmed by the user on 2026-12-25.
 - General reuse rule requested by the user: for future accepted features, first research whether an existing mod fully satisfies the requested behavior and target environment. Prefer compatible, license-compliant reuse/integration over reimplementing from scratch. Verify source license, required attribution, dependencies, Minecraft/Fabric version compatibility, and maintenance/build implications. If no suitable implementation exists, explain the missing pieces before proposing custom development.
 - Russian localization rule: user-facing informational features and item-information displays must use Russian text; translate or rewrite imported UI text into Russian.
+
+
+## Decision 54 — Shulker Name Display
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 54 | Shulker Name Display | Rejected as a duplicate | Other / QoL | User says an accepted Container Preview feature already covers showing shulker contents. Do not add a separate duplicate feature. |
+
+## Decision 55 — Enchantment Descriptions
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 55 | Enchantment Descriptions | Rejected | HUD / QoL | User already runs Minecraft in Russian and does not want a separate enchantment-description feature. Do not add it as a separate feature. |
+
+## Decision 56 — Food Effects Display
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 56 | Food Effects Display | Accepted; reuse an existing compatible mod if suitable | Survival | Display food-related information such as nutrition, saturation, and applicable effects. Research an existing implementation for Minecraft Java 1.21.11/Fabric before custom development. Integrate the capability into VYRO Client as an individually enableable/disableable VYRO feature, not as a separately presented mod or separate launcher entry. Check updates and imported artifacts with an appropriate quick malware/security scan before inclusion; do not describe a quick scan as a guarantee of safety. Preserve source structure, logic, and functionality when reusing code; do not change behavior as part of localization. |
+
+## Decision 57 — Coordinates Copy
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 57 | Coordinates Copy | Accepted | QoL | Allow copying the player's current coordinates to the clipboard using a configurable keybind. Do not assign a default key; the user must choose and bind the key themselves in controls/settings. |
+
+## Updated reuse, integration, and localization policy
+
+- For every accepted feature, first research existing mods that fully or substantially match the requested behavior and target Minecraft/Fabric version. Prefer reuse/integration over writing a duplicate implementation.
+- Imported functionality must be exposed as a feature inside VYRO Client, with its own enable/disable control where applicable; it must not appear as a separate installed mod in the user's normal mod workflow.
+- Before importing, inspect the source and verify the license permits the intended reuse, preserve required attribution/notices, inspect dependencies, and check Minecraft/Fabric compatibility. Do not copy code in violation of its license.
+- When a suitable upstream implementation is not in Russian, translate only user-facing text/resources into Russian. Preserve the upstream structure, logic, and functionality; localization must not change behavior or redesign the feature.
+- Perform an appropriate quick security/malware check on imported mod files and updates before integration. A quick check is a screening step, not a guarantee that a file is safe.
+- Decisions 54–57 were confirmed by the user on 2026-12-25.
