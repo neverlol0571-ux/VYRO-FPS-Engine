@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Feature decisions through #80 and subsequent clarifications are recorded below; do not invent decisions for future items.
+- Feature decisions through #83 and subsequent clarifications are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -606,3 +606,45 @@ The user rejected Crafting Grid Tools. Do not add crafting-grid clearing, balanc
 ## Audit count update
 
 Decisions #78, #79, and #80 were all rejected. The running accepted-feature count remains **44**; **36 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
+
+
+## Decision 81 — Memory Footprint Optimizer (accepted; candidate FerriteCore, 2026-12-25)
+
+The user accepted Memory Footprint Optimizer for the Optimization category and wants the FerriteCore project investigated as the preferred upstream candidate.
+
+**Preferred candidate**
+- Project: FerriteCore.
+- Project page: https://modrinth.com/mod/ferrite-core
+- Preliminary research indicates MIT licensing and Fabric support for Minecraft 1.21.11. Verify the exact source revision, release metadata, LICENSE, dependencies, and compatibility before integration.
+- Inspect what memory structures and allocations the selected release actually optimizes; do not assume or promise a fixed RAM reduction.
+- Preserve upstream copyright/license notices and attribution if code is reused.
+- Benchmark memory usage and garbage-collection behavior on the target Android/MojoLauncher setup before and after integration. Check for compatibility with the other selected performance modules.
+- Integrate as an internal VYRO capability rather than requiring the user to manage a separate add-on, where technically and legally feasible.
+- Do not claim implementation, build success, memory savings, or device testing until actually verified.
+
+## Decision 82 — Hit Timing Trainer (rejected as a duplicate, 2026-12-25)
+
+The user rejected the proposed separate Hit Timing Trainer because VYRO already has a self-developed hit-timing/attack-readiness feature that the user likes and finds convenient. Preserve the existing VYRO implementation and its current behavior; do not add a duplicate module or replace it with a third-party mod. This rejection applies only to the newly proposed duplicate feature, not to the existing implementation.
+
+## Decision 83 — Aim Assist / Aim Bot (accepted; port the complete Aoba aim-bot section, 2026-12-25)
+
+The user accepted the Aim Assist feature and explicitly selected Aoba as the upstream candidate. The request is to extract/port the **entire Aim Bot section from Aoba**, not to build a reduced approximation or select only one small part of it.
+
+**Required source and integration work**
+- Inspect the exact Aoba repository/source revision and identify the complete Aim Bot module/section, including all related settings, target-selection logic, rotation/smoothing logic, event handlers, mixins, helper classes, utilities, rendering/UI components, and any other supporting code it relies on.
+- Trace the full dependency graph. Bring over all necessary Aoba-owned supporting components and dependencies required for the Aim Bot section to function correctly; do not omit a helper merely because it is outside the main module file.
+- Separate reusable Aim Bot code from unrelated Aoba features. Do not import the entire Aoba client wholesale unless a dependency audit proves that a broader framework component is required.
+- Preserve original behavior and available settings where compatible with the target. Integrate the module into VYRO Client's Cheats category with VYRO controls and Russian-facing text; do not misclassify it under PvP or Optimization.
+- Verify Minecraft Java 1.21.11, Fabric, Java 21, and Android/MojoLauncher compatibility. Resolve API/version differences explicitly rather than silently dropping functionality.
+- Verify the exact upstream license and obligations at the selected revision before copying. Aoba-related prior work references GPLv3; confirm this against the actual source tree. Preserve copyright headers, author attribution, LICENSE and required notices, and comply with source-distribution/copyleft requirements. Do not assume a license from an earlier module automatically proves the license for every Aoba component.
+- Audit interactions with existing VYRO combat modules, including Trigger Bot (#3), Anti-Invisibility (#30), Hitbox Visualizer (#12), Reach Display (#6), and Target Information (#18). Avoid conflicting keybinds, target state, rotation writes, or duplicated event handling.
+- Test enable/disable, settings persistence, target filtering, rotation behavior, edge cases, and compatibility in-game. Do not claim the port is complete until it builds and is tested in MojoLauncher.
+
+**Provenance and scope**
+- Preferred upstream candidate: Aoba (exact canonical repository and revision must be confirmed during source inspection).
+- This decision authorizes porting the complete Aim Bot section and all necessary supporting code, not unrelated Aoba modules.
+- Keep a clear upstream attribution/provenance record and document every imported dependency.
+
+## Audit count update
+
+Decision #81 and #83 are accepted; decision #82 is rejected as a duplicate of an existing VYRO implementation. The running accepted-feature count is now **46**; **34 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
