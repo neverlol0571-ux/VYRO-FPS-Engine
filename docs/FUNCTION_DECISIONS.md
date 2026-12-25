@@ -403,7 +403,7 @@ The user selected **option 2: Velorise Simple Map** as the preferred upstream pr
 
 **Selected upstream project**
 - Project: Velorise Simple Map.
-- Source repository: https://github.com/Velorise/SimpleMap (verify canonical repository URL, exact default branch, tags/releases, and current source state before implementation).
+- Source repository: https://github.com/velorise2206/Simple-Map (verify canonical repository URL, exact default branch, tags/releases, and current source state before implementation).
 - The project was identified in preliminary research as advertising Fabric support for Minecraft 1.21.11 and an MIT license. These claims must be confirmed against the exact repository revision and LICENSE file before code is imported.
 - Do not claim the mod has already been downloaded, integrated, tested, or committed as source. This decision records the user's selection of the project, not completion of technical/legal validation.
 
@@ -429,3 +429,14 @@ The user selected **option 2: Velorise Simple Map** as the preferred upstream pr
 
 **Research gate**
 - The user also asked to continue finding new useful client features. Continue the feature audit in coherent batches, avoid repeating already accepted/rejected items #1–61, and immediately append each new batch's decisions to this document after the user responds.
+
+
+## Upstream selection correction — Velorise Simple Map source and release verification (2026-12-25)
+
+The canonical public repository URL is **https://github.com/velorise2206/Simple-Map** (not the provisional URL previously written in the selection note). The repository currently documents shared sources and a dedicated `1.21.11/fabric/` target, with Java 21 for the 1.21.11 edition, and identifies the project as MIT licensed. Its README documents minimap/fullscreen map, Go-To Coordinates accepting X/Z or X/Y/Z, HUD waypoint modes (Locator Bar / In-World), waypoint manager, and death markers. The Modrinth 1.21.11 Fabric release listing currently shows version 2.3.0. Treat these as upstream claims pending local source/build review; do not assume the compass's four Russian cardinal labels are already implemented exactly as VYRO requires.
+
+Research sources:
+- Repository and README: https://github.com/velorise2206/Simple-Map
+- 1.21.11 Fabric release: https://modrinth.com/plugin/velorise-simple-map/version/vkfY5P61
+
+The user selected this project as the upstream basis. This is a source-selection decision only: no upstream source has yet been copied into VYRO, no JAR has been committed, and no integration/build/device test is claimed.
