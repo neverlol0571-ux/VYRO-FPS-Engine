@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Feature decisions through #111 and subsequent clarifications are recorded below; do not invent decisions for future items.
+- Feature decisions through #112 and subsequent clarifications are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -921,3 +921,23 @@ The user proposed an optimizer-selection mode inside VYRO's **Optimization** sec
 ## Audit count update
 
 Decisions #104–#111 are recorded. Accepted in this batch: #104, #108, #109, #110, and #111 (5 accepted); rejected: #105, #106, and #107 (3 rejected). The running accepted-feature count is now **62**; **18 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that implementations are already integrated or tested.
+
+
+## Decision 112 — Hide Cheats section / alternate menu label (accepted with anti-cheat limitation, 2026-12-25)
+
+The user requested an option to hide the **Cheats** section from the ordinary VYRO menu, replace its visible label with **«Лучший клиент»**, and reopen the section by tapping that label three times.
+
+**Accepted UI behavior**
+- Add a setting to hide/show the Cheats section in the VYRO navigation.
+- When hidden, replace the navigation label with the exact text **«Лучший клиент»**.
+- Three consecutive taps on that label reveal/open the Cheats section. Implement a deliberate tap sequence with a small timeout and reset after an incorrect/late sequence; do not make accidental activation likely.
+- Provide an ordinary setting or documented recovery path so the user cannot permanently lose access to the section.
+- This is a menu-organization/customization feature only. It must not alter, spoof, conceal, or tamper with Minecraft/server anti-cheat telemetry, scans, process/module inspection, packet behavior, or detection mechanisms.
+- Hiding a menu category does **not** disable its modules, remove their code from the client, or guarantee that a server's anti-cheat will not detect active cheat functionality. Users can still be banned for using prohibited features, even if the menu is hidden. Do not market or describe this feature as anti-cheat bypass or ban protection.
+- Consider a separate, explicit disable-all-cheats action if the user wants a genuinely inactive profile; hiding the section alone must never be treated as disabling features.
+- Complexity: low–medium; expected runtime overhead negligible.
+- Status: accepted as #112 with the above scope and limitation. No implementation or anti-cheat compatibility claim is made.
+
+## Audit count update
+
+Decision #112 is accepted as a UI customization feature, not as anti-cheat evasion. The running accepted-feature count is now **63**; **17 additional accepted features** are needed to reach the user's target of 80.
