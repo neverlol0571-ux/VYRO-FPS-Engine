@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Decisions through #45 are recorded below; do not invent decisions for future items.
+- Decisions through #49 are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -157,3 +157,30 @@
 | 45 | Chat Timestamps | Accepted | Other / QoL | Add timestamps to messages in the Minecraft chat. Provide a setting to enable/disable timestamps and configure the time format. Keep the implementation lightweight. |
 
 - Decisions 42–45 were confirmed by the user on 2026-12-25.
+
+
+## Decision 46 — Block Reach Indicator
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 46 | Block Reach Indicator | Rejected | HUD | User declined. Do not add a separate distance indicator for the targeted block. |
+
+## Decision 47 — Inventory Lock
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 47 | Inventory Lock | Accepted | Survival / QoL | Allow the user to lock selected inventory slots. A locked slot must prevent its item from being dropped, including when the slot is in the hotbar (especially to protect a sword from accidental dropping). Apply the protection to the relevant drop actions; ensure the lock is clear and controllable by the user. |
+
+## Decision 48 — Screenshot Manager
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 48 | Screenshot Manager | Rejected | Other / QoL | User declined. Do not add a separate in-client screenshot gallery/manager. |
+
+## Decision 49 — Item Durability Percentage
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 49 | Item Durability Percentage | Accepted | HUD / Survival | Show the exact durability percentage for an item when the player hovers over it in the inventory. Keep it lightweight and readable. |
+
+- Decisions 46–49 were confirmed by the user on 2026-12-25.
