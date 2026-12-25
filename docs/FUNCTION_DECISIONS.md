@@ -1,7 +1,8 @@
-# VYRO FPS Engine — Function Decisions
+# VYRO Client — Function Decisions
 
 > This document is the decision record for the user's requested feature audit. It records accepted, rejected, deferred, and repair-only items so decisions are not lost between development sessions.
 >
+> **Project name:** VYRO Client (formerly VYRO FPS Engine).  
 > **Scope:** Minecraft Java 1.21.11, Fabric, Android / MojoLauncher.
 > **Rule for categories:** Any feature that is a cheat or even resembles a cheat belongs **only** in the **Cheats** category. Do not classify cheat-like features under PvP, PvE, Survival, HUD, or Optimization. PvP/PvE describe legitimate gameplay utility, not a place for cheats.
 
@@ -96,3 +97,10 @@
 | # | Feature | Decision / status | Category | Required notes |
 |---:|---|---|---|---|
 | 36 | World Info HUD | Rejected | Survival / HUD | User does not consider a display for Minecraft time, weather, world day, or time until sunrise/sunset useful enough. Do not add. |
+
+
+## Decision 37 — Chunk Update Prioritizer
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 37 | Chunk Update Prioritizer | Rejected | Optimization | User declined because implementation would be too complex. Do not add. |
