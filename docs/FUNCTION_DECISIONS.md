@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Items 35–38 have not yet been proposed or decided. Do not invent decisions for them.
+- Decisions through #41 are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -110,3 +110,23 @@
 | # | Feature | Decision / status | Category | Required notes |
 |---:|---|---|---|---|
 | 38 | Keystrokes HUD | Accepted with a low-visibility placement/presentation requirement | HUD | Place it in a screen area where it is barely noticeable during ordinary play, without covering important gameplay. It must remain easy to see when the player deliberately looks at it. Use restrained contrast at rest and clear active-key feedback; keep it compact and configurable. |
+
+
+## Decision 39 — Zoom
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 39 | Zoom | Accepted | Other / QoL | Hold the **Z** key to zoom in; zoom is active only while Z is held and returns to normal when released. Keep the implementation lightweight and avoid unnecessary background processing. |
+
+## Decision 40 — Crosshair Customizer
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 40 | Crosshair Customizer | Rejected | HUD | User declined. Do not add custom crosshair shape, size, color, or opacity controls. |
+
+## Decision 41 — Inventory Status HUD
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 41 | Inventory Status HUD | Rejected | HUD / Survival | User declined. Do not add a separate overlay summarizing inventory contents or counts of selected items. |
+
