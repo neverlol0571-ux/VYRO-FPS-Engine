@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Feature decisions through #77 and subsequent clarifications are recorded below; do not invent decisions for future items.
+- Feature decisions through #80 and subsequent clarifications are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -589,3 +589,20 @@ The user rejected Block Contents Inspector. Do not add a separate targeted-block
 ## Audit count update
 
 Decisions #75, #76, and #77 were all rejected. The running accepted-feature count remains **44**; **36 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
+
+
+## Decision 78 — Dedicated Offhand Use (rejected, 2026-12-25)
+
+The user rejected Dedicated Offhand Use. Do not add a separate keybind or feature for explicitly using the offhand item independently of the normal Use key.
+
+## Decision 79 — Statistics Search (rejected, 2026-12-25)
+
+The user rejected Statistics Search. Do not add a search bar or filtering feature to the Minecraft statistics screen.
+
+## Decision 80 — Crafting Grid Tools (rejected, 2026-12-25)
+
+The user rejected Crafting Grid Tools. Do not add crafting-grid clearing, balancing, or pattern-rotation utilities.
+
+## Audit count update
+
+Decisions #78, #79, and #80 were all rejected. The running accepted-feature count remains **44**; **36 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
