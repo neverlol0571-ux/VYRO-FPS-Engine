@@ -1,4 +1,4 @@
-# VYRO FPS Engine
+# VYRO Client
 
 **Android-first Fabric diagnostics and compatibility foundation for Minecraft Java 1.21.11.**
 
