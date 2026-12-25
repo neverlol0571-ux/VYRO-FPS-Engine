@@ -493,9 +493,9 @@ The user rejected Chat Heads. Do not add player-head/avatar icons beside Minecra
 
 The user rejected Paginated Advancements. Do not add a separate paginated/expanded advancements-screen feature based on this proposal.
 
-## New feature proposal — VYRO Client-to-Client Voice Chat (proposed as #66; awaiting user acceptance)
+## Decision 66 — VYRO Client-to-Client Voice Chat (accepted; upstream implementation research pending)
 
-The user proposed a built-in voice-chat feature intended to work between players who both have the same VYRO Client installed. Desired experience: speak with a friend from inside Minecraft, similar in convenience to Discord voice chat, without requiring a VPN. This is a proposal only and is not included in the accepted-feature count until the user explicitly accepts it.
+The user proposed a built-in voice-chat feature intended to work between players who both have the same VYRO Client installed. Desired experience: speak with a friend from inside Minecraft, similar in convenience to Discord voice chat, without requiring a VPN. The user defined this as the desired replacement feature after rejecting the #64 Chat Heads suggestion. Count it as accepted; source selection and technical validation remain pending.
 
 **Required behavior to investigate**
 - Voice communication between consenting players who both run a compatible VYRO Client version.
@@ -523,4 +523,9 @@ A client mod alone cannot guarantee connectivity between two players behind NAT/
 - Simple Voice Chat also has a 1.21.11 Fabric release and a public GitHub repository, but its Modrinth listing is ARR, so do not treat it as an open-source code-reuse candidate without separate permission. Its documented setup requires server-side installation and a UDP voice port.
 - **Key feasibility conclusion:** no VPN can be a design goal, but cannot be guaranteed on every network. A private VYRO call that works independently of the Minecraft server will require a signaling path and usually a reachable voice relay/service, or successful direct peer-to-peer connectivity; NAT/firewalls can prevent direct connections. A dedicated relay avoids requiring the Minecraft server owner to install a voice mod, but introduces hosting, privacy, security, and operating-cost requirements.
 - **Unverified target-device risk:** Android/MojoLauncher microphone capture, audio-device enumeration, and background/permission behavior must be prototyped on the target device before selecting an upstream implementation. Do not assume desktop audio capture support proves Android compatibility.
-- Preliminary recommendation: investigate Plasmo Voice as an LGPL source/reference base, but compare whether its client/server architecture can be adapted lawfully and reliably to the desired independent VYRO friend-call model. No implementation choice or acceptance is made by this research note.
+- Preliminary recommendation: investigate Plasmo Voice as an LGPL source/reference base, but compare whether its client/server architecture can be adapted lawfully and reliably to the desired independent VYRO friend-call model. The user has accepted the feature concept. Plasmo Voice is the leading open-source candidate for further technical review, not yet approved for import; source integration, Android microphone compatibility, and the independent friend-call architecture remain unverified.
+
+
+### Decision 66 acceptance clarification
+
+The user stated that the desired feature is a Discord-like voice chat built into VYRO Client for friends who both have the same VYRO Client installed. This replaces the rejected Chat Heads idea as the new requested capability; it does not reinstate Chat Heads. The user wants communication from inside Minecraft without VPN. The feature is accepted at the product-requirement level, with no-VPN treated as a goal rather than a universal guarantee. The accepted-feature count increases from 41 to **42**; 38 more accepted features are needed to reach 80. Upstream code has not been selected for import and no voice-chat implementation has been built or tested.
