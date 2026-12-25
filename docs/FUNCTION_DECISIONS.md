@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Decisions through #60 are recorded below; do not invent decisions for future items.
+- Feature decisions through #61 and subsequent clarifications are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -331,3 +331,31 @@ The user's preferred technical result is now **one unified VYRO mod/module**, no
 - Make a compatibility plan first; then integrate in coherent batches and run CI.
 - Do not claim that the two implementations are conflict-free until source-level review, build/tests, and in-game verification are complete.
 - The intended deliverable is one VYRO module/feature, not two separately exposed add-ons.
+
+
+## Decision 59 — Binary-only bundled backends and mutually exclusive selection (latest user clarification, 2026-12-25)
+
+The user reports that **both Waylite and WayFinder+ authors have agreed** to the proposed arrangement: VYRO may include/use their original mod JARs as part of the VYRO distribution, while VYRO presents a single navigation feature and ensures that only one of the two implementations is active at a time. The authors do not wish to provide their source code. The user therefore chooses a **binary-only integration**; do not request, decompile, copy, merge, or rewrite their private source code.
+
+**Intended user experience**
+- Present one VYRO navigation/waypoint feature in the VYRO interface.
+- Offer a backend choice: Waylite, WayFinder+, or Off.
+- Enforce mutual exclusion: never initialize/run both waypoint implementations simultaneously.
+- Keep the selected upstream JAR unmodified. Preserve the original project name, author attribution, official project link, version, license text/notices, and any additional conditions supplied by each author.
+- Reconcile overlapping user-facing controls/settings at the VYRO integration layer only where supported; do not patch either upstream JAR.
+- The user wants the active choice to behave as a VYRO feature rather than requiring them to manage two mods manually.
+
+**Permission and provenance requirements**
+- The user reports receiving affirmative replies from both authors, including an explicit “I'm giving permission” from the Waylite author and a follow-up “yes, I agree” from the WayFinder+ author after clarification.
+- Preserve the exact permission messages and, before release, confirm that each author's permission covers redistribution of the original unmodified JAR inside the VYRO package, the intended packaging method, and the target distribution channels. Record any limits, expiry, attribution, or revocation conditions. A general statement of agreement must not be stretched beyond its actual scope.
+- The public project listings currently identify both projects as ARR. Written permission from the relevant rights holders is therefore essential; retain the messages as evidence and follow any conditions exactly.
+- Do not claim VYRO owns the upstream implementations. Attribute each implementation to its original author and identify its version/license/permission basis.
+
+**Technical constraints**
+- Fabric normally discovers mods from its configured mod locations at startup; simply placing a JAR inside another JAR does not automatically make it a loadable nested mod. Investigate supported packaging/loading options and dependencies before choosing the distribution layout.
+- Do not promise safe arbitrary runtime mod unloading. If a backend is loaded by Fabric at startup, switching backends may require a client restart unless that backend exposes a supported safe in-game disable mechanism.
+- Prefer a VYRO selector that chooses exactly one backend before initialization. If switching in-world is not technically supported, explain this clearly and apply the new selection on the next client restart rather than attempting unsafe hot-unloading.
+- Validate dependencies, mixins, registries, keybinds, rendering hooks, Minecraft 1.21.11/Fabric compatibility, and client/server behavior. Run build checks and in-game tests before marking integration complete.
+- Do not decompile or reverse-engineer the binary to recreate private source. Use only supported integration points and the authors' expressly permitted original binaries.
+
+This latest binary-only, mutually exclusive backend plan supersedes the earlier preference to merge both source implementations into one codebase. The desired VYRO-facing experience remains one navigation feature, but the upstream JARs remain separate, unmodified implementations under the VYRO integration layer.
