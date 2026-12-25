@@ -104,3 +104,9 @@
 | # | Feature | Decision / status | Category | Required notes |
 |---:|---|---|---|---|
 | 37 | Chunk Update Prioritizer | Rejected | Optimization | User declined because implementation would be too complex. Do not add. |
+
+## Decision 38 — Keystrokes HUD
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 38 | Keystrokes HUD | Accepted with a low-visibility placement/presentation requirement | HUD | Place it in a screen area where it is barely noticeable during ordinary play, without covering important gameplay. It must remain easy to see when the player deliberately looks at it. Use restrained contrast at rest and clear active-key feedback; keep it compact and configurable. |
