@@ -1335,3 +1335,27 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - #131 SeamlessChunks is only a partial server/network scheduling candidate; it does not prove a client-only chunk processing optimizer.
 - #132 remains a custom-development candidate pending further search.
 - No source has been imported, built, or tested on Android in this batch. Each exact source revision, full dependency graph, license obligations, and mobile compatibility remain to be audited.
+
+
+## Upstream mod research — feature mappings, batch 4 (2026-12-25)
+
+**Scope:** this pass records further source-discovery results for accepted features. Candidates are not approved integrations. Public source and a permissive/compatible license are required; exact revision, full dependency graph, Android/MojoLauncher behavior, and VYRO embedding still need review.
+
+| VYRO feature | Candidate project | License / target evidence | Fit, gaps, and next check |
+|---|---|---|---|
+| #102 Survival Region Builder | Survival Builder — https://www.curseforge.com/minecraft/mc-mods/survival-builder | Project description identifies Fabric 1.20.1; source/license and a 1.21.11 build were not established in this pass | Close functional match for selecting a 3D region, choosing inventory blocks, previewing and placing them in Survival while consuming real materials. The surfaced target is 1.20.1, so it is not an eligible 1.21.11 source yet. Continue searching for a maintained 1.21.11 source/port; do not copy or port without confirming source availability, license, dependencies, and server constraints. |
+| #109 Auto Respawn | Cobblestone Helper Mod — https://github.com/JandBDavenport/Cobblestone-Helper-Mod | Public GitHub source; GPL-3.0; repository describes a Fabric client-side mod for Minecraft 1.21.11 | Partial candidate: includes configurable delayed Auto Respawn, disabled by default. However, the project is tailored to one named server and contains unrelated server-specific features. Inspect only the isolated respawn code and its dependencies; comply with GPL-3.0 if reuse is considered. It is not yet approved for VYRO integration. |
+| #116 Smart Texture Memory Manager | Optis — https://modrinth.com/project/optis | Modrinth lists MIT, Fabric client-side, Minecraft 1.21.11; its description claims Sodium/Iris/ImmediatelyFast test coverage | Strong functional candidate: texture-use tracking, VRAM budget, texture residency management, asynchronous restoration, debug overlay, and protection for critical/atlas textures. Important gate: this pass did not establish the canonical source repository/revision or exact source-to-release correspondence. Do not copy based on the Modrinth page alone. Locate and inspect the actual source and license file, then validate GPU API support and resource lifecycle on Android/MojoLauncher. |
+| #122 Hit Confirmation Indicator | No suitable source candidate confirmed in this pass | — | Searches did not establish a public, license-compatible Fabric 1.21.11 project that reliably distinguishes a registered hit from an attack attempt and supplies the requested visual indicator plus configurable distinctive sound. Continue searching for exact event semantics; otherwise record the gap before any custom implementation decision. |
+| #126 Spawner Activation Visualizer | Spawn Radar — https://modrinth.com/mod/spawn-radar | Modrinth lists MIT; Fabric client-side; Minecraft 1.21.10–1.21.11; source link is provided | Strong partial candidate: scans vanilla spawners, groups them by activation ranges, displays clusters, and can show spawn/mob-cap volumes and activation-region information. Its workflow is scan/farm oriented rather than a minimal live visualizer for one targeted spawner. Inspect the source and isolate only the activation-zone and player-position visualization; avoid unrelated farm/teleport controls. |
+| #128 Auto Fish | AutoFish for Everyone — https://github.com/North-West-Wind/AutoFish | Public GitHub source; GPL-3.0; Gradle properties list Fabric 1.21.11 among configured versions | Alternative source candidate only. It establishes a public GPL-3.0 AutoFish codebase and a 1.21.11 build target, but it does not establish parity with the complete Aoba Auto Fish module requested by the user. The preferred source remains the exact Aoba module and its required supporting classes/dependencies. Compare full behavior and source revisions before considering this alternative; preserve GPL obligations and do not duplicate the existing VYRO module. |
+
+### Batch 4 conclusions and status
+
+- #116 Optis is the strongest new Optimization lead, but its canonical source repository and exact release-to-source mapping remain unverified. It is not yet eligible for copying.
+- #126 Spawn Radar is a strong partial match with MIT and a source link; inspect the exact repository and trim the integration scope to activation visualization only.
+- #109 has a public GPL-3.0 1.21.11 client mod containing configurable Auto Respawn, but its server-specific design makes it a partial candidate.
+- #128 has a separate public GPL-3.0 AutoFish source with 1.21.11 configured, but it is not a substitute for the requested complete Aoba module until feature parity is checked.
+- #102 still lacks a verified 1.21.11-compatible open-source source candidate; the surfaced Survival Builder description targets 1.20.1.
+- #122 remains without a verified source match in this pass.
+- No source was imported, built, or tested on Android. No feature is marked implemented or integration-ready by this research batch.
