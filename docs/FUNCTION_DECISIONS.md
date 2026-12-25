@@ -440,3 +440,46 @@ Research sources:
 - 1.21.11 Fabric release: https://modrinth.com/plugin/velorise-simple-map/version/vkfY5P61
 
 The user selected this project as the upstream basis. This is a source-selection decision only: no upstream source has yet been copied into VYRO, no JAR has been committed, and no integration/build/device test is claimed.
+
+
+## Decision 62 — Inventory Sorting (accepted; reuse an open-source implementation, 2026-12-25)
+
+The user accepted Inventory Sorting and explicitly asked VYRO to find and use an existing implementation with publicly available source code rather than writing the feature from scratch.
+
+**Preferred upstream candidate**
+- Project: Inventory Sorting by Kyrptonaught.
+- Modrinth release: https://modrinth.com/mod/inventory-sorting/version/2.1.2%2Bfabric-1.21.11
+- Version: 2.1.2 for Fabric 1.21.11.
+- License listing: MIT.
+- The release listing describes support for Minecraft 1.21.11 and Fabric, with Fabric API and Cloth Config API required; Mod Menu is optional.
+- Before importing, locate and inspect the canonical source repository and exact tag/commit, read its LICENSE and notices, inspect dependencies and code, and verify that the source matches this exact release. Preserve MIT copyright/license notices and upstream attribution.
+- Integrate the sorting capability as a VYRO Client feature with Russian UI and an individual VYRO enable/disable control where technically supported; do not expose a separately managed add-on in the normal VYRO workflow.
+- Audit actual behavior and avoid unintended movement of protected/locked slots, equipped items, or items under cursor. Check interaction with existing Inventory Lock (#47) and Auto Tool Switch (#34); do not silently override their behavior.
+- Do not claim source integration, build success, or in-game testing until those steps have actually happened.
+
+**Research reference**
+- Modrinth 1.21.11 Fabric release and MIT listing: https://modrinth.com/mod/inventory-sorting/version/2.1.2%2Bfabric-1.21.11
+
+## Decision 63 — Advanced Mouse Tweaks (accepted; reuse an open-source implementation, 2026-12-25)
+
+The user accepted Advanced Mouse Tweaks and explicitly asked VYRO to find and use an existing implementation with publicly available source code rather than writing the feature from scratch.
+
+**Selected upstream candidate**
+- Project: Mouse Tweaks by YaLTeR and contributors.
+- Source project: https://github.com/YaLTeR/MouseTweaks
+- Modrinth 1.21.11 Fabric release: https://modrinth.com/mod/mouse-tweaks/version/i1duwnJl
+- Version: 2.30 for Fabric / Minecraft 1.21.11.
+- License listing: BSD-3-Clause.
+- The upstream description documents improved right-click dragging, two left-click dragging modes, and quick item movement using the scroll wheel. A sources JAR is listed for this exact release.
+- Before importing, inspect the canonical repository, exact source revision corresponding to 2.30, BSD-3-Clause LICENSE and notices, dependencies, mixins, and behavior. Preserve copyright/license notices and attribution.
+- Integrate as a VYRO Client feature with Russian-facing settings/text and a VYRO enable/disable control where technically supported; do not expose a separately managed add-on in the normal VYRO workflow.
+- Test interactions with containers, cursor-held stacks, touch/mobile input, Inventory Sorting (#62), Inventory Lock (#47), and server-side inventory rules. Ensure no item duplication/loss or unintended transfers; do not claim server bypasses.
+- Do not claim source integration, build success, or in-game testing until those steps have actually happened.
+
+**Research reference**
+- Modrinth exact 1.21.11 Fabric release, BSD-3-Clause, and sources JAR listing: https://modrinth.com/mod/mouse-tweaks/version/i1duwnJl
+- Canonical source repository: https://github.com/YaLTeR/MouseTweaks
+
+## Audit count update
+
+Decisions #62 and #63 are accepted. The running accepted-feature count is now **41** (previously 39); **39 additional accepted features** are needed to reach the user's target of 80. These are accepted feature decisions, not claims that the implementations are already integrated or tested.
