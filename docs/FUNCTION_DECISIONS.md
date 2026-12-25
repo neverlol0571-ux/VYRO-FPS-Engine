@@ -78,7 +78,7 @@
 - Do not claim FPS improvements without repeatable on-device measurements.
 - Do not deliver intermediate JARs unless the user explicitly asks.
 - Do not mark a feature complete until the relevant checks are done. The user must be able to test the final build in MojoLauncher.
-- Decisions through #41 are recorded below; do not invent decisions for future items.
+- Decisions through #45 are recorded below; do not invent decisions for future items.
 
 ## Audit history
 
@@ -130,3 +130,30 @@
 |---:|---|---|---|---|
 | 41 | Inventory Status HUD | Rejected | HUD / Survival | User declined. Do not add a separate overlay summarizing inventory contents or counts of selected items. |
 
+
+
+## Decision 42 — Totem Counter
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 42 | Totem Counter | Rejected | Survival | User declined. Do not add a HUD counter for totems in the inventory or offhand. |
+
+## Decision 43 — Item Cooldown HUD
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 43 | Item Cooldown HUD | Rejected | HUD | User declined. Do not add a separate display for item cooldown timers. |
+
+## Decision 44 — Auto Reconnect
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 44 | Auto Reconnect | Rejected | Other / QoL | User declined. Do not add automatic server reconnection after disconnects. |
+
+## Decision 45 — Chat Timestamps
+
+| # | Feature | Decision / status | Category | Required notes |
+|---:|---|---|---|---|
+| 45 | Chat Timestamps | Accepted | Other / QoL | Add timestamps to messages in the Minecraft chat. Provide a setting to enable/disable timestamps and configure the time format. Keep the implementation lightweight. |
+
+- Decisions 42–45 were confirmed by the user on 2026-12-25.
