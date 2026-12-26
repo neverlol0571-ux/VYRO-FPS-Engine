@@ -1826,3 +1826,9 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - Existing records from older versions intentionally do not inherit the old single `available` flag: their multiplayer counter availability starts false until the corresponding statistic is freshly synchronized. This avoids treating historical values as freshly confirmed after upgrade.
 - Code commits: `18d29a359b2ec1da2ef213e24c1510e91305b9c2` and `3db77a6ebbf046eae77dd04e921ae0cf72f171bd`.
 - Validation pending: run the pinned Minecraft 1.21.11/Fabric build and tests, then inspect the produced artifact. Runtime testing against packets containing partial stat sets and servers that omit statistics is still required.
+
+
+#### Statistics current-session consistency
+- Follow-up review found that the live session display used the full monotonic interval since session start, while accumulated playtime caps each tick gap at five seconds to avoid counting long application/device suspensions. Those values could diverge after a long pause.
+- Changed the live session display to derive from the same capped per-tick deltas as total playtime. The current partial tick is included with the same five-second cap; session accumulation resets on target changes and closes with the final capped delta.
+- Added a unit test confirming current-session and total-time accounting use identical pause handling. Build verification is pending; runtime persistence and Android suspend/resume behavior still require in-game testing.
