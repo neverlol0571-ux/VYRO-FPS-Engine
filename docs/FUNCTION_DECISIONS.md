@@ -1712,3 +1712,9 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - Post-implementation review: the overview uses the already accumulated playtime counter directly (the live session timer is displayed separately), preventing the current session from being double-counted. The activity timestamp is labelled as last activity, not last login.
 
 - Build feedback from run 51878120171 identified one compile error: the configured Yarn 1.21.11 `GameVersion` type does not expose `getName()` in this mapping set. Replaced that call with the public `MinecraftClient.getGameVersion()` accessor; rebuild queued on the follow-up commit.
+
+
+#### Statistics follow-up — session boundary accounting
+- Fixed the final partial tick being omitted from accumulated playtime when leaving a server/world, switching targets, or shutting down.
+- If a world/server identity cannot be resolved during a client tick, close and persist the previous session instead of leaving it active and potentially counting a disconnected gap.
+- Rebuild and runtime verification required; no device test is implied by source changes.

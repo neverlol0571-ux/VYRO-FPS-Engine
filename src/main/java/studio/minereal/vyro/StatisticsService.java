@@ -43,7 +43,7 @@ public final class StatisticsService {
     public static void tick(MinecraftClient client) {
         if (client.player == null || client.world == null) { closeSession(); return; }
         Target target = resolve(client);
-        if (target == null) return;
+        if (target == null) { closeSession(); return; }
         long now = System.currentTimeMillis();
         if (!target.key.equals(activeKey)) {
             closeSession();
@@ -133,7 +133,19 @@ public final class StatisticsService {
     }
     private static String trim(String s,int n) { if(s==null||s.isBlank()) return "—"; return s.length()<=n?s:s.substring(0,n-1)+"…"; }
     public static void shutdown() { closeSession(); }
-    private static void closeSession() { if(activeKey!=null) save(); activeKey=null; lastTick=0; sessionStart=0; }
+    private static void closeSession() {
+        if (activeKey != null) {
+            Record current = RECORDS.get(activeKey);
+            long now = System.currentTimeMillis();
+            if (current != null && lastTick > 0) {
+                current.playTime += Math.max(0L, Math.min(5000L, now - lastTick));
+            }
+            save();
+        }
+        activeKey = null;
+        lastTick = 0;
+        sessionStart = 0;
+    }
 
     private static void save() {
         if (!writable || file == null) return;
