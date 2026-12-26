@@ -89,7 +89,7 @@ public final class StatisticsScreen extends Screen {
             MinecraftClient.getInstance().setScreen(parent);
             return true;
         }
-        int visible = Math.max(1, (height - LIST_TOP - 28) / 12);
+        int visible = visibleRows();
         int maxScroll = Math.max(0, StatisticsService.displayLines(MinecraftClient.getInstance()).length - visible);
         if (key == GLFW.GLFW_KEY_HOME || key == GLFW.GLFW_KEY_END
             || key == GLFW.GLFW_KEY_PAGE_UP || key == GLFW.GLFW_KEY_PAGE_DOWN
