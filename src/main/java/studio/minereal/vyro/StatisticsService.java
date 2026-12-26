@@ -182,7 +182,7 @@ public final class StatisticsService {
             if (c.isInSingleplayer() && c.getServer() != null) {
                 Path root = c.getServer().getSavePath(WorldSavePath.ROOT).toAbsolutePath().normalize();
                 Path n = root.getFileName();
-                return new Target("sp:" + hash("world:" + root), "Мир", n == null ? "Одиночный мир" : n.toString(), "");
+                return new Target("sp:" + hash("world:" + root + "|player:" + c.player.getUuidAsString()), "Мир", n == null ? "Одиночный мир" : n.toString(), "");
             }
             var s = c.getCurrentServerEntry();
             if (s == null && c.getNetworkHandler() != null) {
@@ -190,7 +190,7 @@ public final class StatisticsService {
             }
             if (s != null && s.address != null && !s.address.isBlank()) {
                 String address = s.address.trim().toLowerCase(Locale.ROOT);
-                return new Target("mp:" + hash("server:" + address), "Сервер",
+                return new Target("mp:" + hash("server:" + address + "|player:" + c.player.getUuidAsString()), "Сервер",
                     s.name == null || s.name.isBlank() ? s.address : s.name, s.address);
             }
         } catch (Exception e) { VyroFpsEngine.LOGGER.warn("Could not resolve statistics target", e); }
