@@ -212,8 +212,7 @@ public final class StatisticsService {
     private static void closeSession() {
         if (activeKey != null) {
             Record current = RECORDS.get(activeKey);
-            long now = System.currentTimeMillis();
-            if (current != null && lastTickNanos > 0) {
+            if (current != null) {
                 current.playTime += StatisticsTime.cappedElapsedMillis(System.nanoTime(), lastTickNanos);
             }
             save();
