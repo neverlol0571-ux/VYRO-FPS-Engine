@@ -23,7 +23,7 @@ public final class StatisticsService {
     private static final Map<String, Record> RECORDS = new LinkedHashMap<>();
     private static Path file;
     private static String activeKey;
-    private static long lastTickNanos, sessionStart, lastSave;
+    private static long lastTickNanos, sessionStartNanos, lastSave;
     private static boolean writable = true;
 
     private StatisticsService() {}
@@ -90,7 +90,7 @@ public final class StatisticsService {
         if (!target.key.equals(activeKey)) {
             closeSession();
             activeKey = target.key;
-            sessionStart = now;
+            sessionStartNanos = nowNanos;
             lastTickNanos = nowNanos;
             Record started = RECORDS.computeIfAbsent(target.key, k -> new Record());
             started.sessions++;
@@ -165,7 +165,7 @@ public final class StatisticsService {
         Target t = c.player == null || c.world == null ? null : resolve(c);
         Record r = t == null ? null : RECORDS.get(t.key);
         if (r == null) return new String[]{"Войди в сервер или одиночный мир.", "Каждый мир и сервер хранится отдельно.", "Данные сохраняются локально."};
-        long session = t.key.equals(activeKey) && sessionStart > 0 ? Math.max(0L, System.currentTimeMillis() - sessionStart) : 0L;
+        long session = t.key.equals(activeKey) ? StatisticsTime.elapsedMillis(System.nanoTime(), sessionStartNanos) : 0L;
         return new String[]{
             "Цель: " + trim(r.name, 38), "Ник: " + trim(r.nickname, 38),
             "Время всего: " + duration(r.playTime), "Текущая сессия: " + duration(session), "Сессий: " + r.sessions,
@@ -219,7 +219,7 @@ public final class StatisticsService {
         }
         activeKey = null;
         lastTickNanos = 0;
-        sessionStart = 0;
+        sessionStartNanos = 0;
     }
 
     private static void save() {
