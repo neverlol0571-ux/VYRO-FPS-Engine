@@ -92,6 +92,7 @@ public final class StatisticsService {
             activeKey = target.key;
             sessionPlayTimeMillis = 0L;
             lastTickNanos = nowNanos;
+            migrateLegacyRecord(target);
             Record started = RECORDS.computeIfAbsent(target.key, k -> new Record());
             started.sessions++;
             if (!client.isInSingleplayer()) {
@@ -183,10 +184,13 @@ public final class StatisticsService {
 
     private static Target resolve(MinecraftClient c) {
         try {
+            String uuid = c.player.getUuidAsString();
             if (c.isInSingleplayer() && c.getServer() != null) {
                 Path root = c.getServer().getSavePath(WorldSavePath.ROOT).toAbsolutePath().normalize();
                 Path n = root.getFileName();
-                return new Target("sp:" + hash("world:" + root + "|player:" + c.player.getUuidAsString()), "Мир", n == null ? "Одиночный мир" : n.toString(), "");
+                String legacyKey = "sp:" + hash("world:" + root);
+                return new Target("sp:" + hash("world:" + root + "|player:" + uuid), legacyKey, uuid,
+                    "Мир", n == null ? "Одиночный мир" : n.toString(), "");
             }
             var s = c.getCurrentServerEntry();
             if (s == null && c.getNetworkHandler() != null) {
@@ -194,11 +198,27 @@ public final class StatisticsService {
             }
             if (s != null && s.address != null && !s.address.isBlank()) {
                 String address = s.address.trim().toLowerCase(Locale.ROOT);
-                return new Target("mp:" + hash("server:" + address + "|player:" + c.player.getUuidAsString()), "Сервер",
-                    s.name == null || s.name.isBlank() ? s.address : s.name, s.address);
+                String legacyKey = "mp:" + hash("server:" + address);
+                return new Target("mp:" + hash("server:" + address + "|player:" + uuid), legacyKey, uuid,
+                    "Сервер", s.name == null || s.name.isBlank() ? s.address : s.name, s.address);
             }
         } catch (Exception e) { VyroFpsEngine.LOGGER.warn("Could not resolve statistics target", e); }
         return null;
+    }
+
+    /**
+     * Older VYRO builds keyed records only by world/server. Migrate only when
+     * the stored UUID matches the active profile; ambiguous legacy records are
+     * deliberately retained instead of being assigned to the wrong player.
+     */
+    private static void migrateLegacyRecord(Target target) {
+        if (RECORDS.containsKey(target.key) || target.legacyKey == null) return;
+        Record legacy = RECORDS.get(target.legacyKey);
+        if (legacy == null || !target.uuid.equals(legacy.uuid)) return;
+        RECORDS.remove(target.legacyKey);
+        RECORDS.put(target.key, legacy);
+        VyroFpsEngine.LOGGER.info("Migrated legacy statistics record for {}", target.name);
+        save();
     }
 
     private static String hash(String value) {
@@ -239,7 +259,7 @@ public final class StatisticsService {
         } catch(IOException e) { VyroFpsEngine.LOGGER.warn("Could not save VYRO statistics",e); }
     }
 
-    private record Target(String key,String type,String name,String address) {}
+    private record Target(String key,String legacyKey,String uuid,String type,String name,String address) {}
     private static final class Record {
         String type="",name="",address="",nickname="",uuid="",version="",mode="—",dimension="—",source="недоступно";
         long playTime,lastPlayed; int sessions,deaths,mobKills,playerKills;
