@@ -1804,3 +1804,11 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - The runtime intentionally releases the reserved memory immediately after that callback returns on its worker thread. The test therefore raced the callback latch against the following accounting operation; this was a test synchronization issue, not a reported production-code failure.
 - Updated `VnaeAiRuntimeTest.idleCloseDisposesModelOffCallerThreadAndReleasesBudget` to wait (with a bounded two-second deadline) for the asynchronous budget release before asserting zero. Model disposal must still occur off the caller/client thread.
 - Test-only commit: `c01fefb078513b919361929ecf9a16fefc9941bf`. The follow-up CI run must confirm the fix; no successful rerun is claimed yet.
+
+#### Statistics packet subset handling — per-counter availability
+- Static audit found that the multiplayer callback marked deaths, mob kills, and player kills available after any statistics packet, even when that packet contained only an unrelated or partial set of statistic keys. This could expose a stale or default value as if the server had just supplied it.
+- The post-vanilla callback now passes the actual `StatisticsS2CPacket` to `StatisticsService`. Each tracked counter is updated and marked available only when its exact `Stat<?> ` key is present in that packet; absent counters retain their previous persisted value but remain unavailable until their own key is received in the current connection.
+- Singleplayer continues to read the complete local StatHandler snapshot. On multiplayer reconnect, all three per-counter availability flags are reset. The combined kill total is shown only after both mob-kill and player-kill values have been received.
+- Existing records from older versions intentionally do not inherit the old single `available` flag: their multiplayer counter availability starts false until the corresponding statistic is freshly synchronized. This avoids treating historical values as freshly confirmed after upgrade.
+- Code commits: `18d29a359b2ec1da2ef213e24c1510e91305b9c2` and `3db77a6ebbf046eae77dd04e921ae0cf72f171bd`.
+- Validation pending: run the pinned Minecraft 1.21.11/Fabric build and tests, then inspect the produced artifact. Runtime testing against packets containing partial stat sets and servers that omit statistics is still required.
