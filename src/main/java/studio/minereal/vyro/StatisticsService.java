@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.SharedConstants;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.stat.Stat;
 import net.minecraft.stat.Stats;
@@ -61,7 +60,7 @@ public final class StatisticsService {
         r.type = target.type; r.name = target.name; r.address = target.address;
         r.nickname = client.player.getName().getString();
         r.uuid = client.player.getUuidAsString();
-        r.version = SharedConstants.getGameVersion().getName();
+        r.version = client.getGameVersion();
         r.mode = client.interactionManager == null ? "—" : String.valueOf(client.interactionManager.getCurrentGameMode());
         r.dimension = client.world.getRegistryKey().getValue().toString();
         r.lastPlayed = now;

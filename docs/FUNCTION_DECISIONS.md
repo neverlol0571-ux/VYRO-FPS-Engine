@@ -1710,3 +1710,5 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - Validation status: source changes committed; compilation and runtime behavior are not yet verified. Follow-up tests must cover separate worlds/servers, reconnect persistence, server stat availability and shutdown flushing.
 
 - Post-implementation review: the overview uses the already accumulated playtime counter directly (the live session timer is displayed separately), preventing the current session from being double-counted. The activity timestamp is labelled as last activity, not last login.
+
+- Build feedback from run 51878120171 identified one compile error: the configured Yarn 1.21.11 `GameVersion` type does not expose `getName()` in this mapping set. Replaced that call with the public `MinecraftClient.getGameVersion()` accessor; rebuild queued on the follow-up commit.
