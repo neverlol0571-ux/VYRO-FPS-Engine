@@ -1708,3 +1708,5 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - Added client-tick session accounting and shutdown flushing. Singleplayer reads the local vanilla stat handler; multiplayer values are accepted only after vanilla processes a statistics packet. The mixin injects at TAIL and does not replace or cancel vanilla handling.
 - Writes use a sibling temporary file and atomic replacement where supported. If an existing statistics file cannot be parsed, writes are disabled to preserve it.
 - Validation status: source changes committed; compilation and runtime behavior are not yet verified. Follow-up tests must cover separate worlds/servers, reconnect persistence, server stat availability and shutdown flushing.
+
+- Post-implementation review: the overview uses the already accumulated playtime counter directly (the live session timer is displayed separately), preventing the current session from being double-counted. The activity timestamp is labelled as last activity, not last login.

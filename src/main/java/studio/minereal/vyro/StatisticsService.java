@@ -96,13 +96,13 @@ public final class StatisticsService {
         long session = t.key.equals(activeKey) && sessionStart > 0 ? Math.max(0L, System.currentTimeMillis() - sessionStart) : 0L;
         return new String[]{
             "Цель: " + trim(r.name, 38), "Ник: " + trim(r.nickname, 38), "UUID: " + trim(r.uuid, 38),
-            "Время всего: " + duration(r.playTime + session), "Текущая сессия: " + duration(session), "Сессий: " + r.sessions,
+            "Время всего: " + duration(r.playTime), "Текущая сессия: " + duration(session), "Сессий: " + r.sessions,
             "Убийства мобов: " + (r.available ? r.mobKills : "недоступно"),
             "Убийства игроков: " + (r.available ? r.playerKills : "недоступно"),
             "Всего убийств: " + (r.available ? r.mobKills + r.playerKills : "недоступно"),
             "Смерти: " + (r.available ? r.deaths : "недоступно"), "Версия: " + r.version,
             "Режим: " + r.mode, "Измерение: " + trim(r.dimension, 38),
-            "Последний вход: " + date(r.lastPlayed), "Источник: " + (r.available ? r.source : "статистика не получена")
+            "Последняя активность: " + date(r.lastPlayed), "Источник: " + (r.available ? r.source : "статистика не получена")
         };
     }
 
