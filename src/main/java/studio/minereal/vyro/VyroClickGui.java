@@ -100,6 +100,7 @@ public final class VyroClickGui implements ClientModInitializer {
         add("quick_profiles", "Интерфейс", "Quick Profiles", "Переключает профили PvP, PvE и Survival.", true);
         add("module_search", "Интерфейс", "Module Search", "Ищет функции по названию, описанию и категории прямо в меню.", true);
         add("minimal_hud", "Интерфейс", "Minimal HUD", "Скрывает второстепенные панели VYRO, сохраняя FPS и стандартный HUD Minecraft.", true);
+        add("statistics", "Интерфейс", "Статистика", "Открывает отдельную статистику текущего сервера или мира.", true);
 
         add("smart_fps", "Производительность", "Smart FPS Control", "Собирает время кадров, адаптирует бюджет фоновых задач и предлагает обратимые настройки.", true);
         add("freeze_monitor", "Производительность", "Freeze Monitor", "Показывает статистику длинных кадров и микрофризов в HUD.", true);
@@ -1085,7 +1086,7 @@ public final class VyroClickGui implements ClientModInitializer {
         private static boolean isActionFeature(String id) {
             return "module_search".equals(id) || "keybind_manager".equals(id)
                 || "quick_profiles".equals(id) || "hud_scale".equals(id)
-                || "hud_editor".equals(id) || "diagnostics".equals(id);
+                || "hud_editor".equals(id) || "diagnostics".equals(id) || "statistics".equals(id);
         }
 
         private List<Feature> filteredFeatures() {
@@ -1292,6 +1293,10 @@ public final class VyroClickGui implements ClientModInitializer {
                     }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "diagnostics".equals(feature.id)) {
                         MinecraftClient.getInstance().setScreen(new DiagnosticsScreen());
+                        return true;
+                    }
+                    if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "statistics".equals(feature.id)) {
+                        MinecraftClient.getInstance().setScreen(new StatisticsScreen(this));
                         return true;
                     }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && feature.implemented)

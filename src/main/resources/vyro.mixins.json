@@ -4,10 +4,6 @@
   "package": "studio.minereal.vyro.mixin",
   "compatibilityLevel": "JAVA_21",
   "refmap": "vyro-fps-engine-refmap.json",
-  "client": [
-    "AutoFishPacketMixin"
-  ],
-  "injectors": {
-    "defaultRequire": 1
-  }
+  "client": ["AutoFishPacketMixin", "StatisticsPacketMixin"],
+  "injectors": {"defaultRequire": 1}
 }

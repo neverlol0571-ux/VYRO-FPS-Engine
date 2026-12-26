@@ -1700,3 +1700,11 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - **Persistence design note:** the earlier approved requirement calls for local JSON records. Use Gson (already available transitively with Minecraft) with an explicit schema version, write to a sibling temporary file and replace the previous file atomically where supported. Do not silently fall back to mixing records if a save fails; surface a log warning and preserve the last valid file.
 - **Sources:** Yarn 1.21.11+build.6 API pages for `StatisticsS2CPacket`, `ClientPlayNetworkHandler`, `Stats`, `StatType`, `StatHandler`, and `ClientPlayerEntity.getStatHandler`.
 - **Status:** exact API and UI integration points verified; no VYRO code changed, no build or runtime test performed. Implementation remains pending.
+
+### Decision 149 — Statistics implementation package 1
+
+- Added a dedicated Статистика action in the existing Интерфейс category and a separate screen with the current target's playtime, session duration, session count, nickname/UUID, game version, mode, dimension, last activity, kills and deaths.
+- Added local JSON persistence. Multiplayer records use normalized connection addresses; singleplayer records use the integrated world's save path. These namespaces remain distinct and are never aggregated.
+- Added client-tick session accounting and shutdown flushing. Singleplayer reads the local vanilla stat handler; multiplayer values are accepted only after vanilla processes a statistics packet. The mixin injects at TAIL and does not replace or cancel vanilla handling.
+- Writes use a sibling temporary file and atomic replacement where supported. If an existing statistics file cannot be parsed, writes are disabled to preserve it.
+- Validation status: source changes committed; compilation and runtime behavior are not yet verified. Follow-up tests must cover separate worlds/servers, reconnect persistence, server stat availability and shutdown flushing.

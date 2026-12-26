@@ -89,6 +89,9 @@ public final class VyroFpsEngine implements ClientModInitializer {
             return;
         }
         initialized = true;
+        StatisticsService.initialize();
+        ClientTickEvents.END_CLIENT_TICK.register(StatisticsService::tick);
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> StatisticsService.shutdown());
         LOGGER.info("VYRO FPS Engine {} starting (client-only)", getVersion());
         refreshModInventory();
         logPlatformProfile();
