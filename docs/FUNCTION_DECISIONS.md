@@ -1788,3 +1788,11 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - Static review found that the persisted `available` flag could survive disconnect/reconnect. On a server that had not yet sent a new statistics packet, the screen could present old saved counters as current.
 - When a new multiplayer session starts, its record is now marked unavailable with source `ожидание статистики сервера`. The existing post-vanilla `onStatistics` hook restores availability only after a fresh server statistics packet is processed. Singleplayer continues to read local StatHandler values each tick.
 - Code commit: `348628e71e2fdef8cedb6b9733b10be4e57ff233`. Build verification pending; reconnect behavior still requires live server testing.
+
+
+
+#### Statistics reconnect freshness — build verification
+- The reconnect-freshness implementation from code commit `348628e71e2fdef8cedb6b9733b10be4e57ff233` is included in the branch tree built by GitHub Actions run `51880606825` (Build #530), which completed successfully for head `788cfe27dbb6c9379f1f3367bba2cf8c873d939f`.
+- All workflow job steps completed successfully, including **Build mod** and **Upload mod JAR**. Artifact `vyro-fps-engine` was published (ID `17885502644`, 381,876 bytes; archive digest `sha256:a91363637aa24b19acb4d1959abe11a5858a6001a5b09effafa33297d9f0d468`).
+- Lifecycle wiring was rechecked: StatisticsService initializes during client initialization, ticks at END_CLIENT_TICK, and saves during CLIENT_STOPPING. The separate Statistics screen is connected from the VYRO interface.
+- This verifies compilation and artifact publication for the current branch tree, not in-game behavior. Singleplayer/server switching, live multiplayer stat packets, persistence after relaunch, compact-screen behavior, and POCO X8/MojoLauncher compatibility still require runtime testing.
