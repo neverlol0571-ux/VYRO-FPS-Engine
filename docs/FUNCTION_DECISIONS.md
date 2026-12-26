@@ -1639,6 +1639,14 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - No source has been imported, modified, built, or tested for Decision 149. The feature is accepted/planned, not implemented or verified in-game.
 
 
+### Decision 149 — playtime clock hardening
+
+- Replaced wall-clock elapsed-time measurement with `System.nanoTime()` for playtime deltas. Calendar time remains in use only for the human-readable last-activity timestamp.
+- Added a small pure helper that converts monotonic deltas to milliseconds and retains the existing five-second cap per tick interval, preventing system clock changes from producing negative or inflated playtime.
+- Added unit tests for normal elapsed intervals, long-pause capping, and non-positive intervals.
+- The close-session path does not assume the monotonic clock's arbitrary origin is positive.
+- Build and tests for this change are pending.
+
 ### Decision 149 — identity isolation audit
 
 - Fixed a mismatch between the accepted identity requirement and the first implementation: statistics record keys now combine the normalized singleplayer world-save identity or multiplayer server address with the current player's Minecraft UUID. This prevents different player profiles on the same server/world from sharing one record, while keeping nickname changes from splitting records when the UUID is stable.
