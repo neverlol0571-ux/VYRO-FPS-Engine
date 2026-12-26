@@ -1796,3 +1796,11 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - All workflow job steps completed successfully, including **Build mod** and **Upload mod JAR**. Artifact `vyro-fps-engine` was published (ID `17885502644`, 381,876 bytes; archive digest `sha256:a91363637aa24b19acb4d1959abe11a5858a6001a5b09effafa33297d9f0d468`).
 - Lifecycle wiring was rechecked: StatisticsService initializes during client initialization, ticks at END_CLIENT_TICK, and saves during CLIENT_STOPPING. The separate Statistics screen is connected from the VYRO interface.
 - This verifies compilation and artifact publication for the current branch tree, not in-game behavior. Singleplayer/server switching, live multiplayer stat packets, persistence after relaunch, compact-screen behavior, and POCO X8/MojoLauncher compatibility still require runtime testing.
+
+
+
+#### CI test race — asynchronous model memory release
+- Build #531 reached compilation, JAR remapping, and the test task; it failed because one existing VNAE runtime test asserted the memory budget was zero immediately after a latch signalled from inside the model's `close()` callback.
+- The runtime intentionally releases the reserved memory immediately after that callback returns on its worker thread. The test therefore raced the callback latch against the following accounting operation; this was a test synchronization issue, not a reported production-code failure.
+- Updated `VnaeAiRuntimeTest.idleCloseDisposesModelOffCallerThreadAndReleasesBudget` to wait (with a bounded two-second deadline) for the asynchronous budget release before asserting zero. Model disposal must still occur off the caller/client thread.
+- Test-only commit: `c01fefb078513b919361929ecf9a16fefc9941bf`. The follow-up CI run must confirm the fix; no successful rerun is claimed yet.
