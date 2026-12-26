@@ -23,7 +23,7 @@ public final class StatisticsService {
     private static final Map<String, Record> RECORDS = new LinkedHashMap<>();
     private static Path file;
     private static String activeKey;
-    private static long lastTick, sessionStart, lastSave;
+    private static long lastTickNanos, sessionStart, lastSave;
     private static boolean writable = true;
 
     private StatisticsService() {}
@@ -86,11 +86,12 @@ public final class StatisticsService {
         Target target = resolve(client);
         if (target == null) { closeSession(); return; }
         long now = System.currentTimeMillis();
+        long nowNanos = System.nanoTime();
         if (!target.key.equals(activeKey)) {
             closeSession();
             activeKey = target.key;
             sessionStart = now;
-            lastTick = now;
+            lastTickNanos = nowNanos;
             Record started = RECORDS.computeIfAbsent(target.key, k -> new Record());
             started.sessions++;
             if (!client.isInSingleplayer()) {
@@ -101,8 +102,8 @@ public final class StatisticsService {
             }
         } else {
             Record current = RECORDS.get(target.key);
-            current.playTime += Math.max(0L, Math.min(5000L, now - lastTick));
-            lastTick = now;
+            current.playTime += StatisticsTime.cappedElapsedMillis(nowNanos, lastTickNanos);
+            lastTickNanos = nowNanos;
         }
         Record r = RECORDS.get(target.key);
         r.type = target.type; r.name = target.name; r.address = target.address;
@@ -212,13 +213,13 @@ public final class StatisticsService {
         if (activeKey != null) {
             Record current = RECORDS.get(activeKey);
             long now = System.currentTimeMillis();
-            if (current != null && lastTick > 0) {
-                current.playTime += Math.max(0L, Math.min(5000L, now - lastTick));
+            if (current != null && lastTickNanos > 0) {
+                current.playTime += StatisticsTime.cappedElapsedMillis(System.nanoTime(), lastTickNanos);
             }
             save();
         }
         activeKey = null;
-        lastTick = 0;
+        lastTickNanos = 0;
         sessionStart = 0;
     }
 
