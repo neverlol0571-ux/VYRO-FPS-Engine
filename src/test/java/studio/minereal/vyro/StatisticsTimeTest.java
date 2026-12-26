@@ -16,13 +16,15 @@ class StatisticsTimeTest {
     }
 
     @Test
-    void measuresWholeSessionWithoutApplyingTickCap() {
-        assertEquals(120_000L, StatisticsTime.elapsedMillis(123_000_000_000L, 3_000_000_000L));
+    void currentSessionUsesSameCappedAccountingAsTotalPlaytime() {
+        assertEquals(125_000L,
+            StatisticsTime.sessionElapsedMillis(120_000L, 8_000_000_000L, 2_000_000_000L));
+        assertEquals(125_000L,
+            StatisticsTime.sessionElapsedMillis(120_000L, 20_000_000_000L, 1_000_000_000L));
     }
 
     @Test
     void ignoresNonPositiveElapsedIntervals() {
-        assertEquals(0L, StatisticsTime.elapsedMillis(1_000L, 2_000L));
         assertEquals(0L, StatisticsTime.cappedElapsedMillis(1_000L, 2_000L));
         assertEquals(0L, StatisticsTime.cappedElapsedMillis(2_000L, 2_000L));
     }
