@@ -1731,3 +1731,12 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - Reworked the dedicated Statistics screen to fit short Android/launcher GUI viewports: the list is now clipped and scrollable with mouse wheel and keyboard navigation (arrows, Page Up/Down, Home/End).
 - Removed the raw player UUID from visible UI; UUID remains stored internally as metadata, while the screen displays the requested current nickname.
 - Build and runtime verification required for this UI change.
+
+
+#### Statistics UI build verification — responsive screen
+- Commit: `251aab5e4e5033b87939fa760bcf979af1ddfa08`.
+- GitHub Actions run `51879111852` completed successfully; all steps passed, including `Build mod` and `Upload mod JAR`: https://github.com/neverlol0571-ux/VYRO-FPS-Engine/actions/runs/51879111852.
+- Artifact `vyro-fps-engine` (ID `17885465590`, 380,408 bytes) downloaded and inspected. JAR: `vyro-fps-engine-0.2.0.jar`; SHA-256: `ddd57ec7c6f6410c9387f0d91a61ab02bd1e73e01a60fada4ba12b34bfce59fd`.
+- Confirmed JAR contains StatisticsScreen, StatisticsService, StatisticsPacketMixin, mixin refmap and Fabric metadata. Bytecode inspection confirms the screen overrides the mouse-scroll and key handlers. Sources JAR contains corresponding Java sources (Loom remaps source names to intermediary mappings).
+- Target metadata remains Minecraft 1.21.11, Java 21+, client-only Fabric mod, GPL-3.0-only.
+- Build/artifact verification passed. In-game behavior and POCO X8/MojoLauncher runtime compatibility remain unverified; requires manual launch test.
