@@ -94,7 +94,9 @@ public final class StatisticsService {
             Record started = RECORDS.computeIfAbsent(target.key, k -> new Record());
             started.sessions++;
             if (!client.isInSingleplayer()) {
-                started.available = false;
+                started.deathsAvailable = false;
+                started.mobKillsAvailable = false;
+                started.playerKillsAvailable = false;
                 started.source = "ожидание статистики сервера";
             }
         } else {
@@ -114,13 +116,35 @@ public final class StatisticsService {
         if (now - lastSave >= 10000L) save();
     }
 
-    public static void onStatisticsPacket(MinecraftClient client) {
-        if (client.player == null || client.world == null) return;
+    public static void onStatisticsPacket(MinecraftClient client, net.minecraft.network.packet.s2c.play.StatisticsS2CPacket packet) {
+        if (client.player == null || client.world == null || packet == null) return;
         Target t = resolve(client);
         if (t == null) return;
         if (!t.key.equals(activeKey)) tick(client);
         Record r = RECORDS.get(t.key);
-        if (r != null) readStats(client, r, "Получено от сервера");
+        if (r == null) return;
+
+        var updated = packet.stats();
+        Stat<?> deaths = Stats.CUSTOM.getOrCreateStat(Stats.DEATHS);
+        Stat<?> mobs = Stats.CUSTOM.getOrCreateStat(Stats.MOB_KILLS);
+        Stat<?> players = Stats.CUSTOM.getOrCreateStat(Stats.PLAYER_KILLS);
+        boolean changed = false;
+        if (updated.containsKey(deaths)) {
+            r.deaths = Math.max(0, client.player.getStatHandler().getStat(deaths));
+            r.deathsAvailable = true;
+            changed = true;
+        }
+        if (updated.containsKey(mobs)) {
+            r.mobKills = Math.max(0, client.player.getStatHandler().getStat(mobs));
+            r.mobKillsAvailable = true;
+            changed = true;
+        }
+        if (updated.containsKey(players)) {
+            r.playerKills = Math.max(0, client.player.getStatHandler().getStat(players));
+            r.playerKillsAvailable = true;
+            changed = true;
+        }
+        if (changed) r.source = "Получено от сервера";
     }
 
     private static void readStats(MinecraftClient c, Record r, String source) {
@@ -130,7 +154,9 @@ public final class StatisticsService {
         r.deaths = Math.max(0, c.player.getStatHandler().getStat(deaths));
         r.mobKills = Math.max(0, c.player.getStatHandler().getStat(mobs));
         r.playerKills = Math.max(0, c.player.getStatHandler().getStat(players));
-        r.available = true;
+        r.deathsAvailable = true;
+        r.mobKillsAvailable = true;
+        r.playerKillsAvailable = true;
         r.source = source;
     }
 
@@ -142,12 +168,12 @@ public final class StatisticsService {
         return new String[]{
             "Цель: " + trim(r.name, 38), "Ник: " + trim(r.nickname, 38),
             "Время всего: " + duration(r.playTime), "Текущая сессия: " + duration(session), "Сессий: " + r.sessions,
-            "Убийства мобов: " + (r.available ? r.mobKills : "недоступно"),
-            "Убийства игроков: " + (r.available ? r.playerKills : "недоступно"),
-            "Всего убийств: " + (r.available ? r.mobKills + r.playerKills : "недоступно"),
-            "Смерти: " + (r.available ? r.deaths : "недоступно"), "Версия: " + r.version,
+            "Убийства мобов: " + (r.mobKillsAvailable ? r.mobKills : "недоступно"),
+            "Убийства игроков: " + (r.playerKillsAvailable ? r.playerKills : "недоступно"),
+            "Всего убийств: " + (r.mobKillsAvailable && r.playerKillsAvailable ? r.mobKills + r.playerKills : "недоступно"),
+            "Смерти: " + (r.deathsAvailable ? r.deaths : "недоступно"), "Версия: " + r.version,
             "Режим: " + r.mode, "Измерение: " + trim(r.dimension, 38),
-            "Последняя активность: " + date(r.lastPlayed), "Источник: " + (r.available ? r.source : "статистика не получена")
+            "Последняя активность: " + date(r.lastPlayed), "Источник: " + (r.hasAnyStats() ? r.source : "статистика не получена")
         };
     }
 
@@ -211,6 +237,8 @@ public final class StatisticsService {
     private record Target(String key,String type,String name,String address) {}
     private static final class Record {
         String type="",name="",address="",nickname="",uuid="",version="",mode="—",dimension="—",source="недоступно";
-        long playTime,lastPlayed; int sessions,deaths,mobKills,playerKills; boolean available;
+        long playTime,lastPlayed; int sessions,deaths,mobKills,playerKills;
+        boolean deathsAvailable,mobKillsAvailable,playerKillsAvailable;
+        boolean hasAnyStats() { return deathsAvailable || mobKillsAvailable || playerKillsAvailable; }
     }
 }
