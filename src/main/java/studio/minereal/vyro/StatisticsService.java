@@ -38,8 +38,7 @@ public final class StatisticsService {
                 VyroFpsEngine.LOGGER.error("Statistics file contains JSON null instead of a record map; preserving the original file and disabling writes");
                 return;
             }
-            {
-                for (Map.Entry<String, Record> entry : loaded.entrySet()) {
+            for (Map.Entry<String, Record> entry : loaded.entrySet()) {
                     String key = entry.getKey();
                     if (key == null || key.isBlank()) {
                         writable = false;
@@ -53,7 +52,6 @@ public final class StatisticsService {
                     }
                     sanitize(record);
                     RECORDS.put(key, record);
-                }
             }
         } catch (Exception e) {
             writable = false;
@@ -156,6 +154,9 @@ public final class StatisticsService {
                 return new Target("sp:" + hash("world:" + root), "Мир", n == null ? "Одиночный мир" : n.toString(), "");
             }
             var s = c.getCurrentServerEntry();
+            if (s == null && c.getNetworkHandler() != null) {
+                s = c.getNetworkHandler().getServerInfo();
+            }
             if (s != null && s.address != null && !s.address.isBlank()) {
                 String address = s.address.trim().toLowerCase(Locale.ROOT);
                 return new Target("mp:" + hash("server:" + address), "Сервер",
