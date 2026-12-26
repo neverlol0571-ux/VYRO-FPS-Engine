@@ -13,6 +13,6 @@ import studio.minereal.vyro.StatisticsService;
 public abstract class StatisticsPacketMixin {
     @Inject(method = "onStatistics", at = @At("TAIL"))
     private void vyro$afterStatistics(StatisticsS2CPacket packet, CallbackInfo ci) {
-        StatisticsService.onStatisticsPacket(MinecraftClient.getInstance());
+        StatisticsService.onStatisticsPacket(MinecraftClient.getInstance(), packet);
     }
 }
