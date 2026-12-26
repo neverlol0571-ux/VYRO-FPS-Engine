@@ -1781,13 +1781,13 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - `StatisticsService.resolve` now falls back to `MinecraftClient.getNetworkHandler().getServerInfo()` only when `getCurrentServerEntry()` is null. The server address remains the stable multiplayer record key; singleplayer save-root keys remain separate.
 - Removed an unnecessary scope block from the persistence loader while making the change.
 - Yarn 1.21.11+build.6 documents both `MinecraftClient.getNetworkHandler()` and `ClientPlayNetworkHandler.getServerInfo()` as public nullable accessors: https://maven.fabricmc.net/docs/yarn-1.21.11+build.6/net/minecraft/client/MinecraftClient.html and https://maven.fabricmc.net/docs/yarn-1.21.11+build.6/net/minecraft/client/network/ClientPlayNetworkHandler.html.
-- Code commit: `af43201970381ff9e5efe6c50f0beaeb5d76f474`. Build verification pending; live connection behavior remains untested.
+- Code commit: `af43201970381ff9e5efe6c50f0beaeb5d76f474`. The current branch tree, including this change, compiled successfully in GitHub Actions run `51880606825` (Build #530); live connection behavior remains untested.
 
 
 #### Statistics reconnect freshness — multiplayer counters await a new packet
 - Static review found that the persisted `available` flag could survive disconnect/reconnect. On a server that had not yet sent a new statistics packet, the screen could present old saved counters as current.
 - When a new multiplayer session starts, its record is now marked unavailable with source `ожидание статистики сервера`. The existing post-vanilla `onStatistics` hook restores availability only after a fresh server statistics packet is processed. Singleplayer continues to read local StatHandler values each tick.
-- Code commit: `348628e71e2fdef8cedb6b9733b10be4e57ff233`. Build verification pending; reconnect behavior still requires live server testing.
+- Code commit: `348628e71e2fdef8cedb6b9733b10be4e57ff233`. The current branch tree, including this change, compiled successfully in GitHub Actions run `51880606825` (Build #530); reconnect behavior still requires live server testing.
 
 
 
