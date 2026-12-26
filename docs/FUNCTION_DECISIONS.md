@@ -1644,7 +1644,7 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - Replaced wall-clock elapsed-time measurement with `System.nanoTime()` for playtime deltas. Calendar time remains in use only for the human-readable last-activity timestamp.
 - Added a small pure helper that converts monotonic deltas to milliseconds and retains the existing five-second cap per tick interval, preventing system clock changes from producing negative or inflated playtime.
 - Added unit tests for normal elapsed intervals, long-pause capping, and non-positive intervals.
-- The close-session path does not assume the monotonic clock's arbitrary origin is positive.
+- The close-session path does not assume the monotonic clock's arbitrary origin is positive. The displayed current-session duration also uses the monotonic clock, so wall-clock adjustments cannot make it jump backward or forward.
 - Build and tests for this change are pending.
 
 ### Decision 149 — identity isolation audit
