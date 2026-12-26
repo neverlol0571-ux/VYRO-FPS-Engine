@@ -23,7 +23,7 @@ public final class StatisticsService {
     private static final Map<String, Record> RECORDS = new LinkedHashMap<>();
     private static Path file;
     private static String activeKey;
-    private static long lastTickNanos, sessionStartNanos, lastSave;
+    private static long lastTickNanos, sessionPlayTimeMillis, lastSave;
     private static boolean writable = true;
 
     private StatisticsService() {}
@@ -90,7 +90,7 @@ public final class StatisticsService {
         if (!target.key.equals(activeKey)) {
             closeSession();
             activeKey = target.key;
-            sessionStartNanos = nowNanos;
+            sessionPlayTimeMillis = 0L;
             lastTickNanos = nowNanos;
             Record started = RECORDS.computeIfAbsent(target.key, k -> new Record());
             started.sessions++;
@@ -102,7 +102,9 @@ public final class StatisticsService {
             }
         } else {
             Record current = RECORDS.get(target.key);
-            current.playTime += StatisticsTime.cappedElapsedMillis(nowNanos, lastTickNanos);
+            long elapsed = StatisticsTime.cappedElapsedMillis(nowNanos, lastTickNanos);
+            current.playTime += elapsed;
+            sessionPlayTimeMillis += elapsed;
             lastTickNanos = nowNanos;
         }
         Record r = RECORDS.get(target.key);
@@ -165,7 +167,8 @@ public final class StatisticsService {
         Target t = c.player == null || c.world == null ? null : resolve(c);
         Record r = t == null ? null : RECORDS.get(t.key);
         if (r == null) return new String[]{"Войди в сервер или одиночный мир.", "Каждый мир и сервер хранится отдельно.", "Данные сохраняются локально."};
-        long session = t.key.equals(activeKey) ? StatisticsTime.elapsedMillis(System.nanoTime(), sessionStartNanos) : 0L;
+        long session = t.key.equals(activeKey)
+            ? StatisticsTime.sessionElapsedMillis(sessionPlayTimeMillis, System.nanoTime(), lastTickNanos) : 0L;
         return new String[]{
             "Цель: " + trim(r.name, 38), "Ник: " + trim(r.nickname, 38),
             "Время всего: " + duration(r.playTime), "Текущая сессия: " + duration(session), "Сессий: " + r.sessions,
@@ -213,13 +216,15 @@ public final class StatisticsService {
         if (activeKey != null) {
             Record current = RECORDS.get(activeKey);
             if (current != null) {
-                current.playTime += StatisticsTime.cappedElapsedMillis(System.nanoTime(), lastTickNanos);
+                long elapsed = StatisticsTime.cappedElapsedMillis(System.nanoTime(), lastTickNanos);
+                current.playTime += elapsed;
+                sessionPlayTimeMillis += elapsed;
             }
             save();
         }
         activeKey = null;
         lastTickNanos = 0;
-        sessionStartNanos = 0;
+        sessionPlayTimeMillis = 0L;
     }
 
     private static void save() {
