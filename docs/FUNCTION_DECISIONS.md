@@ -1740,3 +1740,8 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - Confirmed JAR contains StatisticsScreen, StatisticsService, StatisticsPacketMixin, mixin refmap and Fabric metadata. Bytecode inspection confirms the screen overrides the mouse-scroll and key handlers. Sources JAR contains corresponding Java sources (Loom remaps source names to intermediary mappings).
 - Target metadata remains Minecraft 1.21.11, Java 21+, client-only Fabric mod, GPL-3.0-only.
 - Build/artifact verification passed. In-game behavior and POCO X8/MojoLauncher runtime compatibility remain unverified; requires manual launch test.
+
+
+#### Statistics scroll-boundary consistency
+- Unified the visible-row calculation used by rendering, mouse-wheel scrolling, and keyboard navigation. This prevents the scroll limit from disagreeing with the actual clipped list area on compact screens.
+- Build verification required for this follow-up.

@@ -44,7 +44,7 @@ public final class StatisticsScreen extends Screen {
         int lineHeight = 12;
         int listY = y + LIST_TOP;
         int footerY = y + h - 17;
-        int visible = Math.max(1, (footerY - listY - 2) / lineHeight);
+        int visible = visibleRows();
         int maxScroll = Math.max(0, lines.size() - visible);
         scroll = Math.max(0, Math.min(scroll, maxScroll));
 
@@ -66,9 +66,16 @@ public final class StatisticsScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
     }
 
+    private int visibleRows() {
+        int margin = Math.min(10, Math.max(4, width / 30));
+        int panelHeight = Math.max(1, height - margin * 2);
+        int available = panelHeight - LIST_TOP - 19;
+        return Math.max(1, available / 12);
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        int visible = Math.max(1, (height - LIST_TOP - 28) / 12);
+        int visible = visibleRows();
         int maxScroll = Math.max(0, StatisticsService.displayLines(MinecraftClient.getInstance()).length - visible);
         scroll = Math.max(0, Math.min(maxScroll,
             scroll - (int) Math.signum(verticalAmount) * 3));
