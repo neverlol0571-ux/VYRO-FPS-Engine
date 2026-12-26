@@ -1760,3 +1760,11 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - Counter audit: singleplayer reads the local player's vanilla StatHandler during client ticks; multiplayer reads the updated StatHandler after vanilla handles `StatisticsS2CPacket`. Deaths, mob kills and player kills are read as current values rather than incremented from packet deltas, so a server/world stat reset is reflected instead of producing negative or duplicated deltas. If no multiplayer statistics packet arrives, the UI keeps the values marked unavailable rather than inventing them.
 - Yarn 1.21.11+build.6 documentation confirms `StatType.getOrCreateStat` and `StatHandler.getStat(Stat<?> )` are available. References: https://maven.fabricmc.net/docs/yarn-1.21.11+build.6/net/minecraft/stat/StatType.html and https://maven.fabricmc.net/docs/yarn-1.21.11+build.6/net/minecraft/stat/ServerStatHandler.html.
 - This is source/API/build verification only. No live multiplayer server, singleplayer runtime, persistence-across-relaunch, or POCO X8/MojoLauncher test has been performed.
+
+
+#### Statistics persistence hardening — defensive JSON recovery
+- Static audit found that syntactically valid JSON can still contain a null record value or nullable/malformed fields. A null record could otherwise reach the tick/packet path and cause a NullPointerException; null display strings could also leak as literal "null".
+- Updated StatisticsService initialization to recover null values for valid record keys as empty records, normalize nullable strings, and clamp negative persisted playtime, timestamps, session counts, and counters to zero.
+- If a persisted map contains a null or blank record key, VYRO disables writes and preserves the original file rather than silently discarding that entry. A malformed/unreadable JSON document continues to disable writes as before.
+- Code commit: `a7b31081db82a06675fea4cae4b8a8f3f17afb2b`.
+- Build verification is pending. This is defensive source hardening; it does not replace tests with malformed JSON fixtures or Minecraft runtime persistence tests.
