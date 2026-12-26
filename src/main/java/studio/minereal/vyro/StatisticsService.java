@@ -91,7 +91,12 @@ public final class StatisticsService {
             activeKey = target.key;
             sessionStart = now;
             lastTick = now;
-            RECORDS.computeIfAbsent(target.key, k -> new Record()).sessions++;
+            Record started = RECORDS.computeIfAbsent(target.key, k -> new Record());
+            started.sessions++;
+            if (!client.isInSingleplayer()) {
+                started.available = false;
+                started.source = "ожидание статистики сервера";
+            }
         } else {
             Record current = RECORDS.get(target.key);
             current.playTime += Math.max(0L, Math.min(5000L, now - lastTick));
