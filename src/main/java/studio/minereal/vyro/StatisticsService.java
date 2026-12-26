@@ -33,7 +33,12 @@ public final class StatisticsService {
         if (!Files.exists(file)) return;
         try {
             Map<String, Record> loaded = GSON.fromJson(Files.readString(file), TYPE);
-            if (loaded != null) {
+            if (loaded == null) {
+                writable = false;
+                VyroFpsEngine.LOGGER.error("Statistics file contains JSON null instead of a record map; preserving the original file and disabling writes");
+                return;
+            }
+            {
                 for (Map.Entry<String, Record> entry : loaded.entrySet()) {
                     String key = entry.getKey();
                     if (key == null || key.isBlank()) {
