@@ -1774,3 +1774,11 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - Extended the persistence guard to handle a file whose entire JSON value is `null`. Gson treats that as a valid null result rather than a parse exception; without an explicit guard, the next save could replace the original file with an empty map.
 - Initialization now disables writes and preserves the existing file when the root JSON value is null. The defensive recovery changes and this follow-up are source-level safeguards; malformed-file fixture tests and in-game persistence tests remain outstanding.
 - Follow-up code commit: `0cd8753dab511e6d8afb8ee7c4801c5351e8959d`.
+
+
+#### Statistics target resolution — active multiplayer connection fallback
+- Static API audit found a robustness improvement for multiplayer target identification: the active connection exposes its own `getServerInfo()`, in addition to the client's current server-list entry.
+- `StatisticsService.resolve` now falls back to `MinecraftClient.getNetworkHandler().getServerInfo()` only when `getCurrentServerEntry()` is null. The server address remains the stable multiplayer record key; singleplayer save-root keys remain separate.
+- Removed an unnecessary scope block from the persistence loader while making the change.
+- Yarn 1.21.11+build.6 documents both `MinecraftClient.getNetworkHandler()` and `ClientPlayNetworkHandler.getServerInfo()` as public nullable accessors: https://maven.fabricmc.net/docs/yarn-1.21.11+build.6/net/minecraft/client/MinecraftClient.html and https://maven.fabricmc.net/docs/yarn-1.21.11+build.6/net/minecraft/client/network/ClientPlayNetworkHandler.html.
+- Code commit: `af43201970381ff9e5efe6c50f0beaeb5d76f474`. Build verification pending; live connection behavior remains untested.
