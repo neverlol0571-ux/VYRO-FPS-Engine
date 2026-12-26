@@ -1832,3 +1832,11 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - Follow-up review found that the live session display used the full monotonic interval since session start, while accumulated playtime caps each tick gap at five seconds to avoid counting long application/device suspensions. Those values could diverge after a long pause.
 - Changed the live session display to derive from the same capped per-tick deltas as total playtime. The current partial tick is included with the same five-second cap; session accumulation resets on target changes and closes with the final capped delta.
 - Added a unit test confirming current-session and total-time accounting use identical pause handling. Build verification is pending; runtime persistence and Android suspend/resume behavior still require in-game testing.
+
+
+
+#### Statistics legacy-record migration — UUID-verified
+- The original pre-UUID record-key format was verified from the actual source diff for commit `c5c7240506591b2bf8c13f26521c89aeaffdd142`: singleplayer used `sp:` + SHA-256 of `world:<normalized-save-root>`; multiplayer used `mp:` + SHA-256 of `server:<normalized-address>`.
+- New keys add the player's UUID. To avoid silently abandoning older records, the service now computes the exact legacy key alongside each new key and migrates a legacy record only when its stored UUID exactly matches the currently connected profile.
+- Migration is skipped if a new-format record already exists, if the legacy record is absent, or if the stored UUID is blank/different. Ambiguous records are preserved under their original key rather than assigned to the wrong profile. A successful in-memory migration is immediately saved using the existing temp-file/replace path.
+- Code commit: `6b3b7d5401e2c4c04f9bb16336801c543c2311`. Build verification pending. This change does not guarantee migration of records created by versions that never stored a UUID; those remain preserved but are not automatically attributed.
