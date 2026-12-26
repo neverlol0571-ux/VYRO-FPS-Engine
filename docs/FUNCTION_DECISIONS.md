@@ -1725,3 +1725,9 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - Downloaded artifact archive and inspected its contents: contains vyro-fps-engine-0.2.0.jar and the sources JAR; the binary includes StatisticsService, StatisticsScreen, StatisticsPacketMixin, and vyro-fps-engine-refmap.json.
 - Confirmed the statistics action is registered in the existing Interface category, opens StatisticsScreen, and StatisticsService is initialized, tick-registered, and shut down through client lifecycle callbacks.
 - This verifies packaging and source wiring only; Minecraft runtime behavior and POCO X8 testing remain unverified.
+
+
+#### Statistics UI responsiveness review
+- Reworked the dedicated Statistics screen to fit short Android/launcher GUI viewports: the list is now clipped and scrollable with mouse wheel and keyboard navigation (arrows, Page Up/Down, Home/End).
+- Removed the raw player UUID from visible UI; UUID remains stored internally as metadata, while the screen displays the requested current nickname.
+- Build and runtime verification required for this UI change.

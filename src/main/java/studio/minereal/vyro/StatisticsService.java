@@ -94,7 +94,7 @@ public final class StatisticsService {
         if (r == null) return new String[]{"Войди в сервер или одиночный мир.", "Каждый мир и сервер хранится отдельно.", "Данные сохраняются локально."};
         long session = t.key.equals(activeKey) && sessionStart > 0 ? Math.max(0L, System.currentTimeMillis() - sessionStart) : 0L;
         return new String[]{
-            "Цель: " + trim(r.name, 38), "Ник: " + trim(r.nickname, 38), "UUID: " + trim(r.uuid, 38),
+            "Цель: " + trim(r.name, 38), "Ник: " + trim(r.nickname, 38),
             "Время всего: " + duration(r.playTime), "Текущая сессия: " + duration(session), "Сессий: " + r.sessions,
             "Убийства мобов: " + (r.available ? r.mobKills : "недоступно"),
             "Убийства игроков: " + (r.available ? r.playerKills : "недоступно"),
