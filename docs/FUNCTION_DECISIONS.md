@@ -1768,3 +1768,9 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - If a persisted map contains a null or blank record key, VYRO disables writes and preserves the original file rather than silently discarding that entry. A malformed/unreadable JSON document continues to disable writes as before.
 - Code commit: `a7b31081db82a06675fea4cae4b8a8f3f17afb2b`.
 - Build verification is pending. This is defensive source hardening; it does not replace tests with malformed JSON fixtures or Minecraft runtime persistence tests.
+
+
+#### Statistics persistence follow-up — null-root JSON protection
+- Extended the persistence guard to handle a file whose entire JSON value is `null`. Gson treats that as a valid null result rather than a parse exception; without an explicit guard, the next save could replace the original file with an empty map.
+- Initialization now disables writes and preserves the existing file when the root JSON value is null. The defensive recovery changes and this follow-up are source-level safeguards; malformed-file fixture tests and in-game persistence tests remain outstanding.
+- Follow-up code commit: `0cd8753dab511e6d8afb8ee7c4801c5351e8959d`.
