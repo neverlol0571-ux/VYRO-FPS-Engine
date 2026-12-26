@@ -33,11 +33,49 @@ public final class StatisticsService {
         if (!Files.exists(file)) return;
         try {
             Map<String, Record> loaded = GSON.fromJson(Files.readString(file), TYPE);
-            if (loaded != null) RECORDS.putAll(loaded);
+            if (loaded != null) {
+                for (Map.Entry<String, Record> entry : loaded.entrySet()) {
+                    String key = entry.getKey();
+                    if (key == null || key.isBlank()) {
+                        writable = false;
+                        VyroFpsEngine.LOGGER.error("Statistics file contains an invalid record key; preserving the original file and disabling writes");
+                        continue;
+                    }
+                    Record record = entry.getValue();
+                    if (record == null) {
+                        record = new Record();
+                        VyroFpsEngine.LOGGER.warn("Statistics record '{}' was null; recovered it as an empty record", key);
+                    }
+                    sanitize(record);
+                    RECORDS.put(key, record);
+                }
+            }
         } catch (Exception e) {
             writable = false;
             VyroFpsEngine.LOGGER.error("Cannot read statistics; preserving the existing file and disabling writes", e);
         }
+    }
+
+    private static void sanitize(Record r) {
+        r.type = safe(r.type);
+        r.name = safe(r.name);
+        r.address = safe(r.address);
+        r.nickname = safe(r.nickname);
+        r.uuid = safe(r.uuid);
+        r.version = safe(r.version);
+        r.mode = r.mode == null || r.mode.isBlank() ? "—" : r.mode;
+        r.dimension = r.dimension == null || r.dimension.isBlank() ? "—" : r.dimension;
+        r.source = r.source == null || r.source.isBlank() ? "недоступно" : r.source;
+        r.playTime = Math.max(0L, r.playTime);
+        r.lastPlayed = Math.max(0L, r.lastPlayed);
+        r.sessions = Math.max(0, r.sessions);
+        r.deaths = Math.max(0, r.deaths);
+        r.mobKills = Math.max(0, r.mobKills);
+        r.playerKills = Math.max(0, r.playerKills);
+    }
+
+    private static String safe(String value) {
+        return value == null ? "" : value;
     }
 
     public static void tick(MinecraftClient client) {
