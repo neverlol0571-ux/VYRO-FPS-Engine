@@ -1639,6 +1639,12 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - No source has been imported, modified, built, or tested for Decision 149. The feature is accepted/planned, not implemented or verified in-game.
 
 
+### Decision 149 — identity isolation audit
+
+- Fixed a mismatch between the accepted identity requirement and the first implementation: statistics record keys now combine the normalized singleplayer world-save identity or multiplayer server address with the current player's Minecraft UUID. This prevents different player profiles on the same server/world from sharing one record, while keeping nickname changes from splitting records when the UUID is stable.
+- This remains local-only storage. For offline-mode profiles, Minecraft may derive UUID from the nickname, so a changed offline nickname can still produce a different identity; no unsupported account-linking inference is attempted.
+- Build/runtime validation for this identity-key adjustment is pending.
+
 ### Decision 149 — research continuation: Tickwatch
 
 - **Tickwatch / Fiw Clock — https://github.com/Fi3w0/Fiw-Clock.** Additional source candidate discovered. Public GitHub source inspected at commit `2ee09551da4ff7941f425fd53251a732780ee0c9`; root `LICENSE` is MIT. `fabric-1.21.11/build.gradle.kts` targets a distinct Fabric 1.21.11 module and includes the shared Minecraft-free `core` module; project metadata declares Fabric API and Fabric Language Kotlin. README describes server-side tracking of per-player playtime, AFK time, sessions, player/mob kills, deaths and join history, stored in a JSON file per world; writes are asynchronous and crash-safe. **Important limitation:** this is a server-side mod, not a client-only drop-in. A multiplayer server must install it for authoritative kill/death/playtime events; it cannot be assumed to provide these stats when installed only inside VYRO on a third-party server. Use as an MIT-licensed architecture/reference for event aggregation and robust persistence, and only integrate with servers where its installation is explicitly supported. For VYRO client-only operation, continue implementing local session tracking and use only trustworthy client-visible/vanilla statistics; mark unavailable counters as unavailable rather than inventing values. MIT copyright/license notices must be retained for any copied code.
