@@ -1745,3 +1745,10 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 #### Statistics scroll-boundary consistency
 - Unified the visible-row calculation used by rendering, mouse-wheel scrolling, and keyboard navigation. This prevents the scroll limit from disagreeing with the actual clipped list area on compact screens.
 - Build verification required for this follow-up.
+
+
+#### Statistics keyboard-scroll consistency follow-up
+- Static audit found that mouse-wheel and render paths used the shared `visibleRows()` calculation, while keyboard navigation still used a separate height formula. On compact viewports this could produce a different maximum scroll position.
+- Updated keyboard navigation to use the same `visibleRows()` helper as rendering and mouse-wheel scrolling. This keeps Up/Down, Page Up/Down, Home/End, wheel scrolling, and the clipped visible list on one consistent row count.
+- Yarn 1.21.11+build.6 confirms the Screen/Element `keyPressed(KeyInput)` and `mouseScrolled(double,double,double,double)` callback signatures; this source review does not substitute for an Android/Minecraft runtime test.
+- Also audited StatisticsService target namespaces and persistence: singleplayer save roots and multiplayer addresses use distinct prefixed keys; disconnect/target-change/shutdown close and save the active session; JSON writes use a temporary sibling and atomic replacement where supported. Runtime behavior remains unverified.
