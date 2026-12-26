@@ -1718,3 +1718,10 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - Fixed the final partial tick being omitted from accumulated playtime when leaving a server/world, switching targets, or shutting down.
 - If a world/server identity cannot be resolved during a client tick, close and persist the previous session instead of leaving it active and potentially counting a disconnected gap.
 - Rebuild and runtime verification required; no device test is implied by source changes.
+
+
+#### Statistics build verification — session-boundary fix
+- GitHub Actions run 51878792383 completed successfully for commit e4d6287c564cc6ea0d2dbfb9515971c55bf9fdc5; all build and JAR-upload steps passed.
+- Downloaded artifact archive and inspected its contents: contains vyro-fps-engine-0.2.0.jar and the sources JAR; the binary includes StatisticsService, StatisticsScreen, StatisticsPacketMixin, and vyro-fps-engine-refmap.json.
+- Confirmed the statistics action is registered in the existing Interface category, opens StatisticsScreen, and StatisticsService is initialized, tick-registered, and shut down through client lifecycle callbacks.
+- This verifies packaging and source wiring only; Minecraft runtime behavior and POCO X8 testing remain unverified.
