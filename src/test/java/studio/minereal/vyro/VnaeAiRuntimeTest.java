@@ -171,6 +171,13 @@ class VnaeAiRuntimeTest {
         assertNotEquals(callerThread, closeThread.get(),
             "native model disposal must not run on the caller/client thread");
         assertTrue(closeThread.get().contains("VNAE-local-inference"));
+        // The model's close() latch is signalled just before close() returns;
+        // the worker releases its memory reservation immediately afterwards.
+        // Wait for that accounting step instead of racing it with the latch.
+        long releaseDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while (budget.reservedBytes() != 0 && System.nanoTime() < releaseDeadline) {
+            Thread.sleep(2);
+        }
         assertEquals(0, budget.reservedBytes());
     }
 
