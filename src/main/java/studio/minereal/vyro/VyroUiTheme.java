@@ -27,10 +27,13 @@ final class VyroUiTheme {
     private VyroUiTheme() {}
 
     static void backdrop(DrawContext context, int width, int height, boolean effects) {
+        if (!effects) {
+            context.fill(0, 0, width, height, BACKGROUND);
+            return;
+        }
         context.fillGradient(0, 0, width, height, 0xFF090812, BACKGROUND);
         context.fillGradient(0, 0, width, Math.max(1, height / 3), 0x30271B50, 0x001B1238);
         context.fill(0, Math.max(0, height - height / 4), width, height, 0x181B102A);
-        if (!effects) return;
         // Deterministic sparse stars: no particle objects, allocations, or per-frame RNG.
         for (int i = 0; i < 28; i++) {
             int x = Math.floorMod(i * 97 + 31, Math.max(1, width));
@@ -44,6 +47,12 @@ final class VyroUiTheme {
 
     static void panel(DrawContext context, int x, int y, int width, int height) {
         if (width <= 0 || height <= 0) return;
+        if (!effectsEnabled) {
+            context.fill(x, y, x + width, y + height, PANEL);
+            context.fill(x, y, x + width, y + 2, PURPLE_DARK);
+            context.fill(x, y, x + 2, y + height, PURPLE_DARK);
+            return;
+        }
         context.fill(x - 3, y - 3, x + width + 3, y + height + 3, 0x55000000);
         context.fill(x + 2, y - 1, x + width - 2, y + height + 1, BORDER);
         context.fill(x, y + 2, x + width, y + height - 2, BORDER);
@@ -57,6 +66,11 @@ final class VyroUiTheme {
 
     static void card(DrawContext context, int x, int y, int width, int height, boolean highlighted) {
         if (width <= 0 || height <= 0) return;
+        if (!effectsEnabled) {
+            context.fill(x, y, x + width, y + height, highlighted ? PANEL_HOVER : PANEL_RAISED);
+            context.fill(x, y, x + width, y + 1, BORDER);
+            return;
+        }
         int fill = highlighted ? PANEL_HOVER : PANEL_RAISED;
         context.fill(x + 1, y, x + width - 1, y + height, fill);
         context.fill(x, y + 1, x + width, y + height - 1, fill);
