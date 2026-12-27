@@ -1095,7 +1095,7 @@ public final class VyroClickGui implements ClientModInitializer {
                 categoryTop = panelY + 43;
                 categoryHeight = 30;
                 searchY = panelY + 80;
-                listTop = panelY + 110;
+                listTop = panelY + 126;
                 listBottom = panelY + panelHeight - 38;
                 rowHeight = 34;
             } else {
