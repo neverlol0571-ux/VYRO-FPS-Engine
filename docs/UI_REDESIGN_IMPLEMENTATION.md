@@ -47,3 +47,40 @@ Source of requirements: `docs/references/меню.PDF`. The file currently conta
 - `deecaa295d53ea405dd0863a8777419f18023ecc` — gradient/glass refinement.
 - `4e3746c350fce7c94eeb2e5b69516cc4308b80b8` — FX toggle exposed in wide and compact layouts.
 - `61d07682c121a0a65b213d281558040649bcc909` — compact layout spacing correction.
+
+## Follow-up pass — screens and HUD overlays
+
+| Area | Change | Status |
+|---|---|---|
+| Waypoint manager | Applied shared VYRO glass panels/cards, original purple/orange/green accents, and retained the local explored-chunk map, selection, editing, export and scroll behavior. | Source committed; touch/layout tests pending. |
+| Quick waypoint entry | Applied the VYRO backdrop/panel and localized heading while retaining the existing coordinate-entry flow. | Source committed; runtime test pending. |
+| HUD scale screen | Applied shared theme, clearer scale slider and aligned pointer hit region with the visible track. | Source committed; input test pending. |
+| Performance HUD | Applied VYRO panel and readable title/value hierarchy; telemetry sampling behavior unchanged. | Source committed; overlap/performance tests pending. |
+| Minimap HUD | Applied VYRO glass frame and matching waypoint/player marker accents; chunk sampling algorithm unchanged. | Source committed; in-game test pending. |
+| Survival status HUD | Applied compact themed panels for oxygen and mount status; status calculations unchanged. | Source committed; in-game test pending. |
+| Crop readiness HUD | Applied a compact VYRO card and state colors; crosshair-only inspection behavior unchanged. | Source committed; in-game test pending. |
+| Food status HUD | Applied a themed panel and consistent bars; cached sampling cadence unchanged. | Source committed; in-game test pending. |
+| Diagnostics screen | Reorganized controls into a responsive row, moved search below controls, and applied the shared visual system. | Source committed; small-screen interaction test pending. |
+| HUD editor | Applied the shared VYRO backdrop, header panel and draggable glass cards; drag/snap/reset logic unchanged. | Source committed; touch/drag test pending. |
+
+### Follow-up commits
+
+- `23f91dc1d45ba0c57d547bbfb999fa1993cee6b5` — waypoint screens initial theme pass.
+- `8efcf933d866dab59a8fac61e6875ce218f8c4be` — corrected method targeting and duplicate annotations.
+- `64aefd175bedc936e02876a6018f92cfe34cee53` — minimap HUD theme.
+- `5f9261b015505b3095648ce53276bb6d52650f59` — diagnostics screen theme and responsive controls.
+- `4ef16f76479dd30b247cfb6f71e39d5bb29994e2` — duplicate annotation cleanup.
+- `354a55c5178494f4627fd01fbc5d0cf5118b1acc` — HUD scale screen and slider hitbox.
+- `8a27a7283dcf3f2195d4882e2706ec12de5597ab` — performance HUD theme.
+- `db578d109f3a1cd4c3e42545e7c70da3e2ce9f57` — survival status HUD theme.
+- `8fc37353392223ee18f7d52dcc1e1f08feea1dfc` — crop readiness HUD theme.
+- `90b46b13598b25d9f342e2ea7f2414ff58b5350c` — food status HUD theme.
+- `300a4500b855095dfd664b8cde47123913f3e6b4` — HUD scale annotation cleanup.
+- `17c9605c48e8651ae0e4ceffcb93f18c9a4c9a40` — HUD editor theme.
+
+### Validation status
+
+- A GitHub Actions Build run was observed queued/pending for an earlier commit in this sequence. The latest source commit still needs a completed build result.
+- Yarn 1.21.11 API documentation confirms the methods used for gradient fills, scissor clipping, and screen input callbacks. This is API-level verification only, not a successful project compilation.
+- No POCO X8/MojoLauncher visual, touch, or FPS test has been performed.
+- The redesign remains in progress; keybind/profile screens and additional HUD edge-case/overlap review remain.
