@@ -186,3 +186,12 @@ Correction commit:
 - The readiness HUD used a fixed 112px layout and fixed 42px durability bars. On a scaled viewport narrower than that, the bars could extend past the screen edge. It now sizes the card to the available width, clips text to the card, and hides optional durability bars when there is insufficient room.
 - Source commit: `cf8b9ab0e3bcd0c2a6244f724d2b8bec560931ee`. CI build is pending; compilation is not yet verified for this change.
 - This is a presentation/layout-only change. The local health, armor, ping, and durability snapshot logic is unchanged. No POCO X8/MojoLauncher runtime validation has been performed.
+
+
+## Build #617 failure and correction — 2026-12-27
+
+- Build #617 completed with **failure** during `:compileJava`. The readiness HUD layout pass referenced `screenWidth` and `screenHeight` before defining them; no JAR artifact was uploaded.
+- Corrected the source to read the scaled viewport dimensions from Minecraft's active window (`client.getWindow().getScaledWidth()` and `getScaledHeight()`) before calculating the panel width and normalized position.
+- Correction commit: `03b35e3dbe06af835f0dcd8896a2e9624a100cb9`.
+- A fresh CI run for this correction is required. Do not treat the readiness HUD change as compiled until that run succeeds.
+- No POCO X8/MojoLauncher runtime validation has been performed.
