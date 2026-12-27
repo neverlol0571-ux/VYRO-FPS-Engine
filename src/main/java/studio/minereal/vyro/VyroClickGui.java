@@ -537,7 +537,6 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         @Override
-        @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
             VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
             VyroUiTheme.panel(context, PANEL_X, panelY, panelWidth, PANEL_HEIGHT);
@@ -627,25 +626,27 @@ public final class VyroClickGui implements ClientModInitializer {
         }
 
         @Override
+        @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            // Transparent screen overlay: keep the world visible.
-            context.fill(panelX - 3, panelY - 3, panelX + panelWidth + 3, panelY + panelHeight + 3, 0x52000000);
-            context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL);
-            context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
-            context.fill(panelX + 2, panelY + 3, panelX + 4, panelY + panelHeight - 2, 0xFF5B467D);
-            context.fill(panelX + panelWidth - 4, panelY + 3, panelX + panelWidth - 2, panelY + panelHeight - 2, 0xFF5B467D);
-            context.drawTextWithShadow(textRenderer, Text.literal("VYRO  WAYPOINTS"),
-                panelX + 14, panelY + 15, ORANGE);
-            context.drawTextWithShadow(textRenderer, Text.literal("КАРТА  •  УЖЕ ЗАГРУЖЕННЫЕ ЧАНКИ"),
-                panelX + 14, panelY + 30, WHITE);
+            VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
+            VyroUiTheme.panel(context, panelX, panelY, panelWidth, panelHeight);
+            context.drawTextWithShadow(textRenderer, Text.literal("VYRO  /  МЕТКИ"),
+                panelX + 14, panelY + 12, VyroUiTheme.ORANGE);
+            context.drawTextWithShadow(textRenderer, Text.literal("Локальная карта уже исследованных чанков"),
+                panelX + 14, panelY + 27, VyroUiTheme.MUTED);
+            int mapSize = 25 * mapCellSize;
+            VyroUiTheme.card(context, panelX + 10, panelY + mapTopOffset - 3,
+                mapSize + 8, mapSize + 8, false);
             MiniMapHud.renderMapOnly(context, panelX + 14, panelY + mapTopOffset, mapCellSize);
             context.drawTextWithShadow(textRenderer,
                 Text.literal((editingSelected ? "РЕДАКТИРОВАНИЕ МЕТКИ" : "ИМЯ (НЕОБЯЗАТЕЛЬНО) + XYZ")
                     + "  ·  ENTER — " + (editingSelected ? "ОБНОВИТЬ" : "СОХРАНИТЬ")),
-                panelX + 14, panelY + inputLabelY, WHITE);
+                panelX + 14, panelY + inputLabelY, VyroUiTheme.TEXT);
             super.render(context, mouseX, mouseY, delta);
             context.drawTextWithShadow(textRenderer, Text.literal(feedback),
-                panelX + 14, panelY + feedbackY, feedback.startsWith("Сохранена") ? GREEN : MUTED);
+                panelX + 14, panelY + feedbackY,
+                feedback.startsWith("Сохранена") || feedback.startsWith("Метка обновлена")
+                    ? VyroUiTheme.GREEN : VyroUiTheme.MUTED);
             int maxRows = getVisibleWaypointRows();
             int totalWaypoints = Waypoints.getWaypointCount();
             waypointScrollOffset = Math.max(0, Math.min(waypointScrollOffset,
@@ -655,24 +656,23 @@ public final class VyroClickGui implements ClientModInitializer {
                 if (totalWaypoints > maxRows) listTitle += "  ·  " + (waypointScrollOffset + 1)
                     + "-" + Math.min(totalWaypoints, waypointScrollOffset + maxRows);
                 context.drawTextWithShadow(textRenderer, Text.literal(listTitle),
-                    panelX + 14, panelY + listHeaderY, ORANGE);
-            }
-            if (maxRows > 0) {
+                    panelX + 14, panelY + listHeaderY, VyroUiTheme.PURPLE);
                 context.enableScissor(panelX + 12, listTop, panelX + panelWidth - 12,
                     Math.min(panelY + panelHeight - 42, listTop + maxRows * 20));
                 if (totalWaypoints == 0) {
                     context.drawTextWithShadow(textRenderer, Text.literal("Пока нет меток — введи XYZ выше"),
-                        panelX + 18, listTop + 5, MUTED);
-                }                for (int row = 0; row < Math.min(maxRows, totalWaypoints - waypointScrollOffset); row++) {
-                    int index = waypointScrollOffset + row;                    int y = listTop + row * 20;
+                        panelX + 18, listTop + 5, VyroUiTheme.MUTED);
+                }
+                for (int row = 0; row < Math.min(maxRows, totalWaypoints - waypointScrollOffset); row++) {
+                    int index = waypointScrollOffset + row;
+                    int y = listTop + row * 20;
                     boolean active = index == Waypoints.getSelectedIndex();
-                    context.fill(panelX + 12, y, panelX + panelWidth - 12, y + 18,
-                        active ? 0xFF3A2416 : 0xFF1C1C1C);
+                    VyroUiTheme.card(context, panelX + 12, y, panelWidth - 24, 18, active);
                     String summary = Waypoints.getWaypointSummary(index)
                         + Waypoints.getWaypointDistanceSummary(index);
                     context.drawTextWithShadow(textRenderer,
-                        Text.literal((active ? "▶ " : "  ") + summary),
-                        panelX + 18, y + 5, active ? GREEN : WHITE);
+                        Text.literal((active ? "◆ " : "  ") + summary),
+                        panelX + 18, y + 5, active ? VyroUiTheme.GREEN : VyroUiTheme.TEXT);
                 }
                 context.disableScissor();
             }
@@ -681,7 +681,8 @@ public final class VyroClickGui implements ClientModInitializer {
                 context.drawTextWithShadow(textRenderer,
                     Text.literal(dimensionState + "  ·  F2 — ИЗМЕНИТЬ  ·  C — КОПИЯ  ·  B — ЭКСПОРТ  ·  R — БЛИЖНИЕ"),
                     panelX + 14, panelY + panelHeight - 20,
-                    dimensionState.equals("ДРУГАЯ РАЗМЕРНОСТЬ") ? ORANGE : MUTED);
+                    dimensionState.equals("ДРУГАЯ РАЗМЕРНОСТЬ")
+                        ? VyroUiTheme.ORANGE : VyroUiTheme.MUTED);
             }
         }
 
