@@ -536,14 +536,17 @@ public final class VyroClickGui implements ClientModInitializer {
         }
 
         @Override
+        @Override
+        @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            context.fill(PANEL_X, panelY, PANEL_X + panelWidth, panelY + PANEL_HEIGHT, PANEL);
-            context.fill(PANEL_X, panelY, PANEL_X + panelWidth, panelY + 2, ORANGE);
-            context.drawTextWithShadow(textRenderer, Text.literal("VYRO XYZ  ·  ENTER — СОХРАНИТЬ"),
-                PANEL_X + 7, panelY + 5, WHITE);
+            VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
+            VyroUiTheme.panel(context, PANEL_X, panelY, panelWidth, PANEL_HEIGHT);
+            context.drawTextWithShadow(textRenderer, Text.literal("VYRO  /  НОВАЯ МЕТКА"),
+                PANEL_X + 9, panelY + 7, VyroUiTheme.ORANGE);
             super.render(context, mouseX, mouseY, delta);
             context.drawTextWithShadow(textRenderer, Text.literal(feedback),
-                PANEL_X + 7, panelY + 42, feedback.startsWith("Метка сохранена") ? GREEN : MUTED);
+                PANEL_X + 9, panelY + 43,
+                feedback.startsWith("Метка сохранена") ? VyroUiTheme.GREEN : VyroUiTheme.MUTED);
         }
 
         @Override
@@ -601,11 +604,11 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         protected void init() {
-            panelWidth = Math.max(180, Math.min(340, width - 20));
-            panelHeight = Math.max(120, Math.min(360, height - 20));
+            panelWidth = Math.max(140, Math.min(340, width - 12));
+            panelHeight = Math.max(112, Math.min(360, height - 12));
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
-            mapCellSize = height < 280 ? 2 : height < 360 ? 3 : 4;
+            mapCellSize = Math.max(2, Math.min(height < 280 ? 2 : height < 360 ? 3 : 4, (panelWidth - 32) / 25));
             mapTopOffset = height < 300 ? 46 : 54;
             int mapSize = 25 * mapCellSize;
             inputLabelY = mapTopOffset + mapSize + 5;
