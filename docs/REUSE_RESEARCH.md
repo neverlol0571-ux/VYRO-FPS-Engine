@@ -147,3 +147,27 @@
 - Chat Heads is a useful candidate for a cosmetic chat enhancement; MPL compliance and exact historical source revision are mandatory.
 - Enchantment Descriptions is a useful localized tooltip candidate; LGPL-2.1 compliance and exact source revision are mandatory.
 - No code, JAR, dependency or feature from this batch has been integrated. No Android/POCO X8 runtime test has been performed.
+
+
+## Search log — 2026-12-27 (batch 6)
+
+### New candidates
+
+| Project | Potential VYRO use | Source / license / version evidence | Status and next checks |
+|---|---|---|---|
+| [ClubClient](https://github.com/ClubClient/clubclient) | Selective reuse of configurable HUD layout/editor, FPS widget, armor durability display, status-effect timers, food/saturation display, Shulker Box tooltip, zoom, Russian searchable settings menu, profile backup/transfer patterns. | Canonical GitHub source and MIT LICENSE verified. Project README lists Fabric client support for 1.21.11 and Java 21. Exact version node `versions/1.21.11/gradle.properties`: Minecraft 1.21.11, Yarn `1.21.11+build.6`, Fabric API `0.141.5+1.21.11`. Loader in root `gradle.properties`: 0.19.3. README documents build and disposable client-test commands. UI font Onest is separately under SIL Open Font License 1.1 and has third-party notices. | **Strong candidate for selective source reuse.** Version/mappings match VYRO; Fabric API is one patch behind and Loader is older than VYRO's 0.20.1. The repository also contains modules outside the desired safe subset; do not copy the full mod. Allowlist only HUD editor/layout, FPS, armor/status/food information, Shulker tooltip, zoom and safe profile/configuration patterns. Exclude unrelated combat/target modules. Preserve MIT and third-party font notices. Audit mixins, dependencies, input, scaling and touch operation before copying. |
+| [KoHs Inventory Tweaks](https://github.com/kerlycanelita/KoHs-Inventory-Tweaks) | Selective reuse of inventory GUI scaler, resource-pack-aware inventory visuals, color/opacity controls, responsive dark-violet glass menu, cursor landing and item highlighting. Could inform VYRO inventory presentation and touch-friendly UI. | Canonical GitHub source and MIT LICENSE verified. Dedicated 1.21.11 source folder `versions/kohs-inventory-tweaks-1.21.11`; its Gradle properties specify Minecraft 1.21.11, Fabric API `0.141.6+1.21.11`, Loader 0.19.3, Mod Menu 17.0.0, Java target 21. Modrinth documents Russian UI and layouts fitting GUI scales 2–4. | **Strong visual/GUI reference; selective code candidate.** Source version and license are verified; API patch is one behind and loader is older than VYRO's. Keep to inventory GUI scaling, appearance, cursor placement and item highlighting. Exclude unrelated player-visibility rendering and avoid importing whole project. Audit JCodec bundled dependencies, mixins, slot-coordinate correctness and small-screen/touch behavior. No device test yet. |
+| [LifeTweaks](https://modrinth.com/project/lifetweaks) | Potential patterns for FPS/Ping HUD, effect timers, armor durability HUD, categorized settings sidebar, drag-and-drop color picker and UI layout. | Modrinth lists Apache-2.0, Fabric client 1.21.11, Fabric API required and Mod Menu optional. The public page does not expose a canonical source link in the inspected links section; footer states “All rights reserved,” creating a licensing/source ambiguity. | **Reference only / not approved for copying.** Need author-confirmed canonical source and a consistent license statement. Only informational HUD/UI patterns are relevant; no feature code copied. |
+
+### Not approved / caution
+
+- The ClubClient and KoHs repositories contain additional modules outside VYRO's current safe reuse scope. Do not copy entire projects or import unrelated modules simply because the overall repository is MIT.
+- KoHs 1.21.11 uses Fabric API 0.141.6 and Loader 0.19.3; VYRO currently uses API 0.141.7 and Loader 0.20.1. Compatibility must be established by source-level porting and CI, not assumed.
+- LifeTweaks has a Modrinth Apache-2.0 label but no confirmed source link in the inspected page and an “All rights reserved” notice. No reuse approval until resolved.
+
+### Batch 6 conclusion
+
+- ClubClient is the best new code candidate for safe HUD/editor pieces.
+- KoHs Inventory Tweaks is the best new candidate for inventory UI scaling and visual customization patterns.
+- LifeTweaks remains behavior/UI reference only pending source and license clarification.
+- No code, JAR, dependency or feature from this batch has been integrated. No Android/POCO X8 runtime test has been performed.
