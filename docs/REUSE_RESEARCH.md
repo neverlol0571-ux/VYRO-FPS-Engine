@@ -56,3 +56,27 @@
 7. Imported UI must be integrated into VYRO's Russian UI and feature toggles; do not expose unrelated upstream screens or features.
 8. No candidate in this register is integrated or runtime-tested on POCO X8 unless a later entry explicitly says so.
 9. Keep this register current after every research batch. Record whether each candidate is accepted for integration, deferred, rejected, or needs further verification.
+
+
+## Search log — 2026-12-27 (batch 2)
+
+### New candidates and source checks
+
+| Project | Potential VYRO use | Evidence found | Status / restrictions |
+|---|---|---|---|
+| [Item Organizer](https://modrinth.com/mod/item-organizer/) | Creative-mode inventory grid, saved block palettes, visual grouping, customizable screen layout; useful as a UI/interaction reference for VYRO's building-related screens. | Modrinth lists MIT, Fabric client-side, Minecraft 1.21.11. Its page describes custom grids, color gradients, hotbar palettes, profiles, undo/redo and configurable UI. A canonical source repository URL was not exposed in the inspected page; the generic Modrinth "open source" link is not proof of the project's source location. | **Needs verification.** Do not copy code yet. Find and verify the author's actual repository, exact 1.21.11 tag/commit, license file, dependencies and screen/input implementation. If studied, focus on UI layout and palette organization; do not assume all palette actions are suitable for multiplayer. |
+| [YKREZ Client](https://modrinth.com/mod/ykrez-client) | HUD layout concepts (FPS graph, coordinates, memory, session timer, keystrokes) and configurable menu/panels; possible reference for VYRO HUD and settings UX. | Modrinth lists MIT, Fabric client-side, Minecraft 1.21.11 and Java 21. Description documents movable HUD elements, animated menu, category dropdowns, draggable panels, scroll and saved settings. Canonical source repository was not verified from the inspected page. | **Needs verification.** Research lead only, not approved for source reuse. Locate the exact upstream repository and audit each module before any port. For VYRO, only consider ordinary informational HUD and menu patterns; no feature from this project has been imported. |
+| [Builder's Inventory](https://github.com/LegoMaster3650/Builders-Inventory) | Creative inventory organization and saved build-item collections. | Public GitHub source and MIT license are visible; Modrinth lists client-side Fabric support through Minecraft 1.21.11. Requires YetAnotherConfigLib (YACL) and Fabric API for the listed 1.21.11 release. | **Excluded from current reuse plan.** Its extended client-side inventory persists across servers/worlds, and its own documentation warns that the hotbar swapper may be treated as cheating on some servers. Do not port these gameplay-affecting functions. Reconsider only isolated, non-gameplay UI ideas if a specific need arises and source audit confirms clean separation. |
+
+### Reviewed but not suitable
+
+| Project | Reason | Status |
+|---|---|---|
+| [KeepThatInventoryOpen](https://modrinth.com/mod/keepthatinventoryopen/) | MIT and Fabric releases are listed, but its core behavior changes inventory-close packet handling and allows storing items in the crafting grid/mouse slot; its own page warns some servers may regard this as an unfair advantage. | **Excluded** from VYRO. No source reuse. |
+
+### Batch 2 conclusion
+
+- Best new research lead for visual organization: Item Organizer, pending canonical source verification.
+- Best new HUD/menu research lead: YKREZ Client, pending canonical source verification.
+- Builder's Inventory and KeepThatInventoryOpen are not being integrated because their gameplay/inventory behavior creates server-fairness concerns.
+- No source code, dependency, binary, or feature from this batch has been integrated into VYRO. No JAR was built or runtime-tested as part of this research batch.
