@@ -19,6 +19,10 @@ final class VyroUiTheme {
     static final int MUTED = 0xFFAAA5BA;
     static final int BORDER = 0x668D72C5;
     private static final int STAR = 0x667F75A8;
+    private static boolean effectsEnabled = true;
+
+    static boolean effectsEnabled() { return effectsEnabled; }
+    static void setEffectsEnabled(boolean enabled) { effectsEnabled = enabled; }
 
     private VyroUiTheme() {}
 
