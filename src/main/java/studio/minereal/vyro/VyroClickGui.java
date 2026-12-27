@@ -536,15 +536,45 @@ public final class VyroClickGui implements ClientModInitializer {
         }
 
         @Override
+        @Override
+        @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
             VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
-            VyroUiTheme.panel(context, PANEL_X, panelY, panelWidth, PANEL_HEIGHT);
-            context.drawTextWithShadow(textRenderer, Text.literal("VYRO  /  НОВАЯ МЕТКА"),
-                PANEL_X + 9, panelY + 7, VyroUiTheme.ORANGE);
+            panelWidth = Math.max(1, Math.min(430, width - 16));
+            panelHeight = Math.max(1, Math.min(240, height - 16));
+            panelX = (width - panelWidth) / 2;
+            panelY = (height - panelHeight) / 2;
+            VyroUiTheme.panel(context, panelX, panelY, panelWidth, panelHeight);
+            context.drawTextWithShadow(textRenderer, Text.literal("VYRO  /  ПРОФИЛИ"),
+                panelX + 14, panelY + 12, VyroUiTheme.ORANGE);
+            String profileLabel = switch (activeProfile) {
+                case "PVP" -> "PvP";
+                case "PVE" -> "PvE";
+                case "SURVIVAL" -> "Survival";
+                default -> "Custom";
+            };
+            context.drawTextWithShadow(textRenderer,
+                Text.literal("Активный профиль: " + profileLabel + "  ·  ESC — назад"),
+                panelX + 14, panelY + 29, VyroUiTheme.MUTED);
+            int top = panelY + 48;
+            int rowHeight = Math.max(24, Math.min(43, (panelHeight - 78) / ids.length));
+            int rowWidth = Math.max(1, panelWidth - 24);
+            for (int i = 0; i < ids.length; i++) {
+                int y = top + i * rowHeight;
+                boolean selected = ids[i].equals(activeProfile);
+                boolean hovered = mouseX >= panelX + 12 && mouseX <= panelX + 12 + rowWidth
+                    && mouseY >= y && mouseY < y + rowHeight - 3;
+                VyroUiTheme.card(context, panelX + 12, y, rowWidth, Math.max(1, rowHeight - 3),
+                    selected || hovered);
+                context.fill(panelX + 14, y + 3, panelX + 16, y + rowHeight - 6,
+                    selected ? VyroUiTheme.GREEN : VyroUiTheme.PURPLE_DARK);
+                context.drawTextWithShadow(textRenderer, Text.literal(names[i]),
+                    panelX + 23, y + 4, selected ? VyroUiTheme.GREEN : VyroUiTheme.TEXT);
+                context.drawTextWithShadow(textRenderer,
+                    Text.literal(textRenderer.trimToWidth(descriptions[i], Math.max(1, rowWidth - 42))),
+                    panelX + 23, y + 17, VyroUiTheme.MUTED);
+            }
             super.render(context, mouseX, mouseY, delta);
-            context.drawTextWithShadow(textRenderer, Text.literal(feedback),
-                PANEL_X + 9, panelY + 43,
-                feedback.startsWith("Метка сохранена") ? VyroUiTheme.GREEN : VyroUiTheme.MUTED);
         }
 
         @Override
@@ -792,15 +822,19 @@ public final class VyroClickGui implements ClientModInitializer {
         }
 
         @Override
+        @Override
+        @Override
         public boolean mouseClicked(Click click, boolean doubled) {
-            int count = Math.min(Waypoints.getWaypointCount() - waypointScrollOffset,
-                getVisibleWaypointRows());
-            for (int row = 0; row < count; row++) {
-                int index = waypointScrollOffset + row;
-                int y = listTop + row * 20;
-                if (click.x() >= panelX + 12 && click.x() <= panelX + panelWidth - 12
-                    && click.y() >= y && click.y() < y + 18) {
-                    Waypoints.select(index);
+            int top = panelY + 48;
+            int rowHeight = Math.max(24, Math.min(43, (panelHeight - 78) / ids.length));
+            int rowWidth = Math.max(1, panelWidth - 24);
+            for (int i = 0; i < ids.length; i++) {
+                int y = top + i * rowHeight;
+                if (click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                    && click.x() >= panelX + 12 && click.x() <= panelX + 12 + rowWidth
+                    && click.y() >= y && click.y() < y + rowHeight - 3) {
+                    applyProfile(ids[i], true);
+                    MinecraftClient.getInstance().setScreen(new ClickScreen());
                     return true;
                 }
             }
