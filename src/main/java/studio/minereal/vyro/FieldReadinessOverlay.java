@@ -58,36 +58,40 @@ public final class FieldReadinessOverlay {
             lastRenderNanos = now;
         }
 
-        int width = 112;
+        int panelWidth = Math.max(1, Math.min(112, screenWidth));
         int height = 43;
-        int screenWidth = client.getWindow().getScaledWidth();
-        int screenHeight = client.getWindow().getScaledHeight();
         int[] position = HudLayout.position("readiness", 8, screenHeight - 83,
-            width, height, screenWidth, screenHeight);
+            panelWidth, height, screenWidth, screenHeight);
         int x = position[0];
         int y = position[1];
-        // Transparent readiness panel background.
-        context.fill(x, y, x + 2, y + height, 0xFFFF8A35);
+        VyroUiTheme.card(context, x, y, panelWidth, height, false);
 
-        String health = cachedHealthHalfHearts < 0
-            ? "HP --"
-            : "HP " + (cachedHealthHalfHearts / 2.0f);
-        String armor = cachedArmor < 0 ? "ARM --" : "ARM " + cachedArmor;
-        String ping = cachedPing < 0 ? "PING --" : "PING " + cachedPing + "ms";
+        int textWidth = Math.max(0, panelWidth - 14);
+        String health = client.textRenderer.trimToWidth(cachedHealthHalfHearts < 0
+            ? "HP --" : "HP " + (cachedHealthHalfHearts / 2.0f), textWidth);
+        String armor = client.textRenderer.trimToWidth(cachedArmor < 0
+            ? "ARM --" : "ARM " + cachedArmor, textWidth);
+        String ping = client.textRenderer.trimToWidth(cachedPing < 0
+            ? "PING --" : "PING " + cachedPing + "ms", textWidth);
 
         context.drawTextWithShadow(client.textRenderer, Text.literal(health), x + 7, y + 5, healthColor());
         context.drawTextWithShadow(client.textRenderer, Text.literal(armor), x + 7, y + 17, 0xFFE6E0F2);
         context.drawTextWithShadow(client.textRenderer, Text.literal(ping), x + 7, y + 29, pingColor());
 
-        int barX = x + 62;
-        int barY = y + 19;
-        for (int i = 0; i < cachedDurability.length; i++) {
-            int value = cachedDurability[i];
-            int barColor = value < 0 ? 0xFF514A5B : value <= 15 ? 0xFFFF5555 : value <= 35 ? 0xFFFFC04D : 0xFF67D99A;
-            context.fill(barX, barY + i * 5, barX + 42, barY + i * 5 + 3, 0xFF393342);
-            if (value >= 0) {
-                int filled = Math.max(1, value * 42 / 100);
-                context.fill(barX, barY + i * 5, barX + filled, barY + i * 5 + 3, barColor);
+        // Hide the optional durability bars when there is not enough horizontal
+        // room; never let them spill beyond the card on narrow GUI viewports.
+        if (panelWidth >= 88) {
+            int barWidth = Math.min(42, panelWidth - 70);
+            int barX = x + panelWidth - barWidth - 8;
+            int barY = y + 19;
+            for (int i = 0; i < cachedDurability.length; i++) {
+                int value = cachedDurability[i];
+                int barColor = value < 0 ? 0xFF514A5B : value <= 15 ? 0xFFFF5555 : value <= 35 ? 0xFFFFC04D : 0xFF67D99A;
+                context.fill(barX, barY + i * 5, barX + barWidth, barY + i * 5 + 3, 0xFF393342);
+                if (value >= 0) {
+                    int filled = Math.max(1, value * barWidth / 100);
+                    context.fill(barX, barY + i * 5, barX + filled, barY + i * 5 + 3, barColor);
+                }
             }
         }
     }
