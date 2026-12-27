@@ -61,8 +61,11 @@ public final class PerformanceHud {
         if (cachedLines.isEmpty()) return;
         int screenWidth = client.getWindow().getScaledWidth();
         int screenHeight = client.getWindow().getScaledHeight();
-        int maxTextWidth = Math.max(60, Math.min(280, screenWidth - 28));
-        int panelWidth = maxTextWidth + 14;
+        // Keep the entire panel inside even extremely narrow scaled viewports.
+        // Text width is derived from the actual panel rather than forcing a
+        // 60px minimum that could push the panel beyond the right screen edge.
+        int panelWidth = Math.max(1, Math.min(294, screenWidth));
+        int maxTextWidth = Math.max(0, panelWidth - 16);
         int panelHeight = 19 + cachedLines.size() * 10;
         int[] position = HudLayout.position("performance", 7,
             Math.max(7, screenHeight - panelHeight - 78),
@@ -70,7 +73,8 @@ public final class PerformanceHud {
         int x = position[0], y = position[1];
 
         VyroUiTheme.panel(context, x, y, panelWidth, panelHeight);
-        context.drawTextWithShadow(client.textRenderer, Text.literal("VYRO  /  PERFORMANCE"),
+        String heading = client.textRenderer.trimToWidth("VYRO  /  PERFORMANCE", maxTextWidth);
+        context.drawTextWithShadow(client.textRenderer, Text.literal(heading),
             x + 8, y + 5, VyroUiTheme.ORANGE);
         int lineY = y + 17;
         for (String line : cachedLines) {
