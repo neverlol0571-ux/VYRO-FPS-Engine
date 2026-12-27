@@ -165,8 +165,11 @@ public final class MiniMapHud {
         int frameHeight = MAP_SIZE + 29;
         int screenWidth = client.getWindow().getScaledWidth();
         int screenHeight = client.getWindow().getScaledHeight();
+        // Keep the map in the lower-right by default so it does not cover
+        // the food/saturation panel, which occupies the upper-right corner.
         int[] position = HudLayout.position("minimap",
-            Math.max(7, screenWidth - frameWidth - 7), 7,
+            Math.max(7, screenWidth - frameWidth - 7),
+            Math.max(7, screenHeight - frameHeight - 7),
             frameWidth, frameHeight, screenWidth, screenHeight);
         int left = position[0];
         int top = position[1];
