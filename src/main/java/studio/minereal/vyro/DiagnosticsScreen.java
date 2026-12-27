@@ -17,7 +17,7 @@ import java.util.List;
 public final class DiagnosticsScreen extends Screen {
     private static final int PANEL = 0xE0101018;
     private static final int ACCENT = 0xFFF97316;
-    private static final int LIST_TOP = 65;
+    private static final int LIST_TOP = 83;
     private List<String> allLines = List.of();
     private List<String> lines = List.of();
     private TextFieldWidget searchField;
@@ -29,24 +29,29 @@ public final class DiagnosticsScreen extends Screen {
     }
 
     @Override
+    @Override
     protected void init() {
         allLines = VyroFpsEngine.diagnosticScreenLines();
         applyFilter();
-        searchField = new TextFieldWidget(textRenderer, 20, 38, Math.max(60, width - 40), 18,
+        int margin = 12;
+        int buttonGap = 4;
+        int buttonWidth = Math.max(42, (width - margin * 2 - buttonGap * 3) / 4);
+        int buttonY = 34;
+        addDrawableChild(ButtonWidget.builder(Text.literal("Обн."), button -> refresh())
+            .dimensions(margin, buttonY, buttonWidth, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Коп."), button -> copy())
+            .dimensions(margin + buttonWidth + buttonGap, buttonY, buttonWidth, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Эксп."), button -> export())
+            .dimensions(margin + (buttonWidth + buttonGap) * 2, buttonY, buttonWidth, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), button ->
+            MinecraftClient.getInstance().setScreen(null)
+        ).dimensions(margin + (buttonWidth + buttonGap) * 3, buttonY, buttonWidth, 20).build());
+        searchField = new TextFieldWidget(textRenderer, margin, 59, Math.max(60, width - margin * 2), 18,
             Text.literal("Поиск"));
         searchField.setMaxLength(80);
         searchField.setPlaceholder(Text.literal("Поиск по диагностике…"));
         searchField.setChangedListener(query -> applyFilter());
         addDrawableChild(searchField);
-        addDrawableChild(ButtonWidget.builder(Text.literal("Обновить"), button -> refresh())
-            .dimensions(width - 154, 12, 68, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Копировать"), button -> copy())
-            .dimensions(width - 228, 12, 68, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Экспорт"), button -> export())
-            .dimensions(width - 302, 12, 68, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), button ->
-            MinecraftClient.getInstance().setScreen(null)
-        ).dimensions(width - 80, 12, 68, 20).build());
     }
 
     private void applyFilter() {
@@ -78,15 +83,15 @@ public final class DiagnosticsScreen extends Screen {
     }
 
     @Override
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context, mouseX, mouseY, delta);
-        context.fill(10, 8, width - 10, height - 8, PANEL);
-        context.fill(10, 8, width - 10, 11, ACCENT);
+        VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
+        VyroUiTheme.panel(context, 10, 8, Math.max(1, width - 20), Math.max(1, height - 16));
         context.drawTextWithShadow(textRenderer, Text.literal("VYRO  /  ДИАГНОСТИКА"),
-            20, 17, 0xFFFFFFFF);
+            20, 17, VyroUiTheme.ORANGE);
         context.drawTextWithShadow(textRenderer,
             Text.literal("Найдено строк: " + lines.size() + " / " + allLines.size()),
-            20, 58, 0xFF9CA3AF);
+            20, 77, VyroUiTheme.MUTED);
 
         int lineHeight = 12;
         int top = LIST_TOP;
@@ -97,15 +102,16 @@ public final class DiagnosticsScreen extends Screen {
         for (int i = 0; i < visible && i + scroll < lines.size(); i++) {
             String line = lines.get(i + scroll);
             boolean heading = line.startsWith("---") || line.contains("VYRO FPS Engine");
-            int color = heading ? ACCENT : 0xFFE5E7EB;
-            context.drawTextWithShadow(textRenderer, Text.literal(textRenderer.trimToWidth(line, Math.max(40, width - 42))),
+            int color = heading ? VyroUiTheme.PURPLE : VyroUiTheme.TEXT;
+            context.drawTextWithShadow(textRenderer,
+                Text.literal(textRenderer.trimToWidth(line, Math.max(40, width - 42))),
                 20, top + i * lineHeight, color);
         }
         context.disableScissor();
         String position = lines.isEmpty() ? "Нет совпадений" : (scroll + 1) + "–"
             + Math.min(lines.size(), scroll + visible) + " / " + lines.size();
         context.drawTextWithShadow(textRenderer, Text.literal(notice + "  ·  " + position),
-            20, height - 20, 0xFF9CA3AF);
+            20, height - 20, VyroUiTheme.MUTED);
         super.render(context, mouseX, mouseY, delta);
     }
 
