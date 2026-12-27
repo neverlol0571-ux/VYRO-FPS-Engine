@@ -153,3 +153,12 @@ Correction commit:
 - The oxygen and mount cards previously used fixed left-side coordinates and could collide with the Equipment HUD. They now occupy a responsive right-side rail below the food panel; mount information stacks below oxygen, and text/bar widths are constrained by the available viewport width.
 - Source commit: `5ee29ee35f539f023a50e4db4488043c667208d0`. Awaiting its own CI result.
 - This is a layout-only change; survival calculations and entity data are unchanged. Runtime layout, low-height viewport behavior, and custom HUD scaling still require in-game validation.
+
+
+## Build #609 and short-viewport survival HUD correction — 2026-12-27
+
+- Build #609 completed successfully for source commit `5ee29ee35f539f023a50e4db4488043c667208d0`. The Java 21 setup, Gradle build, and JAR upload steps all succeeded.
+- A follow-up geometry audit found that the previous oxygen/mount Y calculations could reverse their intended order on short scaled viewports, causing the cards to overlap. The oxygen card now remains below the food card at its dedicated right-rail position; the mount card stays below oxygen and is suppressed when its full panel cannot fit vertically. Oxygen is also suppressed only on exceptionally short viewports where it cannot fit below the food panel.
+- Both survival cards now calculate their panel and text origins from the actual panel bounds, preventing negative left edges on very narrow scaled widths.
+- Source correction: `3852fd83c79b340cda3b5ff22768c0948b45c32b`. This correction is committed and requires its own CI run.
+- No POCO X8/MojoLauncher runtime validation has been performed. The mount card's intentional hide-on-insufficient-height behavior must be checked in-game at compact GUI scales.
