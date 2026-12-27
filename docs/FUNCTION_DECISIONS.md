@@ -1851,3 +1851,9 @@ The following research PDFs are the canonical design/reference inputs for the ne
 Implementation and reuse rules:
 - These PDFs are reference specifications, not blanket authorization to copy third-party code or assets. Before reusing any mod/library/shader/resource-pack implementation, verify its exact source, revision, license, attribution requirements, dependencies, Minecraft/Fabric version, and Android/MojoLauncher compatibility. Preserve required notices and comply with the applicable license.
 - In the next-version implementation pass, explicitly review both PDFs and update the relevant function decisions/checklist with what is implemented, deferred, or blocked. Do not silently omit requirements.
+
+
+## Decision 150 — Full VYRO interface redesign (accepted, 2026-12-27)
+
+| 150 | Full UI and HUD redesign | Accepted; implementation pending | UI / HUD | Redesign all VYRO menu screens, settings, statistics, secondary screens and in-game VYRO HUD/overlays using a black/purple base, orange/light-green accents, restrained iridescent gradients, glass-inspired panels and subtle optional sparkles. Preserve usability, touch/keyboard/mouse input, responsive layouts and high contrast. Provide reduced-effects/opaque fallbacks. Audit every screen and HUD renderer for layout, navigation, lifecycle, null-safety, leaks and performance issues. The crosshair may receive only a subtle purple glow and restrained movement feedback; no separate crosshair editor. Do not promise 30+ FPS without measurements. Follow the detailed specification in `docs/UI_REDESIGN_SPEC.md`; verify Minecraft 1.21.11 Yarn APIs rather than relying on outdated API names. |
+
