@@ -113,7 +113,6 @@ final class HudScaleScreen extends Screen {
     }
 
     @Override
-    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
         panelWidth = Math.max(140, Math.min(330, width - 16));
