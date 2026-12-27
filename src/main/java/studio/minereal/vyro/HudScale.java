@@ -113,35 +113,37 @@ final class HudScaleScreen extends Screen {
     }
 
     @Override
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(0, 0, width, height, 0xA9000000);
-        panelWidth = Math.min(330, width - 24);
+        VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
+        panelWidth = Math.max(140, Math.min(330, width - 16));
         panelLeft = (width - panelWidth) / 2;
-        panelTop = height / 2 - 67;
-        context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + 134, 0xF0111111);
-        context.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + 3, ORANGE);
-        context.drawTextWithShadow(textRenderer, Text.literal("VYRO HUD SCALE"),
-            panelLeft + 16, panelTop + 16, ORANGE);
+        panelTop = Math.max(6, Math.min(height - 140, height / 2 - 67));
+        VyroUiTheme.panel(context, panelLeft, panelTop, panelWidth, 134);
+        context.drawTextWithShadow(textRenderer, Text.literal("VYRO  /  HUD SCALE"),
+            panelLeft + 14, panelTop + 13, VyroUiTheme.ORANGE);
         context.drawCenteredTextWithShadow(textRenderer,
             Text.literal(Math.round(HudScale.getScale() * 100) + "%"),
-            width / 2, panelTop + 47, 0xFFFFFFFF);
+            width / 2, panelTop + 43, VyroUiTheme.TEXT);
 
         int trackLeft = panelLeft + 24;
         int trackRight = panelLeft + panelWidth - 24;
         int trackY = panelTop + 78;
-        context.fill(trackLeft, trackY, trackRight, trackY + 4, 0xFF45404A);
+        VyroUiTheme.card(context, trackLeft, trackY - 5, trackRight - trackLeft, 14, false);
+        context.fill(trackLeft + 2, trackY, trackRight - 2, trackY + 4, 0xFF393342);
         int knobX = trackLeft + Math.round((trackRight - trackLeft)
             * (HudScale.getScale() - 0.60f) / 0.80f);
-        context.fill(trackLeft, trackY, knobX, trackY + 4, ORANGE);
-        context.fill(knobX - 4, trackY - 4, knobX + 5, trackY + 8, 0xFFFFC08A);
+        context.fill(trackLeft + 2, trackY, knobX, trackY + 4, VyroUiTheme.PURPLE);
+        context.fill(knobX - 4, trackY - 4, knobX + 5, trackY + 8, VyroUiTheme.ORANGE);
 
-        context.drawTextWithShadow(textRenderer, Text.literal("−  60%"), trackLeft, panelTop + 94, 0xFFBDB5C8);
+        context.drawTextWithShadow(textRenderer, Text.literal("−  60%"),
+            trackLeft, panelTop + 96, VyroUiTheme.MUTED);
         String maximum = "140%  +";
         context.drawTextWithShadow(textRenderer, Text.literal(maximum),
-            trackRight - textRenderer.getWidth(maximum), panelTop + 94, 0xFFBDB5C8);
+            trackRight - textRenderer.getWidth(maximum), panelTop + 96, VyroUiTheme.MUTED);
         context.drawCenteredTextWithShadow(textRenderer,
-            Text.literal("← / → или колёсико мыши  •  R — сброс  •  ESC — выход"),
-            width / 2, panelTop + 116, 0xFF9CA3AF);
+            Text.literal("← / → или колёсико  ·  R — сброс  ·  ESC — выход"),
+            width / 2, panelTop + 116, VyroUiTheme.MUTED);
         super.render(context, mouseX, mouseY, delta);
     }
 
@@ -150,8 +152,8 @@ final class HudScaleScreen extends Screen {
         if (click.button() == 0 || click.button() == 1) {
             int trackLeft = panelLeft + 24;
             int trackRight = panelLeft + panelWidth - 24;
-            int trackY = panelTop + 68;
-            if (click.y() >= trackY && click.y() <= trackY + 22
+            int trackY = panelTop + 78;
+            if (click.y() >= trackY - 8 && click.y() <= trackY + 12
                 && click.x() >= trackLeft && click.x() <= trackRight) {
                 float fraction = (float) ((click.x() - trackLeft) / (double) (trackRight - trackLeft));
                 float value = 0.60f + fraction * 0.80f;
