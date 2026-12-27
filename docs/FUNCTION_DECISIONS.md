@@ -1840,3 +1840,14 @@ Primary upstream: https://github.com/Cocolots/Aoba-Client — README states GPL-
 - New keys add the player's UUID. To avoid silently abandoning older records, the service now computes the exact legacy key alongside each new key and migrates a legacy record only when its stored UUID exactly matches the currently connected profile.
 - Migration is skipped if a new-format record already exists, if the legacy record is absent, or if the stored UUID is blank/different. Ambiguous records are preserved under their original key rather than assigned to the wrong profile. A successful in-memory migration is immediately saved using the existing temp-file/replace path.
 - Code commit: `6b3b7d5401e2c4c04f9bb16336801c543c2311`. Build verification pending. This change does not guarantee migration of records created by versions that never stored a UUID; those remain preserved but are not automatically attributed.
+
+## Reference research PDFs — shader modes and menu redesign
+
+The following research PDFs are the canonical design/reference inputs for the next VYRO version. Review them before implementing the related features; carry their accepted requirements into the implementation and verification checklist.
+
+- `docs/references/6режимов.шейдоров.pdf` — six shader quality modes, their intended visual/performance tiers, emergency disable behavior, and related shader requirements. Treat performance targets as goals to validate, not guaranteed FPS.
+- `docs/references/меню.PDF` — full VYRO menu/HUD redesign research, including the requested visual direction, usability, code/menu audit, and fixes for confirmed bugs.
+
+Implementation and reuse rules:
+- These PDFs are reference specifications, not blanket authorization to copy third-party code or assets. Before reusing any mod/library/shader/resource-pack implementation, verify its exact source, revision, license, attribution requirements, dependencies, Minecraft/Fabric version, and Android/MojoLauncher compatibility. Preserve required notices and comply with the applicable license.
+- In the next-version implementation pass, explicitly review both PDFs and update the relevant function decisions/checklist with what is implemented, deferred, or blocked. Do not silently omit requirements.
