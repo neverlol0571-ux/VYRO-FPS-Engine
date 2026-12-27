@@ -146,3 +146,10 @@ Correction commit:
 - A further edge-case audit found that Performance HUD forced a 60px minimum text width, which could exceed very narrow scaled viewports. Its panel width is now capped to the actual scaled screen width, text width is derived from the panel's usable interior, and the heading is clipped to that same width.
 - Source commit: `32363cf165cf4d3eee0fcdc1925112060522af48`. This change is committed and awaits its own CI result.
 - Remaining: review default overlap between independently enabled performance/readiness overlays, verify HUD scale edge clipping and normalized-position persistence, then run in-game tests at narrow/tall and tablet-like aspect ratios. No device/runtime test has been performed.
+
+## Survival HUD right-rail pass — 2026-12-27
+
+- Build #607 completed successfully for the narrow-screen Performance HUD width fix (source commit `32363cf165cf4d3eee0fcdc1925112060522af48`).
+- The oxygen and mount cards previously used fixed left-side coordinates and could collide with the Equipment HUD. They now occupy a responsive right-side rail below the food panel; mount information stacks below oxygen, and text/bar widths are constrained by the available viewport width.
+- Source commit: `5ee29ee35f539f023a50e4db4488043c667208d0`. Awaiting its own CI result.
+- This is a layout-only change; survival calculations and entity data are unchanged. Runtime layout, low-height viewport behavior, and custom HUD scaling still require in-game validation.
