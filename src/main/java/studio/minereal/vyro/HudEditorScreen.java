@@ -31,35 +31,36 @@ public final class HudEditorScreen extends Screen {
     }
 
     @Override
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(0, 0, width, height, 0xA9000000);
+        VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
         if (snapToGrid) {
-            for (int x = 0; x < width; x += 16) context.fill(x, 58, x + 1, height, 0x1EFFFFFF);
-            for (int y = 58; y < height; y += 16) context.fill(0, y, width, y + 1, 0x1EFFFFFF);
+            for (int x = 0; x < width; x += 16) context.fill(x, 58, x + 1, height, 0x1E9B83D5);
+            for (int y = 58; y < height; y += 16) context.fill(0, y, width, y + 1, 0x1E9B83D5);
         }
-        context.fill(8, 8, width - 8, 37, 0xF0111111);
-        context.fill(8, 8, width - 8, 10, ORANGE);
-        context.drawTextWithShadow(textRenderer, Text.literal("VYRO HUD EDITOR"), 17, 19, ORANGE);
-        String hint = "Перетаскивай панели  •  S — сетка: " + (snapToGrid ? "ВКЛ" : "ВЫКЛ") + "  •  R — сброс  •  ESC — выход";
-        context.drawTextWithShadow(textRenderer, Text.literal(textRenderer.trimToWidth(hint, Math.max(30, width - 34))),
-            17, 43, 0xFFE0E0E0);
+        int headerHeight = 48;
+        VyroUiTheme.panel(context, 8, 8, Math.max(1, width - 16), headerHeight);
+        context.drawTextWithShadow(textRenderer, Text.literal("VYRO  /  HUD EDITOR"),
+            17, 17, VyroUiTheme.ORANGE);
+        String hint = "Перетаскивай карточки  ·  S — сетка: " + (snapToGrid ? "ВКЛ" : "ВЫКЛ")
+            + "  ·  R — сброс  ·  ESC — выход";
+        context.drawTextWithShadow(textRenderer,
+            Text.literal(textRenderer.trimToWidth(hint, Math.max(30, width - 34))),
+            17, 33, VyroUiTheme.MUTED);
 
         for (Element element : ELEMENTS) {
             int[] p = position(element);
             int x = p[0], y = p[1];
             boolean selected = element == dragging;
-            int fill = selected ? 0xE0442A16 : 0xD01A1720;
-            context.fill(x, y, x + element.width, y + element.height, fill);
-            context.fill(x, y, x + element.width, y + 2, selected ? 0xFFFFB36B : ORANGE);
-            int border = selected ? 0xFFFFD1A1 : 0xFF8A654A;
-            context.fill(x, y, x + element.width, y + 1, border);
-            context.fill(x, y + element.height - 1, x + element.width, y + element.height, border);
-            context.fill(x, y, x + 1, y + element.height, border);
-            context.fill(x + element.width - 1, y, x + element.width, y + element.height, border);
+            VyroUiTheme.card(context, x, y, element.width, element.height, selected);
+            context.fill(x + 2, y + 2, x + element.width - 2, y + 4,
+                selected ? VyroUiTheme.ORANGE : VyroUiTheme.PURPLE_DARK);
             String label = element.label;
-            context.drawTextWithShadow(textRenderer, Text.literal(label), x + 5, y + 6, 0xFFF5F5F5);
+            context.drawTextWithShadow(textRenderer, Text.literal(label),
+                x + 7, y + 7, selected ? VyroUiTheme.ORANGE : VyroUiTheme.TEXT);
             renderPreview(context, element, x, y);
-            context.drawTextWithShadow(textRenderer, Text.literal("↔"), x + element.width - 12, y + 6, ORANGE);
+            context.drawTextWithShadow(textRenderer, Text.literal("↔"),
+                x + element.width - 12, y + 6, VyroUiTheme.GREEN);
         }
         super.render(context, mouseX, mouseY, delta);
     }
