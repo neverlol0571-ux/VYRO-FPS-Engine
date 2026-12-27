@@ -21,7 +21,7 @@ import java.util.Properties;
 public final class HudScale {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("vyro-hud-scale.properties");
     private static final float MIN = 0.60f;
-    private static final float MAX = 1.40f;
+    private static final float MAX = 1.00f;
     private static final float STEP = 0.05f;
     private static float scale = 1.0f;
 
@@ -131,7 +131,7 @@ final class HudScaleScreen extends Screen {
         VyroUiTheme.card(context, trackLeft, trackY - 5, trackRight - trackLeft, 14, false);
         context.fill(trackLeft + 2, trackY, trackRight - 2, trackY + 4, 0xFF393342);
         int knobX = trackLeft + Math.round((trackRight - trackLeft)
-            * (HudScale.getScale() - 0.60f) / 0.80f);
+            * (HudScale.getScale() - 0.60f) / 0.40f);
         context.fill(trackLeft + 2, trackY, knobX, trackY + 4, VyroUiTheme.PURPLE);
         context.fill(knobX - 4, trackY - 4, knobX + 5, trackY + 8, VyroUiTheme.ORANGE);
 
@@ -155,7 +155,7 @@ final class HudScaleScreen extends Screen {
             if (click.y() >= trackY - 8 && click.y() <= trackY + 12
                 && click.x() >= trackLeft && click.x() <= trackRight) {
                 float fraction = (float) ((click.x() - trackLeft) / (double) (trackRight - trackLeft));
-                float value = 0.60f + fraction * 0.80f;
+                float value = 0.60f + fraction * 0.40f;
                 HudScale.adjust(Math.round((value - HudScale.getScale()) / 0.05f) * 0.05f);
                 return true;
             }
