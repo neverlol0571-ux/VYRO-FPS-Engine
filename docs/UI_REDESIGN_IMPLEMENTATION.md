@@ -122,5 +122,14 @@ Correction commit:
 ### Build status for this pass
 
 - Build #598 failed due to duplicate `@Override` annotations in diagnostics and HUD editor. These were removed in commits `9fcaad9b...` and `30680a31...`.
-- Build #601 was queued for the corrected source head when this note was prepared. Do not treat this pass as compiled until #601 completes successfully.
+- Build #601 for corrected source commit 30680a31116f3d22900d30c3275fc2af9a985584 completed successfully: Java setup, Gradle build, and JAR artifact upload all succeeded.
 - No visual/touch/FPS test on POCO X8/MojoLauncher has been performed. The screen-size changes are source-level responsive logic and still require in-game checks.
+
+## Build verification and narrow-screen HUD follow-up — 2026-12-27
+
+- Build #601 completed with conclusion **success**. The Build mod and Upload mod JAR steps both succeeded for source commit 30680a31116f3d22900d30c3275fc2af9a985584.
+- Build #602 completed with conclusion **success** for documentation commit dc7f770aad02c9ef22f2200efe2fdf7e2b56dee8.
+- Both runs produced a vyro-fps-engine artifact (392,620 bytes). These are CI artifacts, not a declaration that the redesign is final.
+- A subsequent HUD audit found the food-status overlay used a fixed 116-pixel panel and 104-pixel bars. It now constrains the panel to the scaled screen width, derives bar width from the available panel width, and clips text so it cannot draw beyond narrow viewports. Commit: 9f368b3a731d4108b24741794b46c9ef3c6b663b.
+- The food HUD change is source-committed but requires its own CI run before it can be considered compiled.
+- Still outstanding: review overlap between independently enabled HUD overlays, validate very small GUI scales/aspect ratios, keyboard/touch/navigation regression, and test in Minecraft 1.21.11 on MojoLauncher/POCO X8. No in-game device test has been performed.
