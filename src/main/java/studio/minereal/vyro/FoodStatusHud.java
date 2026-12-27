@@ -48,16 +48,22 @@ public final class FoodStatusHud {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden) return;
         int screenWidth = client.getWindow().getScaledWidth();
-        int x = Math.max(4, screenWidth - 120);
-        int y = 8, barWidth = 104;
+        int panelWidth = Math.max(1, Math.min(116, screenWidth));
+        int panelX = screenWidth - panelWidth;
+        int x = panelX + Math.min(5, panelWidth - 1);
+        int y = 8;
+        int barWidth = Math.max(1, panelWidth - 10);
         int filled = Math.round(barWidth * foodLevel / 20.0f);
         int color = foodLevel <= 6 ? 0xFFFF7777
             : foodLevel <= 12 ? VyroUiTheme.ORANGE : VyroUiTheme.GREEN;
         String food = foodLevel < 0 ? "FOOD --" : "FOOD " + foodLevel + "/20";
         String sat = String.format(java.util.Locale.ROOT, "SAT %.1f", saturation);
+        int textWidth = Math.max(0, panelWidth - 10);
+        food = client.textRenderer.trimToWidth(food, textWidth);
+        sat = client.textRenderer.trimToWidth(sat, textWidth);
         int saturationFilled = Math.round(barWidth * saturation / 20.0f);
         boolean critical = foodLevel <= 6;
-        VyroUiTheme.panel(context, x - 5, y - 5, 116, critical ? 56 : 48);
+        VyroUiTheme.panel(context, panelX, y - 5, panelWidth, critical ? 56 : 48);
         context.drawTextWithShadow(client.textRenderer, Text.literal(food), x, y,
             critical ? 0xFFFF7777 : color);
         context.drawTextWithShadow(client.textRenderer, Text.literal(sat), x, y + 13, VyroUiTheme.MUTED);
@@ -66,6 +72,7 @@ public final class FoodStatusHud {
         context.fill(x, y + 34, x + barWidth, y + 38, 0xFF393342);
         if (saturationFilled > 0) context.fill(x, y + 34, x + saturationFilled, y + 38, VyroUiTheme.PURPLE);
         if (critical) context.drawTextWithShadow(client.textRenderer,
-            Text.literal("LOW FOOD  •  EAT SOON"), x, y + 42, 0xFFFF7777);
+            Text.literal(client.textRenderer.trimToWidth("LOW FOOD  •  EAT SOON", textWidth)),
+            x, y + 42, 0xFFFF7777);
     }
 }
