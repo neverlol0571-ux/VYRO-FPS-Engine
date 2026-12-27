@@ -41,38 +41,35 @@ public final class CropReadinessHud {
     }
 
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
-        if (VyroClickGui.isMinimalHudEnabled()) return;
-        if (!enabled) return;
+        if (VyroClickGui.isMinimalHudEnabled() || !enabled) return;
         MinecraftClient client = MinecraftClient.getInstance();
         PlayerEntity player = client.player;
         if (player == null || client.world == null || client.options.hudHidden) return;
         if (!(client.crosshairTarget instanceof BlockHitResult hit)
             || hit.getType() != HitResult.Type.BLOCK) return;
-
         BlockState state = client.world.getBlockState(hit.getBlockPos());
         Growth growth = findGrowth(state);
         if (growth == null) return;
 
         String name = state.getBlock().getName().getString();
         String status = growth.age >= growth.maxAge
-            ? "ГОТОВО К СБОРУ"
-            : "РАСТЁТ  " + growth.age + "/" + growth.maxAge;
-        int color = growth.age >= growth.maxAge ? 0xFF8FE3A6 : 0xFFFFD18A;
-
+            ? "ГОТОВО К СБОРУ" : "РАСТЁТ  " + growth.age + "/" + growth.maxAge;
+        int color = growth.age >= growth.maxAge ? VyroUiTheme.GREEN : VyroUiTheme.ORANGE;
         int screenWidth = client.getWindow().getScaledWidth();
         int screenHeight = client.getWindow().getScaledHeight();
         String title = client.textRenderer.trimToWidth(name, Math.min(150, screenWidth - 28));
         String detail = status;
-        int width = Math.max(client.textRenderer.getWidth(title), client.textRenderer.getWidth(detail)) + 18;
-        width = Math.min(width, screenWidth - 14);
+        int width = Math.min(Math.max(client.textRenderer.getWidth(title),
+            client.textRenderer.getWidth(detail)) + 18, screenWidth - 14);
         int[] position = HudLayout.position("crop", (screenWidth - width) / 2,
-            Math.max(8, screenHeight / 2 + 22), width, 31, screenWidth, screenHeight);
-        int x = position[0];
-        int y = position[1];
-        context.fill(x, y, x + width, y + 31, PANEL);
-        context.fill(x, y, x + 2, y + 31, ACCENT);
-        context.drawTextWithShadow(client.textRenderer, Text.literal(title), x + 7, y + 5, 0xFFF4F4F4);
-        context.drawTextWithShadow(client.textRenderer, Text.literal(detail), x + 7, y + 17, color);
+            Math.max(8, screenHeight / 2 + 22), width, 34, screenWidth, screenHeight);
+        int x = position[0], y = position[1];
+        VyroUiTheme.card(context, x, y, width, 34, false);
+        context.fill(x + 1, y + 2, x + 3, y + 32, VyroUiTheme.GREEN);
+        context.drawTextWithShadow(client.textRenderer, Text.literal(title),
+            x + 8, y + 5, VyroUiTheme.TEXT);
+        context.drawTextWithShadow(client.textRenderer, Text.literal(detail),
+            x + 8, y + 18, color);
     }
 
     private static Growth findGrowth(BlockState state) {
