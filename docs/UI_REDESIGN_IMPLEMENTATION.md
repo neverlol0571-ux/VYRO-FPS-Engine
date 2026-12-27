@@ -139,3 +139,10 @@ Correction commit:
 - HUD review identified a default-position collision: the minimap and food/saturation panel both occupied the upper-right corner. The minimap default is now lower-right, leaving the food panel upper-right; user-saved normalized minimap positions remain respected. Commit: ac3e622f49ebe9ea8bcc95a4611e98f0103522ef.
 - This new minimap placement change is committed but awaits its own CI build.
 - Remaining checks: user-customized HUD overlap handling, small viewport edge cases, and in-game layout validation on Minecraft 1.21.11 / MojoLauncher. No device test has been claimed.
+
+## Narrow-screen performance HUD pass — 2026-12-27
+
+- Build #605 completed successfully for minimap-position commit `ac3e622f49ebe9ea8bcc95a4611e98f0103522ef`; the default minimap/food separation is CI-verified.
+- A further edge-case audit found that Performance HUD forced a 60px minimum text width, which could exceed very narrow scaled viewports. Its panel width is now capped to the actual scaled screen width, text width is derived from the panel's usable interior, and the heading is clipped to that same width.
+- Source commit: `32363cf165cf4d3eee0fcdc1925112060522af48`. This change is committed and awaits its own CI result.
+- Remaining: review default overlap between independently enabled performance/readiness overlays, verify HUD scale edge clipping and normalized-position persistence, then run in-game tests at narrow/tall and tablet-like aspect ratios. No device/runtime test has been performed.
