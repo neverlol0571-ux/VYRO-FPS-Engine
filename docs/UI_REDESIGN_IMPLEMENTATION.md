@@ -84,3 +84,14 @@ Source of requirements: `docs/references/меню.PDF`. The file currently conta
 - Yarn 1.21.11 API documentation confirms the methods used for gradient fills, scissor clipping, and screen input callbacks. This is API-level verification only, not a successful project compilation.
 - No POCO X8/MojoLauncher visual, touch, or FPS test has been performed.
 - The redesign remains in progress; keybind/profile screens and additional HUD edge-case/overlap review remain.
+
+### Build verification update — 2026-12-27
+
+- Build #591 on the preceding UI commit failed because `HudEditorScreen.java` contained a duplicated `@Override` annotation. This was corrected in commit `7ff09d3fade82ccd1a7c33237163c761aba0ff8f`.
+- Build #592 for that corrected source commit completed successfully: Java 21 setup, Gradle build, and JAR artifact upload all succeeded.
+- GitHub Actions artifact `vyro-fps-engine` was produced by run #592 (artifact is an intermediate build output, not declared final).
+- This confirms compilation for the current source snapshot only. It does not confirm in-game appearance, touch ergonomics, stability, FPS impact, or compatibility on POCO X8/MojoLauncher.
+- The redesign remains in progress. Do not mark the UI task or the mod complete until remaining screen/overlay review and actual device/game validation are done.
+
+Correction commit:
+- `7ff09d3fade82ccd1a7c33237163c761aba0ff8f` — remove duplicate `@Override` in HUD editor; Build #592 passed.
