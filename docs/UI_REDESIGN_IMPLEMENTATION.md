@@ -170,3 +170,11 @@ Correction commit:
 - The HUD scale audit confirmed that a screen-centred transform with values above 100% can move edge-anchored custom HUD panels beyond the viewport. Until every individual overlay supports scale-aware anchor geometry, the global HUD scale is now limited to 60–100%. The slider labels and pointer-to-scale mapping were updated to match the new range.
 - This intentionally prioritizes avoiding clipped panels over allowing enlargement. A future per-overlay layout pass can restore values above 100% safely.
 - Source commit: `2ef148637049af0a0b95704f3fff6b19d14c806e`; its own CI run is required. No runtime test on POCO X8/MojoLauncher has been performed.
+
+
+## HUD scale slider label correction — 2026-12-27
+
+- Build #613 completed successfully for source commit `2ef148637049af0a0b95704f3fff6b19d14c806e`; Java 21 setup, Gradle build, and JAR upload all succeeded.
+- A post-build review found the HUD scale slider's upper caption still displayed `140% +` even though the supported range had been reduced to 60–100%. The caption now correctly displays `100% +`; the actual scale bounds and pointer mapping are unchanged.
+- Source commit: `0bd94121c60c006e3b78150e1080549162babfc5`. Its CI build is pending; do not treat this correction as compiled until that run completes.
+- The HUD editor still needs an in-game touch/drag pass. No POCO X8/MojoLauncher runtime validation has been performed.
