@@ -11,9 +11,6 @@ import java.util.List;
 
 /** Responsive, scrollable per-server/world statistics view. */
 public final class StatisticsScreen extends Screen {
-    private static final int PANEL = 0xF00B0B12;
-    private static final int ACCENT = 0xFFF97316;
-    private static final int LIST_TOP = 52;
     private final Screen parent;
     private int scroll;
 
@@ -24,61 +21,62 @@ public final class StatisticsScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context, mouseX, mouseY, delta);
-        int margin = Math.min(10, Math.max(4, width / 30));
+        VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
+        int margin = Math.max(6, Math.min(14, width / 35));
         int x = margin;
         int y = margin;
         int w = Math.max(1, width - margin * 2);
         int h = Math.max(1, height - margin * 2);
+        VyroUiTheme.panel(context, x, y, w, h);
 
-        context.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0x663B2B61);
-        context.fill(x, y, x + w, y + h, PANEL);
-        context.fill(x, y, x + w, y + 2, ACCENT);
-        context.drawTextWithShadow(textRenderer, Text.literal("VYRO / СТАТИСТИКА"),
-            x + 10, y + 10, 0xFFB7A1FF);
-        context.drawTextWithShadow(textRenderer,
-            Text.literal("Текущий сервер или мир · ESC — назад · колесо мыши — прокрутка"),
-            x + 10, y + 24, 0xFF9CA3AF);
+        context.drawTextWithShadow(textRenderer, Text.literal("VYRO  /  СТАТИСТИКА"),
+            x + 12, y + 11, VyroUiTheme.PURPLE);
+        context.drawTextWithShadow(textRenderer, Text.literal("Отдельные данные текущего мира или сервера"),
+            x + 12, y + 27, VyroUiTheme.MUTED);
 
         List<String> lines = List.of(StatisticsService.displayLines(MinecraftClient.getInstance()));
-        int lineHeight = 12;
-        int listY = y + LIST_TOP;
-        int footerY = y + h - 17;
-        int visible = visibleRows();
+        int rowHeight = height < 300 ? 27 : 36;
+        int listY = y + 52;
+        int footerY = y + h - 24;
+        int visible = Math.max(1, (footerY - listY - 4) / rowHeight);
         int maxScroll = Math.max(0, lines.size() - visible);
         scroll = Math.max(0, Math.min(scroll, maxScroll));
 
-        context.enableScissor(x + 8, listY - 2, x + w - 8, footerY - 2);
+        context.enableScissor(x + 8, listY, x + w - 8, footerY - 3);
         for (int i = 0; i < visible && i + scroll < lines.size(); i++) {
-            String line = lines.get(i + scroll);
-            int color = i + scroll == 0 ? ACCENT : 0xFFF5F5F5;
-            String clipped = textRenderer.trimToWidth(line, Math.max(24, w - 24));
-            context.drawTextWithShadow(textRenderer, Text.literal(clipped),
-                x + 10, listY + i * lineHeight, color);
+            int index = i + scroll;
+            String line = lines.get(index);
+            int rowY = listY + i * rowHeight;
+            boolean emphasized = index == 0;
+            VyroUiTheme.card(context, x + 8, rowY, Math.max(1, w - 16), rowHeight - 3, emphasized);
+            int color = emphasized ? VyroUiTheme.ORANGE
+                : line.toLowerCase(java.util.Locale.ROOT).contains("смер")
+                    ? 0xFFFF9B87
+                    : line.toLowerCase(java.util.Locale.ROOT).contains("убий")
+                        ? VyroUiTheme.GREEN : VyroUiTheme.TEXT;
+            String clipped = textRenderer.trimToWidth(line, Math.max(20, w - 38));
+            context.drawTextWithShadow(textRenderer, Text.literal(clipped), x + 17,
+                rowY + Math.max(5, (rowHeight - 8) / 2), color);
         }
         context.disableScissor();
 
-        String position = lines.isEmpty() ? "Нет данных" :
-            (scroll + 1) + "–" + Math.min(lines.size(), scroll + visible) + " / " + lines.size();
+        String position = lines.isEmpty() ? "Нет данных"
+            : (scroll + 1) + "–" + Math.min(lines.size(), scroll + visible) + " / " + lines.size();
         context.drawTextWithShadow(textRenderer,
-            Text.literal("↑/↓ или колесо мыши · " + position),
-            x + 10, footerY, 0xFF9CA3AF);
+            Text.literal("Прокрутка: колесо / ↑↓ / Page Up / Page Down   ·   " + position),
+            x + 12, footerY + 4, VyroUiTheme.MUTED);
         super.render(context, mouseX, mouseY, delta);
-    }
-
-    private int visibleRows() {
-        int margin = Math.min(10, Math.max(4, width / 30));
-        int panelHeight = Math.max(1, height - margin * 2);
-        int available = panelHeight - LIST_TOP - 19;
-        return Math.max(1, available / 12);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        int visible = visibleRows();
+        int margin = Math.max(6, Math.min(14, width / 35));
+        int rowHeight = height < 300 ? 27 : 36;
+        int listY = margin + 52;
+        int footerY = height - margin - 24;
+        int visible = Math.max(1, (footerY - listY - 4) / rowHeight);
         int maxScroll = Math.max(0, StatisticsService.displayLines(MinecraftClient.getInstance()).length - visible);
-        scroll = Math.max(0, Math.min(maxScroll,
-            scroll - (int) Math.signum(verticalAmount) * 3));
+        scroll = Math.max(0, Math.min(maxScroll, scroll - (int) Math.signum(verticalAmount) * 2));
         return true;
     }
 
@@ -89,7 +87,9 @@ public final class StatisticsScreen extends Screen {
             MinecraftClient.getInstance().setScreen(parent);
             return true;
         }
-        int visible = visibleRows();
+        int rowHeight = height < 300 ? 27 : 36;
+        int margin = Math.max(6, Math.min(14, width / 35));
+        int visible = Math.max(1, (height - margin * 2 - 52 - 24 - 4) / rowHeight);
         int maxScroll = Math.max(0, StatisticsService.displayLines(MinecraftClient.getInstance()).length - visible);
         if (key == GLFW.GLFW_KEY_HOME || key == GLFW.GLFW_KEY_END
             || key == GLFW.GLFW_KEY_PAGE_UP || key == GLFW.GLFW_KEY_PAGE_DOWN
