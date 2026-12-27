@@ -1171,6 +1171,8 @@ public final class VyroClickGui implements ClientModInitializer {
                 draw(context, "VYRO", panelX + 13, panelY + 13, VyroUiTheme.ORANGE);
                 draw(context, "FPS ENGINE", panelX + 13, panelY + 28, VyroUiTheme.PURPLE);
                 draw(context, "CONTROL", panelX + 13, panelY + 45, VyroUiTheme.MUTED);
+                drawRight(context, "FX " + (VyroUiTheme.effectsEnabled() ? "ON" : "OFF"),
+                    panelX + panelWidth - 12, panelY + 14, VyroUiTheme.ORANGE);
                 for (int i = 0; i < CATEGORIES.size(); i++) {
                     String category = CATEGORIES.get(i);
                     int y = categoryTop + i * categoryHeight;
@@ -1295,7 +1297,7 @@ public final class VyroClickGui implements ClientModInitializer {
         public boolean mouseClicked(Click click, boolean doubled) {
             double mouseX = click.x(), mouseY = click.y();
             int button = click.button();
-            if (compact && mouseX >= panelX + panelWidth - 55 && mouseX <= panelX + panelWidth - 8
+            if (mouseX >= panelX + panelWidth - 55 && mouseX <= panelX + panelWidth - 8
                 && mouseY >= panelY + 5 && mouseY <= panelY + 24) {
                 VyroUiTheme.setEffectsEnabled(!VyroUiTheme.effectsEnabled());
                 saveConfig();
