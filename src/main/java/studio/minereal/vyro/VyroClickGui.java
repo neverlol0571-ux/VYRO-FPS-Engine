@@ -536,7 +536,6 @@ public final class VyroClickGui implements ClientModInitializer {
         }
 
         @Override
-        @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
             VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
             VyroUiTheme.panel(context, PANEL_X, panelY, panelWidth, PANEL_HEIGHT);
@@ -625,7 +624,6 @@ public final class VyroClickGui implements ClientModInitializer {
             MiniMapHud.setPreviewEnabled(true);
         }
 
-        @Override
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
             VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
