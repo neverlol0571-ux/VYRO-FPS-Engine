@@ -49,11 +49,18 @@ public final class SurvivalStatusHud {
         float ratio = air / (float) maxAir;
         int color = ratio <= 0.25f ? 0xFFFF7777 : ratio <= 0.5f ? VyroUiTheme.ORANGE : VyroUiTheme.GREEN;
         String label = "AIR  " + Math.round(ratio * 100.0f) + "%";
-        int x = 8, y = 8, width = 104, height = 28;
+        int screenWidth = client.getWindow().getScaledWidth();
+        int screenHeight = client.getWindow().getScaledHeight();
+        int width = Math.min(104, Math.max(1, screenWidth - 8));
+        int height = 28;
+        int x = Math.max(4, screenWidth - width - 4);
+        int y = Math.max(4, Math.min(64, screenHeight - height - 4));
+        int barWidth = Math.max(1, width - 10);
+        label = client.textRenderer.trimToWidth(label, Math.max(0, width - 10));
         VyroUiTheme.card(context, x - 5, y - 5, width, height, false);
         context.drawTextWithShadow(client.textRenderer, Text.literal(label), x, y, color);
-        context.fill(x, y + 14, x + 94, y + 18, 0xFF393342);
-        int filled = Math.round(94 * ratio);
+        context.fill(x, y + 14, x + barWidth, y + 18, 0xFF393342);
+        int filled = Math.round(barWidth * ratio);
         if (filled > 0) context.fill(x, y + 14, x + filled, y + 18, color);
     }
 
@@ -64,14 +71,23 @@ public final class SurvivalStatusHud {
         Entity vehicle = client.player.getVehicle();
         if (vehicle == null) return;
 
-        int x = 8, y = 40, panelWidth = 154;
-        String name = client.textRenderer.trimToWidth(vehicle.getName().getString(), 126);
+        int screenWidth = client.getWindow().getScaledWidth();
+        int screenHeight = client.getWindow().getScaledHeight();
+        int panelWidth = Math.min(154, Math.max(1, screenWidth - 8));
+        int x = Math.max(4, screenWidth - panelWidth - 4);
         double speed = vehicle.getVelocity().horizontalLength() * 20.0;
         int panelHeight = vehicle instanceof LivingEntity ? 52 : 38;
+        // Stack mount information below the oxygen card, leaving the food panel
+        // in the upper-right corner and keeping all three within the viewport.
+        int y = Math.max(4, Math.min(100, screenHeight - panelHeight - 4));
+        int textWidth = Math.max(0, panelWidth - 28);
+        String name = client.textRenderer.trimToWidth(vehicle.getName().getString(), textWidth);
         VyroUiTheme.panel(context, x - 5, y - 5, panelWidth, panelHeight);
-        context.drawTextWithShadow(client.textRenderer, Text.literal("MOUNT  " + name),
+        context.drawTextWithShadow(client.textRenderer,
+            Text.literal(client.textRenderer.trimToWidth("MOUNT  " + name, textWidth)),
             x, y, VyroUiTheme.PURPLE);
-        String speedText = String.format(java.util.Locale.ROOT, "SPEED %.1f b/s", speed);
+        String speedText = client.textRenderer.trimToWidth(
+            String.format(java.util.Locale.ROOT, "SPEED %.1f b/s", speed), textWidth);
         context.drawTextWithShadow(client.textRenderer, Text.literal(speedText),
             x, y + 12, VyroUiTheme.TEXT);
         if (vehicle instanceof LivingEntity living) {
@@ -82,8 +98,9 @@ public final class SurvivalStatusHud {
                 ? VyroUiTheme.ORANGE : VyroUiTheme.GREEN;
             String value = String.format(java.util.Locale.ROOT, "HP %.1f / %.1f", health, maxHealth);
             context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y + 24, color);
-            context.fill(x, y + 37, x + 126, y + 40, 0xFF393342);
-            int filled = Math.round(126 * ratio);
+            int barWidth = Math.max(1, panelWidth - 28);
+            context.fill(x, y + 37, x + barWidth, y + 40, 0xFF393342);
+            int filled = Math.round(barWidth * ratio);
             if (filled > 0) context.fill(x, y + 37, x + filled, y + 40, color);
         } else {
             context.drawTextWithShadow(client.textRenderer, Text.literal("RIDING"),
