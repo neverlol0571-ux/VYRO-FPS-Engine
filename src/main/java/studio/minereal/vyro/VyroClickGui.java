@@ -1057,30 +1057,58 @@ public final class VyroClickGui implements ClientModInitializer {
         private String selectedDescriptionId;
         private String statusFilter = "ALL";
         private TextFieldWidget searchField;
-        private int panelX, panelY, panelWidth, panelHeight, listTop;
-        private int rowHeight = 25, scrollOffset, visibleRows;
+        private int panelX, panelY, panelWidth, panelHeight;
+        private int sidebarWidth, rightWidth, contentLeft, contentRight;
+        private int categoryTop, categoryHeight, searchY, listTop, listBottom;
+        private int rowHeight, scrollOffset, visibleRows;
+        private boolean compact;
 
         ClickScreen() { super(Text.literal("VYRO FPS Engine")); }
 
         @Override
         protected void init() {
-            panelWidth = Math.max(220, Math.min(width - 16, (int) (width * 0.67)));
-            panelHeight = Math.max(150, Math.min(height - 16, (int) (height * 0.67)));
-            panelX = (width - panelWidth) / 2;
-            panelY = (height - panelHeight) / 2;
-            int sidebarWidth = Math.max(54, Math.min(68, panelWidth / 4));
-            int rightWidth = Math.max(62, Math.min(78, panelWidth / 4));
-            int contentLeft = panelX + sidebarWidth + 8;
-            int contentWidth = Math.max(56, panelWidth - sidebarWidth - rightWidth - 26);
-            searchField = new TextFieldWidget(textRenderer, contentLeft, panelY + 31,
-                contentWidth, 18, Text.literal("Поиск модулей"));
+            calculateLayout();
+            searchField = new TextFieldWidget(textRenderer, contentLeft, searchY,
+                Math.max(72, contentRight - contentLeft - 84), 20, Text.literal("Поиск модулей"));
             searchField.setMaxLength(48);
-            searchField.setPlaceholder(Text.literal("Поиск: броня, карта, фризы..."));
+            searchField.setPlaceholder(Text.literal("Поиск функций…"));
             searchField.setChangedListener(query -> {
                 scrollOffset = 0;
                 selectedDescriptionId = null;
             });
             addDrawableChild(searchField);
+        }
+
+        private void calculateLayout() {
+            panelWidth = Math.max(190, Math.min(Math.max(190, width - 12), 1040));
+            panelHeight = Math.max(140, Math.min(Math.max(140, height - 12), 760));
+            panelX = (width - panelWidth) / 2;
+            panelY = (height - panelHeight) / 2;
+            compact = width < 620 || height < 360;
+            if (compact) {
+                sidebarWidth = 0;
+                rightWidth = 0;
+                contentLeft = panelX + 10;
+                contentRight = panelX + panelWidth - 10;
+                categoryTop = panelY + 43;
+                categoryHeight = 30;
+                searchY = panelY + 80;
+                listTop = panelY + 110;
+                listBottom = panelY + panelHeight - 38;
+                rowHeight = 34;
+            } else {
+                sidebarWidth = Math.min(132, Math.max(104, panelWidth / 7));
+                rightWidth = Math.min(160, Math.max(126, panelWidth / 6));
+                contentLeft = panelX + sidebarWidth + 14;
+                contentRight = panelX + panelWidth - rightWidth - 14;
+                categoryTop = panelY + 66;
+                categoryHeight = 38;
+                searchY = panelY + 35;
+                listTop = panelY + 83;
+                listBottom = panelY + panelHeight - 44;
+                rowHeight = 39;
+            }
+            visibleRows = Math.max(1, (listBottom - listTop) / rowHeight);
         }
 
         private static boolean isActionFeature(String id) {
@@ -1099,143 +1127,163 @@ public final class VyroClickGui implements ClientModInitializer {
                 .toList();
         }
 
+        private String categoryLabel(String category) {
+            return switch (category) {
+                case "Навигация" -> "КАРТА";
+                case "Интерфейс" -> "HUD";
+                case "Производительность" -> "FPS";
+                default -> category.toUpperCase(java.util.Locale.ROOT);
+            };
+        }
+
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            panelWidth = Math.max(220, Math.min(width - 16, (int) (width * 0.67)));
-            panelHeight = Math.max(150, Math.min(height - 16, (int) (height * 0.67)));
-            panelX = (width - panelWidth) / 2;
-            panelY = (height - panelHeight) / 2;
+            calculateLayout();
+            VyroUiTheme.backdrop(context, width, height, true);
+            VyroUiTheme.panel(context, panelX, panelY, panelWidth, panelHeight);
 
-            int sidebarWidth = Math.max(54, Math.min(68, panelWidth / 4));
-            int rightWidth = Math.max(62, Math.min(78, panelWidth / 4));
-            int sidebarRight = panelX + sidebarWidth;
-            int contentLeft = sidebarRight + 8;
-            int contentRight = panelX + panelWidth - rightWidth - 8;
-            int rightLeft = contentRight + 8;
-            int contentWidth = Math.max(56, contentRight - contentLeft);
-
-            if (searchField != null) searchField.setPosition(contentLeft, panelY + 31);
-            panelHeight = Math.max(panelHeight, 150);
-
-            // Main glass-black frame, with the selected VYRO purple/orange identity.
-            context.fill(panelX - 3, panelY - 3, panelX + panelWidth + 3, panelY + panelHeight + 3, 0x52000000);
-            context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xD0090A10);
-            context.fill(panelX, panelY, panelX + panelWidth, panelY + 2, ORANGE);
-            context.fill(panelX, panelY + 2, sidebarRight, panelY + panelHeight, 0xF00D0D16);
-            context.fill(sidebarRight, panelY + 2, sidebarRight + 1, panelY + panelHeight, 0xFF3B3155);
-            context.fill(rightLeft, panelY + 2, rightLeft + 1, panelY + panelHeight, 0xFF3B3155);
-            context.fill(panelX + 1, panelY + 2, panelX + panelWidth - 1, panelY + panelHeight - 1, 0x16000000);
-
-            draw(context, "VYRO", panelX + 9, panelY + 10, ORANGE);
-            draw(context, "FPS", panelX + 9, panelY + 22, 0xFFB7A1FF);
-            context.fill(panelX + 8, panelY + 34, sidebarRight - 8, panelY + 35, 0x664F3D75);
-            draw(context, "MENU", panelX + 9, panelY + 41, MUTED);
-
-            // Vertical category rail.
-            int categoryTop = panelY + 57;
-            for (int i = 0; i < CATEGORIES.size(); i++) {
-                String category = CATEGORIES.get(i);
-                int y = categoryTop + i * 18;
-                boolean selected = category.equals(selectedCategory);
-                boolean hovered = mouseX >= panelX + 4 && mouseX < sidebarRight - 4
-                    && mouseY >= y - 3 && mouseY < y + 14;
-                if (selected) {
-                    context.fill(panelX + 5, y - 3, sidebarRight - 5, y + 14, 0xAA34244F);
-                    context.fill(panelX + 5, y - 3, panelX + 7, y + 14, 0xFF9B78FF);
-                } else if (hovered) {
-                    context.fill(panelX + 5, y - 3, sidebarRight - 5, y + 14, 0x443B3548);
+            if (compact) {
+                draw(context, "VYRO", panelX + 12, panelY + 10, VyroUiTheme.ORANGE);
+                draw(context, "CONTROL CENTER", panelX + 58, panelY + 10, VyroUiTheme.TEXT);
+                drawRight(context, cachedFpsValue > 0 ? cachedFpsValue + " FPS" : "FPS —",
+                    panelX + panelWidth - 12, panelY + 10, cachedFpsValue >= 50
+                        ? VyroUiTheme.GREEN : VyroUiTheme.ORANGE);
+                int gap = 3;
+                int available = contentRight - contentLeft;
+                int buttonWidth = Math.max(1, (available - gap * (CATEGORIES.size() - 1)) / CATEGORIES.size());
+                for (int i = 0; i < CATEGORIES.size(); i++) {
+                    String category = CATEGORIES.get(i);
+                    int x = contentLeft + i * (buttonWidth + gap);
+                    boolean selected = category.equals(selectedCategory);
+                    boolean hovered = mouseX >= x && mouseX <= x + buttonWidth
+                        && mouseY >= categoryTop && mouseY <= categoryTop + categoryHeight;
+                    VyroUiTheme.button(context, x, categoryTop, buttonWidth, categoryHeight, selected, hovered);
+                    drawCentered(context, categoryLabel(category), x + buttonWidth / 2,
+                        categoryTop + 11, selected ? VyroUiTheme.TEXT : VyroUiTheme.MUTED);
                 }
-                String label = switch (category) {
-                    case "Навигация" -> "MAP";
-                    case "Интерфейс" -> "HUD";
-                    case "Производительность" -> "PERF";
-                    default -> category.toUpperCase(java.util.Locale.ROOT);
-                };
-                draw(context, textRenderer.trimToWidth(label, sidebarWidth - 16),
-                    panelX + 11, y + 1, selected ? WHITE : MUTED);
+            } else {
+                int railRight = panelX + sidebarWidth;
+                context.fill(panelX + 1, panelY + 2, railRight, panelY + panelHeight - 1, 0xA60B0B16);
+                context.fill(railRight, panelY + 4, railRight + 1, panelY + panelHeight - 4, VyroUiTheme.BORDER);
+                draw(context, "VYRO", panelX + 13, panelY + 13, VyroUiTheme.ORANGE);
+                draw(context, "FPS ENGINE", panelX + 13, panelY + 28, VyroUiTheme.PURPLE);
+                draw(context, "CONTROL", panelX + 13, panelY + 45, VyroUiTheme.MUTED);
+                for (int i = 0; i < CATEGORIES.size(); i++) {
+                    String category = CATEGORIES.get(i);
+                    int y = categoryTop + i * categoryHeight;
+                    boolean selected = category.equals(selectedCategory);
+                    boolean hovered = mouseX >= panelX + 7 && mouseX <= railRight - 7
+                        && mouseY >= y && mouseY <= y + categoryHeight - 4;
+                    VyroUiTheme.button(context, panelX + 7, y, sidebarWidth - 14,
+                        categoryHeight - 4, selected, hovered);
+                    draw(context, categoryLabel(category), panelX + 16, y + 12,
+                        selected ? VyroUiTheme.TEXT : VyroUiTheme.MUTED);
+                }
             }
 
-            draw(context, "CONTROL CENTER", contentLeft, panelY + 10, WHITE);
-            drawRight(context, FEATURES.size() + " MODULES", contentRight, panelY + 10, MUTED);
-            context.fill(contentLeft, panelY + 25, contentRight, panelY + 26, 0x553F315E);
-            listTop = panelY + 54;
-            int listBottom = panelY + panelHeight - 29;
-            visibleRows = Math.max(1, (listBottom - listTop) / rowHeight);
+            if (searchField != null) {
+                int searchWidth = Math.max(64, contentRight - contentLeft - (compact ? 0 : 88));
+                searchField.setPosition(contentLeft, searchY);
+                searchField.setWidth(searchWidth);
+                VyroUiTheme.card(context, contentLeft - 2, searchY - 3,
+                    searchWidth + 4, 26, false);
+            }
+            int filterX = compact ? contentRight - 1 : contentRight - 78;
+            if (!compact) {
+                VyroUiTheme.button(context, filterX, searchY - 3, 78, 26,
+                    !"ALL".equals(statusFilter), mouseX >= filterX && mouseX <= filterX + 78
+                        && mouseY >= searchY - 3 && mouseY <= searchY + 23);
+                drawCentered(context, switch (statusFilter) {
+                    case "ON" -> "ВКЛ";
+                    case "OFF" -> "ВЫКЛ";
+                    default -> "ВСЕ";
+                }, filterX + 39, searchY + 6, VyroUiTheme.TEXT);
+            }
+
+            if (compact) {
+                draw(context, "ФУНКЦИИ", contentLeft, searchY + 27, VyroUiTheme.PURPLE);
+            } else {
+                draw(context, "БИБЛИОТЕКА ФУНКЦИЙ", contentLeft, panelY + 16, VyroUiTheme.TEXT);
+                drawRight(context, FEATURES.size() + " МОДУЛЕЙ", contentRight, panelY + 16, VyroUiTheme.MUTED);
+            }
+
             List<Feature> visible = filteredFeatures();
             scrollOffset = Math.min(scrollOffset, Math.max(0, visible.size() - visibleRows));
             context.enableScissor(contentLeft, listTop, contentRight, listBottom);
             for (int i = scrollOffset; i < Math.min(visible.size(), scrollOffset + visibleRows); i++) {
                 Feature feature = visible.get(i);
-                int visibleRow = i - scrollOffset, y = listTop + visibleRow * rowHeight;
+                int row = i - scrollOffset;
+                int y = listTop + row * rowHeight;
                 boolean hovered = mouseX >= contentLeft && mouseX <= contentRight
-                    && mouseY >= y && mouseY < y + rowHeight;
+                    && mouseY >= y && mouseY < y + rowHeight - 2;
                 boolean selected = feature.id.equals(selectedDescriptionId);
-                if (selected) {
-                    context.fill(contentLeft, y, contentRight, y + rowHeight - 2, 0xAA34244F);
-                    context.fill(contentLeft, y, contentLeft + 2, y + rowHeight - 2, 0xFF9B78FF);
-                } else if (hovered) {
-                    context.fill(contentLeft, y, contentRight, y + rowHeight - 2, 0x663B3544);
-                } else if ((visibleRow & 1) == 1) {
-                    context.fill(contentLeft, y, contentRight, y + rowHeight - 2, 0x241F1F2F);
-                }
-                int indicator = feature.enabled ? GREEN : feature.implemented ? 0xFF77717F : 0xFF555555;
-                context.fill(contentLeft + 5, y + 6, contentLeft + 7, y + rowHeight - 8, indicator);
-                String state = !feature.implemented ? "PLAN" : isActionFeature(feature.id) ? "OPEN" : (feature.enabled ? "ON" : "OFF");
-                int stateWidth = Math.min(textRenderer.getWidth(state), Math.max(18, contentWidth / 3));
-                int pillRight = contentRight - 4, pillLeft = pillRight - stateWidth - 8;
-                context.fill(pillLeft, y + 4, pillRight, y + rowHeight - 6,
-                    feature.enabled ? 0x553D7C35 : 0x443F3B48);
-                drawCentered(context, state, pillLeft + (pillRight - pillLeft) / 2, y + 8,
-                    feature.enabled ? GREEN : MUTED);
-                String title = textRenderer.trimToWidth(feature.title, Math.max(12, pillLeft - contentLeft - 15));
-                draw(context, title, contentLeft + 11, y + 8, feature.implemented ? WHITE : MUTED);
+                VyroUiTheme.card(context, contentLeft, y, contentRight - contentLeft,
+                    rowHeight - 3, selected || hovered);
+                int indicator = feature.enabled ? VyroUiTheme.GREEN
+                    : feature.implemented ? 0xFF777184 : 0xFF55515F;
+                context.fill(contentLeft + 6, y + 8, contentLeft + 9, y + rowHeight - 11, indicator);
+                String state = !feature.implemented ? "ПЛАН"
+                    : isActionFeature(feature.id) ? "ОТКРЫТЬ" : feature.enabled ? "ВКЛ" : "ВЫКЛ";
+                int pillWidth = Math.max(32, textRenderer.getWidth(state) + 14);
+                int pillRight = contentRight - 7;
+                int pillLeft = pillRight - pillWidth;
+                VyroUiTheme.button(context, pillLeft, y + 5, pillWidth, rowHeight - 13,
+                    feature.enabled, hovered);
+                drawCentered(context, state, pillLeft + pillWidth / 2, y + (rowHeight - 13) / 2 + 2,
+                    feature.enabled ? VyroUiTheme.GREEN : VyroUiTheme.MUTED);
+                String title = textRenderer.trimToWidth(feature.title,
+                    Math.max(20, pillLeft - contentLeft - 22));
+                draw(context, title, contentLeft + 16, y + (rowHeight - 8) / 2,
+                    feature.implemented ? VyroUiTheme.TEXT : VyroUiTheme.MUTED);
             }
             context.disableScissor();
 
-            // Compact live-status cards on the right, matching the chosen VYRO dashboard layout.
-            draw(context, "LIVE", rightLeft + 7, panelY + 10, 0xFFB7A1FF);
-            int cardTop = panelY + 25;
-            int cardWidth = Math.max(48, panelX + panelWidth - rightLeft - 8);
-            context.fill(rightLeft + 5, cardTop, rightLeft + cardWidth, cardTop + 29, 0x88302A40);
-            draw(context, "FPS", rightLeft + 10, cardTop + 4, MUTED);
-            draw(context, cachedFpsValue > 0 ? Integer.toString(cachedFpsValue) : "—",
-                rightLeft + 10, cardTop + 15,
-                cachedFpsValue >= 50 ? GREEN : cachedFpsValue >= 30 ? ORANGE : RED);
-
-            long usedMb = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024L * 1024L);
-            context.fill(rightLeft + 5, cardTop + 34, rightLeft + cardWidth, cardTop + 63, 0x88302A40);
-            draw(context, "RAM", rightLeft + 10, cardTop + 38, MUTED);
-            draw(context, usedMb + " MB", rightLeft + 10, cardTop + 49, WHITE);
-
-            context.fill(rightLeft + 5, cardTop + 68, rightLeft + cardWidth, cardTop + 97, 0x88302A40);
-            if (isEnabled("trigger_bot")) {
-                draw(context, "TRIGGER", rightLeft + 10, cardTop + 72, MUTED);
-                draw(context, TriggerBot.isAutoAttackEnabled() ? "AUTO ON" : "AUTO OFF",
-                    rightLeft + 10, cardTop + 83, TriggerBot.isAutoAttackEnabled() ? GREEN : ORANGE);
-            } else {
-                long activeModules = FEATURES.values().stream().filter(feature -> feature.enabled).count();
-                draw(context, "ACTIVE", rightLeft + 10, cardTop + 72, MUTED);
-                draw(context, activeModules + "/" + FEATURES.size(), rightLeft + 10, cardTop + 83, GREEN);
+            if (visible.isEmpty()) {
+                drawCentered(context, "Ничего не найдено", (contentLeft + contentRight) / 2,
+                    listTop + 10, VyroUiTheme.MUTED);
             }
 
-            int footerY = panelY + panelHeight - 22;
-            context.fill(contentLeft, footerY - 5, panelX + panelWidth - 8, footerY - 4, 0x553F315E);
+            if (!compact) {
+                int rightLeft = contentRight + 14;
+                int rightWidth = panelX + panelWidth - rightLeft - 12;
+                draw(context, "СИСТЕМА", rightLeft, panelY + 16, VyroUiTheme.PURPLE);
+                long usedMb = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024L * 1024L);
+                int cardY = panelY + 36;
+                VyroUiTheme.card(context, rightLeft, cardY, rightWidth, 54, false);
+                draw(context, "FPS", rightLeft + 9, cardY + 8, VyroUiTheme.MUTED);
+                draw(context, cachedFpsValue > 0 ? cachedFpsValue + "" : "—",
+                    rightLeft + 9, cardY + 25, cachedFpsValue >= 50
+                        ? VyroUiTheme.GREEN : VyroUiTheme.ORANGE);
+                VyroUiTheme.card(context, rightLeft, cardY + 61, rightWidth, 54, false);
+                draw(context, "ПАМЯТЬ JVM", rightLeft + 9, cardY + 69, VyroUiTheme.MUTED);
+                draw(context, usedMb + " MB", rightLeft + 9, cardY + 86, VyroUiTheme.TEXT);
+                VyroUiTheme.card(context, rightLeft, cardY + 122, rightWidth, 54, false);
+                long activeModules = FEATURES.values().stream().filter(feature -> feature.enabled).count();
+                draw(context, "АКТИВНО", rightLeft + 9, cardY + 130, VyroUiTheme.MUTED);
+                draw(context, activeModules + " / " + FEATURES.size(), rightLeft + 9,
+                    cardY + 147, VyroUiTheme.GREEN);
+                VyroUiTheme.card(context, rightLeft, cardY + 183, rightWidth, 54, false);
+                draw(context, "ПРОФИЛЬ", rightLeft + 9, cardY + 191, VyroUiTheme.MUTED);
+                draw(context, activeProfile, rightLeft + 9, cardY + 208, VyroUiTheme.TEXT);
+            } else {
+                long activeModules = FEATURES.values().stream().filter(feature -> feature.enabled).count();
+                drawRight(context, activeModules + " АКТИВНО", contentRight, panelY + panelHeight - 25,
+                    VyroUiTheme.GREEN);
+            }
+
+            if (!compact) {
+                context.fill(contentLeft, panelY + panelHeight - 35, contentRight, panelY + panelHeight - 34,
+                    VyroUiTheme.BORDER);
+            }
             Feature selected = selectedDescriptionId == null ? null : FEATURES.get(selectedDescriptionId);
             if (selected != null) {
-                String detail = selected.title + ": " + selected.description;
-                draw(context, textRenderer.trimToWidth(detail, Math.max(40, contentWidth + rightWidth - 18)),
-                    contentLeft + 2, footerY + 1, WHITE);
-                if ("trigger_bot".equals(selected.id)) {
-                    draw(context, "B: AUTO-HIT " + (TriggerBot.isAutoAttackEnabled() ? "ON" : "OFF")
-                        + "  ·  " + TriggerBot.getDelayMs() + "ms  (−/+)",
-                        contentLeft + 2, footerY + 11, MUTED);
-                } else {
-                    draw(context, "ЛКМ — действие  ·  ПКМ — описание  ·  G / ESC",
-                        contentLeft + 2, footerY + 11, MUTED);
-                }
-            } else {
-                draw(context, "ЛКМ — выбрать / переключить   ·   ПКМ — описание",
-                    contentLeft + 2, footerY + 4, MUTED);
+                String detail = selected.title + " — " + selected.description;
+                draw(context, textRenderer.trimToWidth(detail,
+                    Math.max(24, contentRight - contentLeft)), contentLeft,
+                    panelY + panelHeight - (compact ? 24 : 27), VyroUiTheme.TEXT);
+            } else if (!compact) {
+                draw(context, "ТАП — выбрать / переключить   ·   ПКМ — описание   ·   F — поиск   ·   ESC — назад",
+                    contentLeft, panelY + panelHeight - 27, VyroUiTheme.MUTED);
             }
             super.render(context, mouseX, mouseY, delta);
         }
@@ -1244,25 +1292,37 @@ public final class VyroClickGui implements ClientModInitializer {
         public boolean mouseClicked(Click click, boolean doubled) {
             double mouseX = click.x(), mouseY = click.y();
             int button = click.button();
-            int sidebarWidth = Math.max(54, Math.min(68, panelWidth / 4));
-            int rightWidth = Math.max(62, Math.min(78, panelWidth / 4));
-            int contentLeft = panelX + sidebarWidth + 8;
-            int contentRight = panelX + panelWidth - rightWidth - 8;
-            int categoryTop = panelY + 57;
-            if (mouseX >= panelX + 4 && mouseX < panelX + sidebarWidth - 4) {
+            if (compact) {
+                int gap = 3;
+                int available = contentRight - contentLeft;
+                int buttonWidth = Math.max(1, (available - gap * (CATEGORIES.size() - 1)) / CATEGORIES.size());
+                if (mouseY >= categoryTop && mouseY <= categoryTop + categoryHeight) {
+                    for (int i = 0; i < CATEGORIES.size(); i++) {
+                        int x = contentLeft + i * (buttonWidth + gap);
+                        if (mouseX >= x && mouseX <= x + buttonWidth) {
+                            selectCategory(CATEGORIES.get(i));
+                            return true;
+                        }
+                    }
+                }
+            } else if (mouseX >= panelX + 7 && mouseX <= panelX + sidebarWidth - 7) {
                 for (int i = 0; i < CATEGORIES.size(); i++) {
-                    int y = categoryTop + i * 18;
-                    if (mouseY >= y - 3 && mouseY < y + 14) {
-                        selectedCategory = CATEGORIES.get(i);
-                        if (searchField != null) searchField.setText("");
-                        selectedDescriptionId = null;
-                        scrollOffset = 0;
+                    int y = categoryTop + i * categoryHeight;
+                    if (mouseY >= y && mouseY <= y + categoryHeight - 4) {
+                        selectCategory(CATEGORIES.get(i));
                         return true;
                     }
                 }
             }
+
+            if (!compact && mouseX >= contentRight - 78 && mouseX <= contentRight
+                && mouseY >= searchY - 3 && mouseY <= searchY + 23) {
+                statusFilter = FeatureSearch.nextStatusFilter(statusFilter);
+                scrollOffset = 0;
+                return true;
+            }
+
             List<Feature> visible = filteredFeatures();
-            int listBottom = panelY + panelHeight - 29;
             if (mouseX >= contentLeft && mouseX <= contentRight
                 && mouseY >= listTop && mouseY < listBottom) {
                 int index = scrollOffset + (int) ((mouseY - listTop) / rowHeight);
@@ -1272,32 +1332,25 @@ public final class VyroClickGui implements ClientModInitializer {
                     if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) return true;
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "module_search".equals(feature.id)) {
                         if (searchField != null) searchField.setFocused(true);
-                        selectedDescriptionId = feature.id;
                         return true;
                     }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "keybind_manager".equals(feature.id)) {
-                        MinecraftClient.getInstance().setScreen(new KeybindScreen());
-                        return true;
+                        MinecraftClient.getInstance().setScreen(new KeybindScreen()); return true;
                     }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "quick_profiles".equals(feature.id)) {
-                        MinecraftClient.getInstance().setScreen(new ProfileScreen());
-                        return true;
+                        MinecraftClient.getInstance().setScreen(new ProfileScreen()); return true;
                     }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "hud_scale".equals(feature.id)) {
-                        MinecraftClient.getInstance().setScreen(new HudScaleScreen());
-                        return true;
+                        MinecraftClient.getInstance().setScreen(new HudScaleScreen()); return true;
                     }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "hud_editor".equals(feature.id)) {
-                        MinecraftClient.getInstance().setScreen(new HudEditorScreen());
-                        return true;
+                        MinecraftClient.getInstance().setScreen(new HudEditorScreen()); return true;
                     }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "diagnostics".equals(feature.id)) {
-                        MinecraftClient.getInstance().setScreen(new DiagnosticsScreen());
-                        return true;
+                        MinecraftClient.getInstance().setScreen(new DiagnosticsScreen()); return true;
                     }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && "statistics".equals(feature.id)) {
-                        MinecraftClient.getInstance().setScreen(new StatisticsScreen(this));
-                        return true;
+                        MinecraftClient.getInstance().setScreen(new StatisticsScreen(this)); return true;
                     }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && feature.implemented)
                         setEnabled(feature, !feature.enabled);
@@ -1307,13 +1360,15 @@ public final class VyroClickGui implements ClientModInitializer {
             return super.mouseClicked(click, doubled);
         }
 
+        private void selectCategory(String category) {
+            selectedCategory = category;
+            if (searchField != null) searchField.setText("");
+            selectedDescriptionId = null;
+            scrollOffset = 0;
+        }
+
         @Override
         public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-            int sidebarWidth = Math.max(54, Math.min(68, panelWidth / 4));
-            int rightWidth = Math.max(62, Math.min(78, panelWidth / 4));
-            int contentLeft = panelX + sidebarWidth + 8;
-            int contentRight = panelX + panelWidth - rightWidth - 8;
-            int listBottom = panelY + panelHeight - 29;
             if (mouseX >= contentLeft && mouseX <= contentRight
                 && mouseY >= listTop && mouseY < listBottom) {
                 int maxOffset = Math.max(0, filteredFeatures().size() - visibleRows);
@@ -1330,14 +1385,15 @@ public final class VyroClickGui implements ClientModInitializer {
             int key = input.key();
             if (searchField != null && searchField.isFocused()) {
                 if (key == GLFW.GLFW_KEY_ESCAPE) {
-                    if (FeatureSearch.shouldClearOnEscape(searchField.getText())) {
-                        searchField.setText("");
-                    } else {
-                        searchField.setFocused(false);
-                    }
+                    if (FeatureSearch.shouldClearOnEscape(searchField.getText())) searchField.setText("");
+                    else searchField.setFocused(false);
                     return true;
                 }
                 return super.keyPressed(input);
+            }
+            if (key == GLFW.GLFW_KEY_ESCAPE) {
+                MinecraftClient.getInstance().setScreen(null);
+                return true;
             }
             if (key == GLFW.GLFW_KEY_F && searchField != null) {
                 searchField.setFocused(true);
@@ -1366,10 +1422,7 @@ public final class VyroClickGui implements ClientModInitializer {
                 int currentCategory = CATEGORIES.indexOf(selectedCategory);
                 int direction = key == GLFW.GLFW_KEY_RIGHT ? 1 : -1;
                 int nextCategory = FeatureSearch.nextIndex(currentCategory, direction, CATEGORIES.size());
-                selectedCategory = CATEGORIES.get(nextCategory);
-                if (searchField != null) searchField.setText("");
-                selectedDescriptionId = null;
-                scrollOffset = 0;
+                selectCategory(CATEGORIES.get(nextCategory));
                 return true;
             }
 
@@ -1377,34 +1430,24 @@ public final class VyroClickGui implements ClientModInitializer {
             if (visible.isEmpty()) return true;
             int current = -1;
             for (int i = 0; i < visible.size(); i++) {
-                if (visible.get(i).id.equals(selectedDescriptionId)) {
-                    current = i;
-                    break;
-                }
+                if (visible.get(i).id.equals(selectedDescriptionId)) { current = i; break; }
             }
-
             int next = current;
             if (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN) {
-                int direction = key == GLFW.GLFW_KEY_DOWN ? 1 : -1;
-                next = FeatureSearch.nextIndex(current, direction, visible.size());
-            } else if (key == GLFW.GLFW_KEY_HOME) {
-                next = 0;
-            } else if (key == GLFW.GLFW_KEY_END) {
-                next = visible.size() - 1;
-            } else if (key == GLFW.GLFW_KEY_PAGE_UP || key == GLFW.GLFW_KEY_PAGE_DOWN) {
-                int direction = key == GLFW.GLFW_KEY_PAGE_DOWN ? 1 : -1;
-                next = FeatureSearch.pageIndex(current, direction, visibleRows, visible.size());
+                next = FeatureSearch.nextIndex(current, key == GLFW.GLFW_KEY_DOWN ? 1 : -1, visible.size());
+            } else if (key == GLFW.GLFW_KEY_HOME) next = 0;
+            else if (key == GLFW.GLFW_KEY_END) next = visible.size() - 1;
+            else if (key == GLFW.GLFW_KEY_PAGE_UP || key == GLFW.GLFW_KEY_PAGE_DOWN) {
+                next = FeatureSearch.pageIndex(current, key == GLFW.GLFW_KEY_PAGE_DOWN ? 1 : -1,
+                    visibleRows, visible.size());
             } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
                 if (selectedDescriptionId != null) {
                     Feature selected = FEATURES.get(selectedDescriptionId);
-                    if (selected != null && selected.implemented && !isActionFeature(selected.id)) {
+                    if (selected != null && selected.implemented && !isActionFeature(selected.id))
                         setEnabled(selected, !selected.enabled);
-                    }
                 }
                 return true;
-            } else {
-                return super.keyPressed(input);
-            }
+            } else return super.keyPressed(input);
 
             selectedDescriptionId = visible.get(next).id;
             if (next < scrollOffset) scrollOffset = next;
@@ -1425,4 +1468,5 @@ public final class VyroClickGui implements ClientModInitializer {
             draw(context, value, center - textRenderer.getWidth(value) / 2, y, color);
         }
     }
+
 }
