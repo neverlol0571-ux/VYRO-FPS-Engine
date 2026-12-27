@@ -51,13 +51,17 @@ public final class SurvivalStatusHud {
         String label = "AIR  " + Math.round(ratio * 100.0f) + "%";
         int screenWidth = client.getWindow().getScaledWidth();
         int screenHeight = client.getWindow().getScaledHeight();
-        int width = Math.min(104, Math.max(1, screenWidth - 8));
+        int width = Math.min(104, Math.max(1, screenWidth));
         int height = 28;
-        int x = Math.max(4, screenWidth - width - 4);
-        int y = Math.max(4, Math.min(64, screenHeight - height - 4));
+        // The food card occupies the upper-right rail. Keep oxygen directly
+        // beneath it; on exceptionally short viewports, hide rather than overlap.
+        if (screenHeight < 91) return;
+        int panelX = Math.max(0, screenWidth - width - 4);
+        int x = panelX + Math.min(5, width - 1);
+        int y = 64;
         int barWidth = Math.max(1, width - 10);
         label = client.textRenderer.trimToWidth(label, Math.max(0, width - 10));
-        VyroUiTheme.card(context, x - 5, y - 5, width, height, false);
+        VyroUiTheme.card(context, panelX, y - 5, width, height, false);
         context.drawTextWithShadow(client.textRenderer, Text.literal(label), x, y, color);
         context.fill(x, y + 14, x + barWidth, y + 18, 0xFF393342);
         int filled = Math.round(barWidth * ratio);
@@ -73,16 +77,18 @@ public final class SurvivalStatusHud {
 
         int screenWidth = client.getWindow().getScaledWidth();
         int screenHeight = client.getWindow().getScaledHeight();
-        int panelWidth = Math.min(154, Math.max(1, screenWidth - 8));
-        int x = Math.max(4, screenWidth - panelWidth - 4);
+        int panelWidth = Math.min(154, Math.max(1, screenWidth));
         double speed = vehicle.getVelocity().horizontalLength() * 20.0;
         int panelHeight = vehicle instanceof LivingEntity ? 52 : 38;
-        // Stack mount information below the oxygen card, leaving the food panel
-        // in the upper-right corner and keeping all three within the viewport.
-        int y = Math.max(4, Math.min(100, screenHeight - panelHeight - 4));
-        int textWidth = Math.max(0, panelWidth - 28);
+        // Keep a fixed gap below oxygen. If the full rail cannot fit, suppress
+        // this optional card instead of drawing over another HUD or off-screen.
+        int y = 100;
+        if (screenHeight < y + panelHeight + 5) return;
+        int panelX = Math.max(0, screenWidth - panelWidth - 4);
+        int x = panelX + Math.min(5, panelWidth - 1);
+        int textWidth = Math.max(0, panelWidth - 10);
         String name = client.textRenderer.trimToWidth(vehicle.getName().getString(), textWidth);
-        VyroUiTheme.panel(context, x - 5, y - 5, panelWidth, panelHeight);
+        VyroUiTheme.panel(context, panelX, y - 5, panelWidth, panelHeight);
         context.drawTextWithShadow(client.textRenderer,
             Text.literal(client.textRenderer.trimToWidth("MOUNT  " + name, textWidth)),
             x, y, VyroUiTheme.PURPLE);
@@ -98,7 +104,7 @@ public final class SurvivalStatusHud {
                 ? VyroUiTheme.ORANGE : VyroUiTheme.GREEN;
             String value = String.format(java.util.Locale.ROOT, "HP %.1f / %.1f", health, maxHealth);
             context.drawTextWithShadow(client.textRenderer, Text.literal(value), x, y + 24, color);
-            int barWidth = Math.max(1, panelWidth - 28);
+            int barWidth = Math.max(1, panelWidth - 10);
             context.fill(x, y + 37, x + barWidth, y + 40, 0xFF393342);
             int filled = Math.round(barWidth * ratio);
             if (filled > 0) context.fill(x, y + 37, x + filled, y + 40, color);
