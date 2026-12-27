@@ -31,35 +31,46 @@ public final class HudEditorScreen extends Screen {
     }
 
     @Override
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
         if (snapToGrid) {
             for (int x = 0; x < width; x += 16) context.fill(x, 58, x + 1, height, 0x1E9B83D5);
             for (int y = 58; y < height; y += 16) context.fill(0, y, width, y + 1, 0x1E9B83D5);
         }
-        int headerHeight = 48;
-        VyroUiTheme.panel(context, 8, 8, Math.max(1, width - 16), headerHeight);
+        VyroUiTheme.panel(context, 8, 8, Math.max(1, width - 16), 48);
         context.drawTextWithShadow(textRenderer, Text.literal("VYRO  /  HUD EDITOR"),
             17, 17, VyroUiTheme.ORANGE);
         String hint = "Перетаскивай карточки  ·  S — сетка: " + (snapToGrid ? "ВКЛ" : "ВЫКЛ")
             + "  ·  R — сброс  ·  ESC — выход";
         context.drawTextWithShadow(textRenderer,
-            Text.literal(textRenderer.trimToWidth(hint, Math.max(30, width - 34))),
+            Text.literal(textRenderer.trimToWidth(hint, Math.max(20, width - 34))),
             17, 33, VyroUiTheme.MUTED);
 
+        float scale = layoutScale();
+        var matrices = context.getMatrices();
         for (Element element : ELEMENTS) {
             int[] p = position(element);
             int x = p[0], y = p[1];
+            int elementWidth = elementWidth(element);
+            int elementHeight = elementHeight(element);
             boolean selected = element == dragging;
-            VyroUiTheme.card(context, x, y, element.width, element.height, selected);
-            context.fill(x + 2, y + 2, x + element.width - 2, y + 4,
-                selected ? VyroUiTheme.ORANGE : VyroUiTheme.PURPLE_DARK);
-            String label = element.label;
-            context.drawTextWithShadow(textRenderer, Text.literal(label),
-                x + 7, y + 7, selected ? VyroUiTheme.ORANGE : VyroUiTheme.TEXT);
-            renderPreview(context, element, x, y);
-            context.drawTextWithShadow(textRenderer, Text.literal("↔"),
-                x + element.width - 12, y + 6, VyroUiTheme.GREEN);
+            VyroUiTheme.card(context, x, y, elementWidth, elementHeight, selected);
+            matrices.pushMatrix();
+            try {
+                matrices.translate(x, y);
+                matrices.scale(scale, scale);
+                matrices.translate(-x, -y);
+                context.fill(x + 2, y + 2, x + element.width - 2, y + 4,
+                    selected ? VyroUiTheme.ORANGE : VyroUiTheme.PURPLE_DARK);
+                context.drawTextWithShadow(textRenderer, Text.literal(element.label),
+                    x + 7, y + 7, selected ? VyroUiTheme.ORANGE : VyroUiTheme.TEXT);
+                renderPreview(context, element, x, y);
+                context.drawTextWithShadow(textRenderer, Text.literal("↔"),
+                    x + element.width - 12, y + 6, VyroUiTheme.GREEN);
+            } finally {
+                matrices.popMatrix();
+            }
         }
         super.render(context, mouseX, mouseY, delta);
     }
@@ -70,8 +81,8 @@ public final class HudEditorScreen extends Screen {
             for (int i = ELEMENTS.size() - 1; i >= 0; i--) {
                 Element element = ELEMENTS.get(i);
                 int[] p = position(element);
-                if (click.x() >= p[0] && click.x() <= p[0] + element.width
-                    && click.y() >= p[1] && click.y() <= p[1] + element.height) {
+                if (click.x() >= p[0] && click.x() <= p[0] + elementWidth(element)
+                    && click.y() >= p[1] && click.y() <= p[1] + elementHeight(element)) {
                     dragging = element;
                     dragOffsetX = click.x() - p[0];
                     dragOffsetY = click.y() - p[1];
@@ -91,7 +102,7 @@ public final class HudEditorScreen extends Screen {
             x = snap(x);
             y = snap(y);
         }
-        HudLayout.setPosition(dragging.id, x, y, dragging.width, dragging.height, width, height);
+        HudLayout.setPosition(dragging.id, x, y, elementWidth(dragging), elementHeight(dragging), width, height);
         return true;
     }
 
@@ -162,18 +173,46 @@ public final class HudEditorScreen extends Screen {
         return Math.round(value / 16.0f) * 16;
     }
 
+    private float layoutScale() {
+        float widthScale = Math.max(0.35f, (width - 20.0f) / 294.0f);
+        float heightScale = Math.max(0.35f, (height - 72.0f) / 150.0f);
+        return Math.min(1.0f, Math.min(widthScale, heightScale));
+    }
+
+    private int elementWidth(Element element) {
+        return Math.max(1, Math.round(element.width * layoutScale()));
+    }
+
+    private int elementHeight(Element element) {
+        return Math.max(1, Math.round(element.height * layoutScale()));
+    }
+
     private int[] position(Element element) {
+        int scaledWidth = elementWidth(element);
+        int scaledHeight = elementHeight(element);
         int defaultX;
         int defaultY;
         switch (element.anchor) {
-            case TOP_LEFT -> { defaultX = 8; defaultY = 8; }
-            case BOTTOM_LEFT -> { defaultX = 7; defaultY = Math.max(8, height - element.height - 78); }
-            case BOTTOM_CENTER -> { defaultX = (width - element.width) / 2; defaultY = Math.max(8, height - 57); }
-            case TOP_RIGHT -> { defaultX = Math.max(8, width - element.width - 8); defaultY = 8; }
-            case CENTER -> { defaultX = (width - element.width) / 2; defaultY = Math.max(8, height / 2 + 22); }
-            default -> { defaultX = 8; defaultY = 8; }
+            case TOP_LEFT -> { defaultX = 8; defaultY = 64; }
+            case BOTTOM_LEFT -> {
+                defaultX = 7;
+                defaultY = Math.max(64, height - scaledHeight - 12);
+            }
+            case BOTTOM_CENTER -> {
+                defaultX = (width - scaledWidth) / 2;
+                defaultY = Math.max(64, height - scaledHeight - 12);
+            }
+            case TOP_RIGHT -> {
+                defaultX = Math.max(8, width - scaledWidth - 8);
+                defaultY = 64;
+            }
+            case CENTER -> {
+                defaultX = (width - scaledWidth) / 2;
+                defaultY = Math.max(64, (height + 58 - scaledHeight) / 2);
+            }
+            default -> { defaultX = 8; defaultY = 64; }
         }
-        return HudLayout.position(element.id, defaultX, defaultY, element.width, element.height, width, height);
+        return HudLayout.position(element.id, defaultX, defaultY, scaledWidth, scaledHeight, width, height);
     }
 
     private enum Anchor { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_CENTER, CENTER }
