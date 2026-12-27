@@ -27,8 +27,8 @@ final class VyroUiTheme {
     private VyroUiTheme() {}
 
     static void backdrop(DrawContext context, int width, int height, boolean effects) {
-        context.fill(0, 0, width, height, BACKGROUND);
-        context.fill(0, 0, width, Math.max(1, height / 3), 0x241B1238);
+        context.fillGradient(0, 0, width, height, 0xFF090812, BACKGROUND);
+        context.fillGradient(0, 0, width, Math.max(1, height / 3), 0x30271B50, 0x001B1238);
         context.fill(0, Math.max(0, height - height / 4), width, height, 0x181B102A);
         if (!effects) return;
         // Deterministic sparse stars: no particle objects, allocations, or per-frame RNG.
@@ -45,18 +45,23 @@ final class VyroUiTheme {
     static void panel(DrawContext context, int x, int y, int width, int height) {
         if (width <= 0 || height <= 0) return;
         context.fill(x - 3, y - 3, x + width + 3, y + height + 3, 0x55000000);
-        context.fill(x - 1, y - 1, x + width + 1, y + height + 1, BORDER);
-        context.fill(x, y, x + width, y + height, PANEL);
-        context.fill(x + 1, y + 1, x + width - 1, y + 2, 0x44FFFFFF);
-        context.fill(x, y, x + width, y + 2, PURPLE);
+        context.fill(x + 2, y - 1, x + width - 2, y + height + 1, BORDER);
+        context.fill(x, y + 2, x + width, y + height - 2, BORDER);
+        context.fill(x + 1, y + 2, x + width - 1, y + height - 2, PANEL);
+        context.fill(x + 2, y, x + width - 2, y + height, PANEL);
+        context.fillGradient(x + 2, y + 2, x + width - 2, y + height - 2, 0xEF211B35, PANEL);
+        context.fill(x + 3, y + 2, x + width - 3, y + 3, 0x44FFFFFF);
+        context.fill(x + 2, y, x + width - 2, y + 2, PURPLE);
         context.fill(x + 1, y + 3, x + width - 1, y + 4, 0x443B285C);
     }
 
     static void card(DrawContext context, int x, int y, int width, int height, boolean highlighted) {
         if (width <= 0 || height <= 0) return;
-        context.fill(x, y, x + width, y + height, highlighted ? PANEL_HOVER : PANEL_RAISED);
-        context.fill(x, y, x + width, y + 1, highlighted ? 0x889E7AFF : 0x445C4A80);
-        context.fill(x, y + height - 1, x + width, y + height, 0x332F2940);
+        int fill = highlighted ? PANEL_HOVER : PANEL_RAISED;
+        context.fill(x + 1, y, x + width - 1, y + height, fill);
+        context.fill(x, y + 1, x + width, y + height - 1, fill);
+        context.fill(x + 2, y, x + width - 2, y + 1, highlighted ? 0x889E7AFF : 0x445C4A80);
+        context.fill(x + 2, y + height - 1, x + width - 2, y + height, 0x332F2940);
     }
 
     static void button(DrawContext context, int x, int y, int width, int height,
