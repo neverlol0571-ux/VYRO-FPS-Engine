@@ -171,3 +171,24 @@
 - KoHs Inventory Tweaks is the best new candidate for inventory UI scaling and visual customization patterns.
 - LifeTweaks remains behavior/UI reference only pending source and license clarification.
 - No code, JAR, dependency or feature from this batch has been integrated. No Android/POCO X8 runtime test has been performed.
+
+
+## Search log — 2026-12-27 (batch 7)
+
+### New map / waypoint research
+
+| Project | Potential VYRO use | Source / license / version evidence | Status / next checks |
+|---|---|---|---|
+| [EzWaypoints](https://github.com/KristopherZlo/ezwaypoints) | Lightweight local waypoint manager and world-space labels, with separate profiles for each multiplayer server and each singleplayer world instance. Potential reference for VYRO's local navigation and per-world data isolation. | Canonical GitHub source, MIT LICENSE, and README verified. README states client-only Fabric support for Minecraft 1.21.8–1.21.11; Gradle properties show Fabric Loader 0.18.2, while this project targets 0.20.1. Exact source commit/tag and Fabric API version still need pinning. | **Strong candidate for isolated waypoint code/UI study.** Audit storage, world identity, render hooks, and touch controls. Do not import or expose its optional teleport action; VYRO should use local markers only. Android/POCO X8 runtime compatibility is unverified. |
+| [Conflux Map](https://github.com/Conflux-Union/conflux-map) | Explored-terrain minimap/world-map cache, dimension layers, and local waypoints; useful architecture reference for map rendering and per-world cache. | Canonical source identified; Modrinth lists GPL-3.0-only and an exact Fabric 1.21.11 release. Requires Fabric Loader and Fabric API; optional MaliLib. Its seed-prediction features ship native libraries for desktop OS/architectures, which does not establish Android support. | **Candidate — GPL obligations and platform risk.** Only study ordinary explored-terrain mapping and local waypoint portions. Exclude entity radar, structure prediction/search, and any hidden tracking. Pin exact source tag/commit, audit dependencies and GPL compliance, and verify Android build/runtime before any reuse. |
+
+### Additional exclusions / scope notes from this batch
+
+| Project / feature | Reason | Status |
+|---|---|---|
+| [OFF Client](https://modrinth.com/project/off-client) | All Rights Reserved; bundled feature set contains unrelated gameplay utilities. | **Not approved** for source reuse. |
+| [Waydot](https://modrinth.com/mod/waydot/) | Source-available license restricts public redistribution; this remains unsuitable for VYRO's public distribution plan. | **Not approved.** |
+| [Xaero's Minimap / World Map](https://modrinth.com/mod/xaeros-minimap) | All Rights Reserved. | **Not approved** for source copying absent permission. |
+| Radar, entity/player tracking, seed-predicted structure locations, and teleport actions | Outside the safe/local navigation scope selected for VYRO. | **Excluded from VYRO reuse scope**, even when present in otherwise useful map projects. |
+
+No code, dependencies, or binaries from this batch have been integrated. No JAR build or POCO X8 runtime test was performed.
