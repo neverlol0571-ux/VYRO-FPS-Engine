@@ -208,3 +208,26 @@ No code, dependencies, or binaries from this batch have been integrated. No JAR 
 - Vanta's broad feature list includes unrelated gameplay modules. This entry is strictly about UI architecture, themes, settings, HUD editor and extension API; unrelated gameplay features are excluded from VYRO reuse consideration.
 - FastFastMap's map should be treated as a cache of terrain the client has actually received/explored. Do not add hidden entity/player tracking, prediction, or server-data extraction.
 - Neither project has been built inside VYRO, integrated, or tested on POCO X8. No JAR was produced in this batch.
+
+
+## Search log — 2026-12-27 (batch 9)
+
+### New performance / memory research
+
+| Project | Potential VYRO use | Source / license / version evidence | Status / next checks |
+|---|---|---|---|
+| [Afterburner](https://github.com/HamdanProfessional/afterburner-optimization/tree/fabric-1.21.11) | Candidate source for granular performance optimizations: chunk render batching/culling, compact vertex data, reduced allocations and chunk memory, resource loading, lighting and selected world-simulation hot paths. | Canonical source branch `fabric-1.21.11` inspected. MIT LICENSE verified. Branch Gradle properties specify Minecraft 1.21.11, Fabric Loader 0.20.1, Fabric API 0.141.6+1.21.11, version 0.3.13+1.21.11. Modrinth page documents Fabric support and a modular optimization toggle model. | **Strong candidate for selective source audit.** Loader matches VYRO; Fabric API is one patch release behind current VYRO API. Large and invasive renderer/gameplay mixin surface; audit each optimization separately, conflicts with Sodium/Iris/Lithium/FerriteCore, and Android GPU/CPU behavior. Do not copy the whole mod or assume desktop benchmarks transfer to POCO X8. |
+| [Lomka](https://github.com/Starlevka/Lomka) | Small targeted optimizations to reduce allocations and frame-time spikes in render/tick/GUI loops, resource loading and selected memory hot paths. | Canonical GitHub source and LGPL-3.0 license verified. Modrinth documents 1.21.11 as its main and most-tested version with Fabric support. The source has multiple versioned builds; exact 1.21.11 branch/tag, mappings, and Loader/API values still need pinning. Published measurements are isolated microbenchmarks, not whole-game FPS tests; OpenGL measurements used desktop GL 4.3/NVIDIA. | **Candidate — LGPL compliance and compatibility audit required.** Inspect exact 1.21.11 source branch, mixins, upstream-derived code notices, and conflicts. Avoid importing broad invasive patches before profiling on Android; no claim of POCO X8 gains. |
+| [Optis](https://modrinth.com/mod/optis) | Dynamic texture residency/VRAM budgeting, asynchronous texture restoration, and texture-memory debug information; potentially relevant to shader/high-resolution resource-pack memory pressure. | Modrinth lists MIT and Fabric client support for 1.21.11, but the canonical author source repository and exact revision were not verified in this pass. | **Needs verification; not approved for source reuse.** Find canonical source, exact 1.21.11 commit, license file, GPU API assumptions, and memory-safety behavior before considering it. |
+
+### Explicit user constraint — original VYRO interface
+
+The user explicitly instructed: **do not copy menus/interfaces from other clients.** This applies to Vanta Client and every other client/mod researched now or later.
+
+- Do not copy or port another client's menu design, screen layout, visual style, UI source code, assets, icons, typography, branding, or navigation structure.
+- VYRO's menu, HUD presentation, visual identity, and interaction design must be original and follow the user's own VYRO design requirements.
+- Third-party research may still cover non-UI algorithms, isolated technical optimizations, data formats, and independently useful feature logic, subject to license and compatibility review.
+- Generic usability lessons may inform internal evaluation, but must not reproduce another client's interface.
+- Reclassify Vanta Client as **non-UI architecture concepts only / no menu reuse**. No Vanta UI is approved for copying.
+
+No code, dependencies, assets, menus, or binaries from this batch were integrated. No JAR build or POCO X8 runtime test was performed.
