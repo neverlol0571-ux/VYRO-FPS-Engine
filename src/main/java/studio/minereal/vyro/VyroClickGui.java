@@ -515,7 +515,8 @@ public final class VyroClickGui implements ClientModInitializer {
         private String feedback = "Введи X Y Z и нажми Enter";
         private int panelWidth;
         private int panelY;
-        private static final int PANEL_X = 7;
+        private int panelX;
+        private int panelHeight = PANEL_HEIGHT;
         private static final int PANEL_HEIGHT = 58;
 
         QuickWaypointInputScreen() {
@@ -524,11 +525,13 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         protected void init() {
-            panelWidth = Math.max(120, Math.min(190, width - 14));
+            panelWidth = Math.max(1, Math.min(190, width - 14));
+            panelHeight = Math.max(1, Math.min(PANEL_HEIGHT, height - 14));
+            panelX = Math.max(0, (width - panelWidth) / 2);
             int preferredY = MiniMapHud.isEnabled() ? 140 : 7;
-            panelY = Math.max(7, Math.min(preferredY, height - PANEL_HEIGHT - 7));
-            coordinates = new TextFieldWidget(textRenderer, PANEL_X + 7, panelY + 18,
-                panelWidth - 14, 20, Text.literal("XYZ"));
+            panelY = Math.max(0, Math.min(preferredY, height - panelHeight));
+            coordinates = new TextFieldWidget(textRenderer, panelX + 7, panelY + 18,
+                Math.max(1, panelWidth - 14), 20, Text.literal("XYZ"));
             coordinates.setMaxLength(80);
             coordinates.setPlaceholder(Text.literal("Дом 120 64 -350"));
             addDrawableChild(coordinates);
@@ -632,12 +635,13 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         protected void init() {
-            panelWidth = Math.max(140, Math.min(340, width - 12));
-            panelHeight = Math.max(112, Math.min(360, height - 12));
+            panelWidth = Math.max(1, Math.min(340, width - 12));
+            panelHeight = Math.max(1, Math.min(360, height - 12));
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
-            mapCellSize = Math.max(2, Math.min(height < 280 ? 2 : height < 360 ? 3 : 4, (panelWidth - 32) / 25));
-            mapTopOffset = height < 300 ? 46 : 54;
+            mapCellSize = Math.max(1, Math.min(height < 280 ? 2 : height < 360 ? 3 : 4,
+                Math.max(1, (panelWidth - 28) / 25)));
+            mapTopOffset = height < 300 ? 42 : 54;
             int mapSize = 25 * mapCellSize;
             inputLabelY = mapTopOffset + mapSize + 5;
             inputY = inputLabelY + 14;
@@ -646,7 +650,7 @@ public final class VyroClickGui implements ClientModInitializer {
             listTop = panelY + listHeaderY + 18;
             revealSelectedWaypoint();
             coordinates = new TextFieldWidget(textRenderer, panelX + 14, panelY + inputY,
-                panelWidth - 28, 20, Text.literal("XYZ"));
+                Math.max(1, panelWidth - 28), 20, Text.literal("XYZ"));
             coordinates.setMaxLength(80);
             coordinates.setPlaceholder(Text.literal("120 64 -350"));
             addDrawableChild(coordinates);
