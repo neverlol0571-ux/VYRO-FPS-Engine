@@ -99,3 +99,27 @@
 - Spatial GUI's 1.21.11 Fabric target uses older-but-nearby Fabric API and Loader versions and adds YACL/Mod Menu dependencies. More importantly, it changes rendering/camera behavior; Android performance, touch usability, and conflicts with VYRO's own HUD/menu must be tested before any integration.
 - The original BetterF3 repository and Better F3 HUD are distinct projects and must not be conflated.
 - No code, JAR, dependency or feature from this batch has been integrated. No Android/POCO X8 runtime test has been performed.
+
+
+## Search log — 2026-12-27 (batch 4)
+
+### New candidates
+
+| Project | Potential VYRO use | Source / license / version evidence | Status and next checks |
+|---|---|---|---|
+| [HudForge](https://github.com/KotaNch/hudforge) | Drag-and-drop HUD editor; reusable widgets/templates for coordinates, FPS, armor/tool durability, biome, time, speed, light level, health/hunger and XP; per-widget opacity/scale and presets. | Canonical GitHub source verified from Modrinth's official "View source" link. MIT `LICENSE` fetched from GitHub. `gradle.properties`: Minecraft 1.21.11, Yarn `1.21.11+build.6`, Fabric API `0.141.4+1.21.11`, Loader `0.19.3`, Java build. Modrinth listing confirms client-side Fabric 1.21.11 and MIT. | **Strong candidate for selective source reuse.** Minecraft/Yarn match exactly; Fabric API is one patch behind VYRO's `0.141.7+1.21.11`, Loader differs (0.19.3 vs 0.20.1). Small/new project (34 commits, no GitHub releases shown, low adoption), so audit source quality, input handling, resolution scaling, touch controls, configuration format and dependencies. Reuse only the HUD editor/data widgets if the source audit passes; preserve MIT copyright/license. No POCO X8 testing yet. |
+| [Zoomify](https://modrinth.com/mod/zoomify) | Configurable client-side zoom, as a possible source for an accepted visual/QoL zoom function if present in VYRO's decision list. | Modrinth confirms Fabric client 1.21.11 release 2.15.2+1.21.11 and LGPL-3.0-only. CurseForge also lists Fabric 1.21.11. GitHub source repository has not yet been positively identified in this batch. | **Candidate — source/revision verification pending.** LGPL-3.0-only requires careful compliance if copied/modified or distributed; inspect source, dependency graph, keybind behavior, input scaling and Android touch support before any decision. Do not copy or bundle yet. |
+| [Show Durability](https://modrinth.com/mod/show-durability) | Numeric durability overlay on inventory and hotbar item icons. | Modrinth confirms MIT and Fabric client 1.21.10–1.21.11. GitHub repository search found a likely upstream repository, `Thomilist/show-durability`, but its current default branch is already on Minecraft 26.4 / Java 25. The inspected branch had no root LICENSE file and no 1.21.11 build metadata. | **Needs verification / not approved yet.** The current repository state does not establish that the exact 1.21.11 source revision is MIT-licensed. Find the matching historical tag/commit and license before considering reuse. |
+
+### License / source cautions
+
+- **Durability Tooltip** is not a reusable-source candidate: Modrinth lists All Rights Reserved, despite a 1.21.11 Fabric release. Behavior reference only; no copying absent permission.
+- **HUDForge** is MIT, but its upstream repository is new and has no GitHub release artifacts shown. The Modrinth release listing is not a substitute for source review or Android runtime testing.
+- **Zoomify** is LGPL-3.0-only, not MIT. Any source adaptation or binary distribution must meet the applicable LGPL obligations and preserve notices/source access as required.
+
+### Batch 4 conclusion
+
+- HudForge is the strongest new candidate for VYRO's configurable HUD editor and widget architecture.
+- Zoomify is a possible visual QoL reference, subject to source identification and LGPL compliance.
+- Show Durability remains unapproved until the exact 1.21.11 source and license are proven.
+- No code, JAR, dependency or feature from this batch has been integrated. No Android/POCO X8 runtime test has been performed.
