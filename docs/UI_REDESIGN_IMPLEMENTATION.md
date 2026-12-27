@@ -162,3 +162,11 @@ Correction commit:
 - Both survival cards now calculate their panel and text origins from the actual panel bounds, preventing negative left edges on very narrow scaled widths.
 - Source correction: `3852fd83c79b340cda3b5ff22768c0948b45c32b`. This correction is committed and requires its own CI run.
 - No POCO X8/MojoLauncher runtime validation has been performed. The mount card's intentional hide-on-insufficient-height behavior must be checked in-game at compact GUI scales.
+
+
+## Build #611 and HUD scale safety correction — 2026-12-27
+
+- Build #611 completed successfully for survival HUD viewport correction commit `3852fd83c79b340cda3b5ff22768c0948b45c32b`; Gradle build and JAR upload succeeded.
+- The HUD scale audit confirmed that a screen-centred transform with values above 100% can move edge-anchored custom HUD panels beyond the viewport. Until every individual overlay supports scale-aware anchor geometry, the global HUD scale is now limited to 60–100%. The slider labels and pointer-to-scale mapping were updated to match the new range.
+- This intentionally prioritizes avoiding clipped panels over allowing enlargement. A future per-overlay layout pass can restore values above 100% safely.
+- Source commit: `2ef148637049af0a0b95704f3fff6b19d14c806e`; its own CI run is required. No runtime test on POCO X8/MojoLauncher has been performed.
