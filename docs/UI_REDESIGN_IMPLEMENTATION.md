@@ -95,3 +95,32 @@ Source of requirements: `docs/references/меню.PDF`. The file currently conta
 
 Correction commit:
 - `7ff09d3fade82ccd1a7c33237163c761aba0ff8f` — remove duplicate `@Override` in HUD editor; Build #592 passed.
+
+## Compact-layout and accessibility pass — 2026-12-27
+
+| Screen/component | Follow-up |
+|---|---|
+| HUD editor | Preview cards now scale down to available screen width/height; default top-row anchors clear the header, and hitboxes use the same scaled dimensions as the cards. |
+| Diagnostics | Toolbar reflows from four columns to two or one on narrow screens; search and log viewport offsets are calculated from the actual toolbar height; footer text is clipped to the viewport. |
+| Keybind manager | Replaced the legacy flat overlay with the original VYRO glass theme; rows use one or two columns according to panel width, with matching pointer hitboxes and clipped labels. |
+| Quick profiles | Replaced the legacy overlay with VYRO cards and responsive row sizing; descriptions are clipped to available width. |
+| Quick waypoint entry | Panel is centered and constrained to available width; field and feedback positions use the calculated panel bounds. |
+| Waypoint manager | Panel width/height and map-cell size now respect the available viewport; selection and scroll handlers retained. |
+| Low-effects mode | The FX switch now selects a flat, low-decoration path: no background gradients/stars, layered panel highlights, or card bevel accents. The normal mode retains the original VYRO gradient/glass treatment. |
+
+### Compact-layout commits
+
+- `149a4887db1737d64f4b0927360388337f69430b` — scale HUD editor preview cards and align their hitboxes.
+- `71b51295398435ed80346a229a22db93376f34db` — responsive diagnostics toolbar and log viewport.
+- `5deb80e87812ac92b617f1ef2d72cc8ac6810cf9` — first responsive keybind/profile attempt; superseded by the scoped repair below.
+- `3337c4aaa1fc59c93e58ff87ac3311d3a69fed89` — constrain waypoint screens to viewport.
+- `d0999ba6493c8a7a3ac32a4b900ff1f55f353262` — restore waypoint click handling and correctly scope keybind/profile rendering.
+- `89858fa03565122b55dff23850822dd8452d47dd` — implement full low-effects fallback.
+- `9fcaad9b46e5efe09987524170cfef18ed04893f` — remove duplicate override annotations from diagnostics.
+- `30680a31116f3d22900d30c3275fc2af9a985584` — remove duplicate override annotations from HUD editor.
+
+### Build status for this pass
+
+- Build #598 failed due to duplicate `@Override` annotations in diagnostics and HUD editor. These were removed in commits `9fcaad9b...` and `30680a31...`.
+- Build #601 was queued for the corrected source head when this note was prepared. Do not treat this pass as compiled until #601 completes successfully.
+- No visual/touch/FPS test on POCO X8/MojoLauncher has been performed. The screen-size changes are source-level responsive logic and still require in-game checks.
