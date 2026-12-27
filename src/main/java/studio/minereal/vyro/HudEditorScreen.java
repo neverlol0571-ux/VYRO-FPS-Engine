@@ -31,7 +31,6 @@ public final class HudEditorScreen extends Screen {
     }
 
     @Override
-    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
         if (snapToGrid) {
