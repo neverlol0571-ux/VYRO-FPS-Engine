@@ -123,3 +123,27 @@
 - Zoomify is a possible visual QoL reference, subject to source identification and LGPL compliance.
 - Show Durability remains unapproved until the exact 1.21.11 source and license are proven.
 - No code, JAR, dependency or feature from this batch has been integrated. No Android/POCO X8 runtime test has been performed.
+
+
+## Search log — 2026-12-27 (batch 5)
+
+### New candidates
+
+| Project | Potential VYRO use | Source / license / version evidence | Status and next checks |
+|---|---|---|---|
+| [AppleSkin](https://github.com/squeek502/AppleSkin) | Food/hunger HUD: saturation and exhaustion visualization, food tooltip values, predicted hunger/saturation restoration and related debug information. | Modrinth release `3.0.7+mc1.21.11` confirms Fabric 1.21.11 and Unlicense. Official source link points to `squeek502/AppleSkin`; repository exposes Unlicense. The fetched default branch is old Forge 1.16.4; README explicitly says Fabric code is in a separate `-fabric` branch. | **Candidate — exact Fabric 1.21.11 source branch not yet verified.** Do not copy from the old default branch. Locate and inspect the matching Fabric branch/tag, its dependency versions and HUD mixins before reuse. No mobile test yet. |
+| [Chat Heads](https://github.com/dzwdz/chat_heads) | Cosmetic chat UI: show a sender's player head next to chat messages; potential reusable chat-rendering implementation. | Official source `dzwdz/chat_heads`; GitHub MPL-2.0 LICENSE fetched. Modrinth release `1.2.1` confirms Fabric client 1.21.11; later listing also shows 1.21.11 builds. Source repository's current default branch has moved to Minecraft 26.4 / Java 25, so the exact historical 1.21.11 tag/commit must be pinned. | **Strong behavior candidate; source revision audit pending.** If adapting source, MPL file-level copyleft and notice obligations must be respected. Check chat renderer compatibility, skin lookup/cache behavior, memory use and touch/UI scaling. No code copied. |
+| [Enchantment Descriptions](https://github.com/Darkhax-Minecraft/Enchantment-Descriptions) | Contextual item tooltip descriptions for enchantments, with localization; possible reuse for VYRO's tooltip/help layer. | Modrinth confirms Fabric 1.21.11 build `21.11.2`, client-side support, LGPL-2.1-only. Official source `Darkhax-Minecraft/Enchantment-Descriptions`; inspected source branch `1.20.4` identifies LGPL V2.1, but is not the 1.21.11 build. | **Candidate — exact 1.21.11 source revision and license file still need verification.** The current evidence confirms project license and compatible published build, not a matching source snapshot. Check dependency (Bookshelf) and tooltip mixins before any reuse. |
+ 
+### Not approved for source reuse
+
+- **Better Advancements**: Modrinth lists Fabric 1.21.11 and a non-standard “Don't Be a Jerk” license. Do not copy or redistribute code until the exact license text and permissions are reviewed; behavior/UI reference only for now.
+- **AppleSkin**: the public source repo's default branch is an old Forge branch. The existence of a Fabric 1.21.11 release does not itself prove the currently inspected source branch matches it.
+- **Enchantment Descriptions**: published 1.21.11 build is confirmed, but the inspected Gradle file belongs to an older 1.20.4 source branch. No source copying approval yet.
+
+### Batch 5 conclusion
+
+- AppleSkin is a useful candidate for a food/hunger HUD.
+- Chat Heads is a useful candidate for a cosmetic chat enhancement; MPL compliance and exact historical source revision are mandatory.
+- Enchantment Descriptions is a useful localized tooltip candidate; LGPL-2.1 compliance and exact source revision are mandatory.
+- No code, JAR, dependency or feature from this batch has been integrated. No Android/POCO X8 runtime test has been performed.
