@@ -539,45 +539,16 @@ public final class VyroClickGui implements ClientModInitializer {
         }
 
         @Override
-        @Override
-        @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
             VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
-            panelWidth = Math.max(1, Math.min(430, width - 16));
-            panelHeight = Math.max(1, Math.min(240, height - 16));
-            panelX = (width - panelWidth) / 2;
-            panelY = (height - panelHeight) / 2;
             VyroUiTheme.panel(context, panelX, panelY, panelWidth, panelHeight);
-            context.drawTextWithShadow(textRenderer, Text.literal("VYRO  /  ПРОФИЛИ"),
-                panelX + 14, panelY + 12, VyroUiTheme.ORANGE);
-            String profileLabel = switch (activeProfile) {
-                case "PVP" -> "PvP";
-                case "PVE" -> "PvE";
-                case "SURVIVAL" -> "Survival";
-                default -> "Custom";
-            };
-            context.drawTextWithShadow(textRenderer,
-                Text.literal("Активный профиль: " + profileLabel + "  ·  ESC — назад"),
-                panelX + 14, panelY + 29, VyroUiTheme.MUTED);
-            int top = panelY + 48;
-            int rowHeight = Math.max(24, Math.min(43, (panelHeight - 78) / ids.length));
-            int rowWidth = Math.max(1, panelWidth - 24);
-            for (int i = 0; i < ids.length; i++) {
-                int y = top + i * rowHeight;
-                boolean selected = ids[i].equals(activeProfile);
-                boolean hovered = mouseX >= panelX + 12 && mouseX <= panelX + 12 + rowWidth
-                    && mouseY >= y && mouseY < y + rowHeight - 3;
-                VyroUiTheme.card(context, panelX + 12, y, rowWidth, Math.max(1, rowHeight - 3),
-                    selected || hovered);
-                context.fill(panelX + 14, y + 3, panelX + 16, y + rowHeight - 6,
-                    selected ? VyroUiTheme.GREEN : VyroUiTheme.PURPLE_DARK);
-                context.drawTextWithShadow(textRenderer, Text.literal(names[i]),
-                    panelX + 23, y + 4, selected ? VyroUiTheme.GREEN : VyroUiTheme.TEXT);
-                context.drawTextWithShadow(textRenderer,
-                    Text.literal(textRenderer.trimToWidth(descriptions[i], Math.max(1, rowWidth - 42))),
-                    panelX + 23, y + 17, VyroUiTheme.MUTED);
-            }
+            context.drawTextWithShadow(textRenderer, Text.literal("VYRO  /  НОВАЯ МЕТКА"),
+                panelX + 9, panelY + 7, VyroUiTheme.ORANGE);
             super.render(context, mouseX, mouseY, delta);
+            String message = textRenderer.trimToWidth(feedback, Math.max(1, panelWidth - 18));
+            context.drawTextWithShadow(textRenderer, Text.literal(message),
+                panelX + 9, panelY + Math.min(43, Math.max(0, panelHeight - 12)),
+                feedback.startsWith("Метка сохранена") ? VyroUiTheme.GREEN : VyroUiTheme.MUTED);
         }
 
         @Override
@@ -826,19 +797,15 @@ public final class VyroClickGui implements ClientModInitializer {
         }
 
         @Override
-        @Override
-        @Override
         public boolean mouseClicked(Click click, boolean doubled) {
-            int top = panelY + 48;
-            int rowHeight = Math.max(24, Math.min(43, (panelHeight - 78) / ids.length));
-            int rowWidth = Math.max(1, panelWidth - 24);
-            for (int i = 0; i < ids.length; i++) {
-                int y = top + i * rowHeight;
-                if (click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
-                    && click.x() >= panelX + 12 && click.x() <= panelX + 12 + rowWidth
-                    && click.y() >= y && click.y() < y + rowHeight - 3) {
-                    applyProfile(ids[i], true);
-                    MinecraftClient.getInstance().setScreen(new ClickScreen());
+            int count = Math.min(Waypoints.getWaypointCount() - waypointScrollOffset,
+                getVisibleWaypointRows());
+            for (int row = 0; row < count; row++) {
+                int index = waypointScrollOffset + row;
+                int y = listTop + row * 20;
+                if (click.x() >= panelX + 12 && click.x() <= panelX + panelWidth - 12
+                    && click.y() >= y && click.y() < y + 18) {
+                    Waypoints.select(index);
                     return true;
                 }
             }
@@ -883,52 +850,63 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            // Transparent screen overlay: keep the world visible.
-            panelWidth = Math.min(390, width - 20);
-            panelHeight = Math.min(300, height - 20);
+            VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
+            panelWidth = Math.max(1, Math.min(430, width - 16));
+            panelHeight = Math.max(1, Math.min(320, height - 16));
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
-            context.fill(panelX - 3, panelY - 3, panelX + panelWidth + 3, panelY + panelHeight + 3, 0x52000000);
-            context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL);
-            context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
-            context.fill(panelX + 2, panelY + 3, panelX + 4, panelY + panelHeight - 2, 0xFF5B467D);
-            context.fill(panelX + panelWidth - 4, panelY + 3, panelX + panelWidth - 2, panelY + panelHeight - 2, 0xFF5B467D);
-            context.drawTextWithShadow(textRenderer, Text.literal("VYRO  KEYBIND MANAGER"),
-                panelX + 13, panelY + 13, ORANGE);
-            context.drawTextWithShadow(textRenderer, Text.literal("ЛКМ — назначить клавишу  •  R — сбросить все"),
-                panelX + 13, panelY + 30, MUTED);
-            int top = panelY + 52;
+            VyroUiTheme.panel(context, panelX, panelY, panelWidth, panelHeight);
+            context.drawTextWithShadow(textRenderer, Text.literal("VYRO  /  КЛАВИШИ"),
+                panelX + 12, panelY + 10, VyroUiTheme.ORANGE);
+            context.drawTextWithShadow(textRenderer,
+                Text.literal("Выбери действие и нажми новую клавишу  ·  R — сброс"),
+                panelX + 12, panelY + 25, VyroUiTheme.MUTED);
+            int columns = panelWidth >= 350 ? 2 : 1;
+            int rows = (entries.size() + columns - 1) / columns;
+            int rowHeight = Math.max(12, Math.min(32, (panelHeight - 82) / rows));
+            int top = panelY + 42, gap = 4;
+            int colWidth = Math.max(1, (panelWidth - 24 - gap * (columns - 1)) / columns);
             for (int i = 0; i < entries.size(); i++) {
+                int column = i / rows, row = i % rows;
+                int x = panelX + 12 + column * (colWidth + gap), y = top + row * rowHeight;
                 KeyEntry entry = entries.get(i);
-                int y = top + i * 31;
                 boolean selected = entry.id.equals(listeningId);
-                boolean hovered = mouseX >= panelX + 10 && mouseX <= panelX + panelWidth - 10
-                    && mouseY >= y && mouseY < y + 27;
-                context.fill(panelX + 10, y, panelX + panelWidth - 10, y + 27,
-                    selected ? 0xFF3A2416 : hovered ? 0xFF292929 : PANEL_ALT);
-                context.drawTextWithShadow(textRenderer, Text.literal(entry.title),
-                    panelX + 18, y + 9, selected ? ORANGE : WHITE);
-                String key = selected ? "НАЖМИ КЛАВИШУ" : entry.binding.getBoundKeyLocalizedText().getString();
+                boolean hovered = mouseX >= x && mouseX <= x + colWidth
+                    && mouseY >= y && mouseY < y + rowHeight - 2;
+                VyroUiTheme.card(context, x, y, colWidth, Math.max(1, rowHeight - 2), selected || hovered);
+                String key = selected ? "НАЖМИ КЛАВИШУ"
+                    : entry.binding.getBoundKeyLocalizedText().getString();
+                key = textRenderer.trimToWidth(key, Math.max(24, colWidth / 2));
                 int keyWidth = textRenderer.getWidth(key);
-                context.drawTextWithShadow(textRenderer, Text.literal(key),
-                    panelX + panelWidth - 18 - keyWidth, y + 9, selected ? GREEN : MUTED);
+                String title = textRenderer.trimToWidth(entry.title, Math.max(12, colWidth - keyWidth - 28));
+                int textY = y + Math.max(1, (rowHeight - 9) / 2);
+                context.drawTextWithShadow(textRenderer, Text.literal(title), x + 7, textY,
+                    selected ? VyroUiTheme.ORANGE : VyroUiTheme.TEXT);
+                context.drawTextWithShadow(textRenderer, Text.literal(key), x + colWidth - 7 - keyWidth,
+                    textY, selected ? VyroUiTheme.GREEN : VyroUiTheme.MUTED);
             }
-            int footer = top + entries.size() * 31 + 4;
-            context.drawTextWithShadow(textRenderer, Text.literal(feedback),
-                panelX + 13, footer, listeningId == null ? MUTED : GREEN);
+            context.drawTextWithShadow(textRenderer,
+                Text.literal(textRenderer.trimToWidth(feedback, Math.max(1, panelWidth - 24))),
+                panelX + 12, panelY + panelHeight - 30,
+                listeningId == null ? VyroUiTheme.MUTED : VyroUiTheme.GREEN);
             context.drawTextWithShadow(textRenderer, Text.literal("ESC — назад  ·  BACKSPACE — сброс клавиши"),
-                panelX + 13, panelY + panelHeight - 18, MUTED);
+                panelX + 12, panelY + panelHeight - 15, VyroUiTheme.MUTED);
             super.render(context, mouseX, mouseY, delta);
         }
 
         @Override
         public boolean mouseClicked(Click click, boolean doubled) {
-            int top = panelY + 52;
+            int columns = panelWidth >= 350 ? 2 : 1;
+            int rows = (entries.size() + columns - 1) / columns;
+            int rowHeight = Math.max(12, Math.min(32, (panelHeight - 82) / rows));
+            int top = panelY + 42, gap = 4;
+            int colWidth = Math.max(1, (panelWidth - 24 - gap * (columns - 1)) / columns);
             for (int i = 0; i < entries.size(); i++) {
-                int y = top + i * 31;
+                int column = i / rows, row = i % rows;
+                int x = panelX + 12 + column * (colWidth + gap), y = top + row * rowHeight;
                 if (click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
-                    && click.x() >= panelX + 10 && click.x() <= panelX + panelWidth - 10
-                    && click.y() >= y && click.y() < y + 27) {
+                    && click.x() >= x && click.x() <= x + colWidth
+                    && click.y() >= y && click.y() < y + rowHeight - 2) {
                     listeningId = entries.get(i).id;
                     feedback = "Ожидаю новую клавишу…";
                     return true;
@@ -1012,50 +990,54 @@ public final class VyroClickGui implements ClientModInitializer {
 
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            // Transparent screen overlay: keep the world visible.
-            panelWidth = Math.min(390, width - 20);
-            panelHeight = Math.min(220, height - 20);
+            VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
+            panelWidth = Math.max(1, Math.min(430, width - 16));
+            panelHeight = Math.max(1, Math.min(240, height - 16));
             panelX = (width - panelWidth) / 2;
             panelY = (height - panelHeight) / 2;
-            context.fill(panelX - 3, panelY - 3, panelX + panelWidth + 3, panelY + panelHeight + 3, 0x52000000);
-            context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, PANEL);
-            context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, ORANGE);
-            context.fill(panelX + 2, panelY + 3, panelX + 4, panelY + panelHeight - 2, 0xFF5B467D);
-            context.fill(panelX + panelWidth - 4, panelY + 3, panelX + panelWidth - 2, panelY + panelHeight - 2, 0xFF5B467D);
-            context.drawTextWithShadow(textRenderer, Text.literal("VYRO  QUICK PROFILES"),
-                panelX + 14, panelY + 14, ORANGE);
+            VyroUiTheme.panel(context, panelX, panelY, panelWidth, panelHeight);
+            context.drawTextWithShadow(textRenderer, Text.literal("VYRO  /  ПРОФИЛИ"),
+                panelX + 14, panelY + 12, VyroUiTheme.ORANGE);
             String profileLabel = switch (activeProfile) {
                 case "PVP" -> "PvP";
                 case "PVE" -> "PvE";
                 case "SURVIVAL" -> "Survival";
                 default -> "Custom";
             };
-            context.drawTextWithShadow(textRenderer, Text.literal("Активный профиль: " + profileLabel + " · Esc — назад"),
-                panelX + 14, panelY + 31, MUTED);
-            int top = panelY + 56;
+            context.drawTextWithShadow(textRenderer,
+                Text.literal("Активный профиль: " + profileLabel + "  ·  ESC — назад"),
+                panelX + 14, panelY + 29, VyroUiTheme.MUTED);
+            int top = panelY + 48;
+            int rowHeight = Math.max(24, Math.min(43, (panelHeight - 78) / ids.length));
+            int rowWidth = Math.max(1, panelWidth - 24);
             for (int i = 0; i < ids.length; i++) {
-                int y = top + i * 43;
+                int y = top + i * rowHeight;
                 boolean selected = ids[i].equals(activeProfile);
-                boolean hovered = mouseX >= panelX + 12 && mouseX <= panelX + panelWidth - 12
-                    && mouseY >= y && mouseY < y + 38;
-                // Transparent profile rows; the left stripe marks the active profile.
-                if (selected) context.fill(panelX + 12, y, panelX + 14, y + 38, GREEN);
+                boolean hovered = mouseX >= panelX + 12 && mouseX <= panelX + 12 + rowWidth
+                    && mouseY >= y && mouseY < y + rowHeight - 3;
+                VyroUiTheme.card(context, panelX + 12, y, rowWidth, Math.max(1, rowHeight - 3),
+                    selected || hovered);
+                context.fill(panelX + 14, y + 3, panelX + 16, y + rowHeight - 6,
+                    selected ? VyroUiTheme.GREEN : VyroUiTheme.PURPLE_DARK);
                 context.drawTextWithShadow(textRenderer, Text.literal(names[i]),
-                    panelX + 23, y + 6, selected ? GREEN : WHITE);
-                context.drawTextWithShadow(textRenderer, Text.literal(descriptions[i]),
-                    panelX + 23, y + 21, MUTED);
+                    panelX + 23, y + 4, selected ? VyroUiTheme.GREEN : VyroUiTheme.TEXT);
+                context.drawTextWithShadow(textRenderer,
+                    Text.literal(textRenderer.trimToWidth(descriptions[i], Math.max(1, rowWidth - 42))),
+                    panelX + 23, y + 17, VyroUiTheme.MUTED);
             }
             super.render(context, mouseX, mouseY, delta);
         }
 
         @Override
         public boolean mouseClicked(Click click, boolean doubled) {
-            int top = panelY + 56;
+            int top = panelY + 48;
+            int rowHeight = Math.max(24, Math.min(43, (panelHeight - 78) / ids.length));
+            int rowWidth = Math.max(1, panelWidth - 24);
             for (int i = 0; i < ids.length; i++) {
-                int y = top + i * 43;
+                int y = top + i * rowHeight;
                 if (click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
-                    && click.x() >= panelX + 12 && click.x() <= panelX + panelWidth - 12
-                    && click.y() >= y && click.y() < y + 38) {
+                    && click.x() >= panelX + 12 && click.x() <= panelX + 12 + rowWidth
+                    && click.y() >= y && click.y() < y + rowHeight - 3) {
                     applyProfile(ids[i], true);
                     MinecraftClient.getInstance().setScreen(new ClickScreen());
                     return true;
