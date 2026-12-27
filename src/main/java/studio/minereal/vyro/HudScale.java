@@ -137,7 +137,7 @@ final class HudScaleScreen extends Screen {
 
         context.drawTextWithShadow(textRenderer, Text.literal("−  60%"),
             trackLeft, panelTop + 96, VyroUiTheme.MUTED);
-        String maximum = "140%  +";
+        String maximum = "100%  +";
         context.drawTextWithShadow(textRenderer, Text.literal(maximum),
             trackRight - textRenderer.getWidth(maximum), panelTop + 96, VyroUiTheme.MUTED);
         context.drawCenteredTextWithShadow(textRenderer,
