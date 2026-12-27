@@ -53,34 +53,31 @@ public final class PerformanceHud {
     private static void render(DrawContext context, RenderTickCounter tickCounter) {
         if (VyroClickGui.isMinimalHudEnabled()) return;
         if (!frameMonitorEnabled && !memoryMonitorEnabled && !entityMonitorEnabled) return;
-
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden) return;
 
         long now = System.nanoTime();
         refreshLines(now);
         if (cachedLines.isEmpty()) return;
-
         int screenWidth = client.getWindow().getScaledWidth();
         int screenHeight = client.getWindow().getScaledHeight();
         int maxTextWidth = Math.max(60, Math.min(280, screenWidth - 28));
         int panelWidth = maxTextWidth + 14;
         int panelHeight = 19 + cachedLines.size() * 10;
-        int[] position = HudLayout.position("performance", 7, Math.max(7, screenHeight - panelHeight - 78),
+        int[] position = HudLayout.position("performance", 7,
+            Math.max(7, screenHeight - panelHeight - 78),
             panelWidth, panelHeight, screenWidth, screenHeight);
-        int x = position[0];
-        int y = position[1];
+        int x = position[0], y = position[1];
 
-        // Transparent performance HUD background.
-        context.fill(x, y, x + 3, y + panelHeight, ORANGE);
-        context.drawTextWithShadow(client.textRenderer, Text.literal("VYRO PERFORMANCE"),
-            x + 8, y + 5, ORANGE);
-
+        VyroUiTheme.panel(context, x, y, panelWidth, panelHeight);
+        context.drawTextWithShadow(client.textRenderer, Text.literal("VYRO  /  PERFORMANCE"),
+            x + 8, y + 5, VyroUiTheme.ORANGE);
         int lineY = y + 17;
         for (String line : cachedLines) {
             String clipped = client.textRenderer.trimToWidth(line, maxTextWidth);
-            context.drawTextWithShadow(client.textRenderer, Text.literal(clipped),
-                x + 8, lineY, MUTED);
+            int color = line.toLowerCase(java.util.Locale.ROOT).contains("fps")
+                ? VyroUiTheme.GREEN : VyroUiTheme.MUTED;
+            context.drawTextWithShadow(client.textRenderer, Text.literal(clipped), x + 8, lineY, color);
             lineY += 10;
         }
     }
