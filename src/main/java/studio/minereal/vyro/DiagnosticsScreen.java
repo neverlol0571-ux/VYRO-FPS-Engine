@@ -29,7 +29,6 @@ public final class DiagnosticsScreen extends Screen {
     }
 
     @Override
-    @Override
     protected void init() {
         allLines = VyroFpsEngine.diagnosticScreenLines();
         applyFilter();
@@ -82,7 +81,6 @@ public final class DiagnosticsScreen extends Screen {
         }
     }
 
-    @Override
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
