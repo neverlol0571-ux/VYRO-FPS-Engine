@@ -192,3 +192,19 @@
 | Radar, entity/player tracking, seed-predicted structure locations, and teleport actions | Outside the safe/local navigation scope selected for VYRO. | **Excluded from VYRO reuse scope**, even when present in otherwise useful map projects. |
 
 No code, dependencies, or binaries from this batch have been integrated. No JAR build or POCO X8 runtime test was performed.
+
+
+## Search log — 2026-12-27 (batch 8)
+
+### New UI / map implementation research
+
+| Project | Potential VYRO use | Source / license / version evidence | Status / next checks |
+|---|---|---|---|
+| [Vanta Client](https://github.com/ItsDropper/Vanta-Client) | Architecture and UI reference for a unified settings hub, theme tokens, configurable panel opacity/scale, HUD editor, modular feature registry, profiles, and a public addon API. | Canonical GitHub source and MIT LICENSE verified. README targets Minecraft 1.21.11 / Java 21; Gradle properties specify Loader 0.19.3 and Fabric API 0.141.4+1.21.11, below VYRO's current Loader 0.20.1 and API 0.141.7. Project is multi-module; UI renderer uses NanoVG/OpenGL and a Blaze3D fallback for other backends. It embeds a platform-specific WebRTC native runtime for separate desktop OS builds. | **Reference only; not approved as a drop-in or full source import.** Potentially study isolated UI layout/HUD editor patterns after source review. Do not reuse unrelated gameplay/combat modules. Desktop native runtime and renderer assumptions are a major Android/MojoLauncher compatibility risk; isolate and verify dependencies before any port. |
+| [FastFastMap](https://github.com/Rangesa/fastfastmap) | Explored-chunk map rendering, worker queue, LOD tile pyramid, persistent per-world/server cache, fallback tiles, and bounded GPU tile cache. | Canonical GitHub source, MIT LICENSE, README and Gradle properties verified. Minecraft 1.21.11, Yarn 1.21.11+build.4, Loader 0.20.1, Fabric API 0.141.6+1.21.11. Modrinth lists client-side Fabric 1.21.11. README states up to 4 worker threads, 128 GPU tiles and RAM tile cache capped at 512 tiles (~128 MB); Modrinth lists RTX 3000-series or higher as requirement. | **Algorithm/reference candidate only; not approved for direct integration on POCO X8.** Version alignment is good, but stated hardware requirement and 128 MB RAM tile cache are unsuitable assumptions for a constrained mobile profile. Audit memory caps, GPU texture lifecycle, chunk privacy/visibility semantics and touch controls; if adapting ideas, redesign for much lower memory and worker budgets. |
+
+### Scope and compatibility notes
+
+- Vanta's broad feature list includes unrelated gameplay modules. This entry is strictly about UI architecture, themes, settings, HUD editor and extension API; unrelated gameplay features are excluded from VYRO reuse consideration.
+- FastFastMap's map should be treated as a cache of terrain the client has actually received/explored. Do not add hidden entity/player tracking, prediction, or server-data extraction.
+- Neither project has been built inside VYRO, integrated, or tested on POCO X8. No JAR was produced in this batch.
