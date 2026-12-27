@@ -178,3 +178,11 @@ Correction commit:
 - A post-build review found the HUD scale slider's upper caption still displayed `140% +` even though the supported range had been reduced to 60–100%. The caption now correctly displays `100% +`; the actual scale bounds and pointer mapping are unchanged.
 - Source commit: `0bd94121c60c006e3b78150e1080549162babfc5`. Its CI build is pending; do not treat this correction as compiled until that run completes.
 - The HUD editor still needs an in-game touch/drag pass. No POCO X8/MojoLauncher runtime validation has been performed.
+
+
+## Build #615 and readiness HUD narrow-viewport pass — 2026-12-27
+
+- Build #615 completed successfully for source commit `0bd94121c60c006e3b78150e1080549162babfc5`; the Gradle build and JAR upload steps succeeded.
+- The readiness HUD used a fixed 112px layout and fixed 42px durability bars. On a scaled viewport narrower than that, the bars could extend past the screen edge. It now sizes the card to the available width, clips text to the card, and hides optional durability bars when there is insufficient room.
+- Source commit: `cf8b9ab0e3bcd0c2a6244f724d2b8bec560931ee`. CI build is pending; compilation is not yet verified for this change.
+- This is a presentation/layout-only change. The local health, armor, ping, and durability snapshot logic is unchanged. No POCO X8/MojoLauncher runtime validation has been performed.
