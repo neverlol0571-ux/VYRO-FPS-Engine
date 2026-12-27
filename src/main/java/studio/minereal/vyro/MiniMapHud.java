@@ -170,15 +170,18 @@ public final class MiniMapHud {
             frameWidth, frameHeight, screenWidth, screenHeight);
         int left = position[0];
         int top = position[1];
-        // Transparent minimap panel background.
-        context.fill(left, top, left + frameWidth, top + 2, 0xFFFF7A18);
+
+        VyroUiTheme.panel(context, left, top, frameWidth, frameHeight);
         context.drawTextWithShadow(client.textRenderer,
-            net.minecraft.text.Text.literal("VYRO MAP  •  25×25"),
-            left + 6, top + 5, 0xFFFFFFFF);
+            net.minecraft.text.Text.literal("VYRO  /  MAP"),
+            left + 6, top + 5, VyroUiTheme.PURPLE);
+        context.drawTextWithShadow(client.textRenderer,
+            net.minecraft.text.Text.literal("25 × 25"),
+            left + frameWidth - 39, top + 5, VyroUiTheme.MUTED);
 
         int mapLeft = left + 6;
         int mapTop = top + 17;
-        // Transparent minimap border.
+        VyroUiTheme.card(context, mapLeft - 1, mapTop - 1, MAP_SIZE + 2, MAP_SIZE + 2, false);
         for (int x = 0; x < MAP_SIDE; x++) {
             for (int z = 0; z < MAP_SIDE; z++) {
                 int px = mapLeft + x;
@@ -192,7 +195,6 @@ public final class MiniMapHud {
         int playerSubZ = Math.floorMod(cachedPlayerZ, 16) / 4;
         int centerX = mapLeft + RADIUS * CELL + playerSubX;
         int centerZ = mapTop + RADIUS * CELL + playerSubZ;
-        // Saved waypoints are shown only as local coordinate markers.
         for (int[] offset : Waypoints.getMapOffsets()) {
             int dx = offset[0];
             int dz = offset[1];
@@ -204,14 +206,12 @@ public final class MiniMapHud {
             int markerZ = mapTop + (RADIUS + dz) * CELL + subZ;
             int markerSize = active ? 7 : 5;
             context.fill(markerX - markerSize / 2 - 1, markerZ - markerSize / 2 - 1,
-                markerX + markerSize / 2 + 1, markerZ + markerSize / 2 + 1, 0xFF241308);
+                markerX + markerSize / 2 + 1, markerZ + markerSize / 2 + 1, 0xFF171020);
             context.fill(markerX - markerSize / 2, markerZ - markerSize / 2,
                 markerX + markerSize / 2 + 1, markerZ + markerSize / 2 + 1,
-                active ? 0xFFFFFFFF : 0xFFFF8A24);
-            if (active) context.fill(markerX - 1, markerZ - 1, markerX + 2, markerZ + 2, 0xFFFF6B18);
+                active ? VyroUiTheme.GREEN : VyroUiTheme.ORANGE);
         }
-        // Small heading ray: Minecraft yaw 0 faces +Z (down on this map),
-        // while negative yaw turns toward +X (right).
+
         float yawRadians = client.player.getYaw() * (float) (Math.PI / 180.0);
         int headingX = Math.round((float) -Math.sin(yawRadians) * 7.0f);
         int headingZ = Math.round((float) Math.cos(yawRadians) * 7.0f);
@@ -220,13 +220,13 @@ public final class MiniMapHud {
             int pz = centerZ + Math.round(headingZ * step / 7.0f);
             context.fill(px - 1, pz - 1, px + 2, pz + 2, 0xFFFFFFFF);
         }
-        context.fill(centerX - 3, centerZ - 3, centerX + 4, centerZ + 4, 0xFF171717);
+        context.fill(centerX - 3, centerZ - 3, centerX + 4, centerZ + 4, 0xFF171020);
         context.fill(centerX - 2, centerZ - 2, centerX + 3, centerZ + 3, 0xFFFFFFFF);
-        context.fill(centerX - 1, centerZ - 1, centerX + 2, centerZ + 2, 0xFFFF6B18);
+        context.fill(centerX - 1, centerZ - 1, centerX + 2, centerZ + 2, VyroUiTheme.ORANGE);
 
         String coords = cachedPlayerX + "  " + cachedPlayerY + "  " + cachedPlayerZ;
         context.drawTextWithShadow(client.textRenderer, net.minecraft.text.Text.literal(coords),
-            left + 6, mapTop + MAP_SIZE + 4, 0xFFE5E7EB);
+            left + 6, mapTop + MAP_SIZE + 4, VyroUiTheme.TEXT);
     }
 
     /** Draws a compact, scaled terrain preview inside another VYRO screen. */
