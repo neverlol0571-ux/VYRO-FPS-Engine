@@ -58,6 +58,8 @@ public final class FieldReadinessOverlay {
             lastRenderNanos = now;
         }
 
+        int screenWidth = client.getWindow().getScaledWidth();
+        int screenHeight = client.getWindow().getScaledHeight();
         int panelWidth = Math.max(1, Math.min(112, screenWidth));
         int height = 43;
         int[] position = HudLayout.position("readiness", 8, screenHeight - 83,
