@@ -400,6 +400,7 @@ public final class VyroClickGui implements ClientModInitializer {
         Properties properties = new Properties();
         try (InputStream input = Files.newInputStream(configPath)) {
             properties.load(input);
+            VyroUiTheme.setEffectsEnabled(Boolean.parseBoolean(properties.getProperty("ui_effects", "true")));
             activeProfile = properties.getProperty("active_profile", "CUSTOM");
             if (!List.of("CUSTOM", "PVP", "PVE", "SURVIVAL").contains(activeProfile)) activeProfile = "CUSTOM";
             for (Feature feature : FEATURES.values()) {
@@ -483,6 +484,7 @@ public final class VyroClickGui implements ClientModInitializer {
             properties.setProperty(feature.id, Boolean.toString(feature.enabled));
         }
         properties.setProperty("active_profile", activeProfile);
+        properties.setProperty("ui_effects", Boolean.toString(VyroUiTheme.effectsEnabled()));
         Path temporaryPath = configPath.resolveSibling(configPath.getFileName() + ".tmp");
         try {
             Files.createDirectories(configPath.getParent());
@@ -1139,15 +1141,16 @@ public final class VyroClickGui implements ClientModInitializer {
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
             calculateLayout();
-            VyroUiTheme.backdrop(context, width, height, true);
+            VyroUiTheme.backdrop(context, width, height, VyroUiTheme.effectsEnabled());
             VyroUiTheme.panel(context, panelX, panelY, panelWidth, panelHeight);
 
             if (compact) {
                 draw(context, "VYRO", panelX + 12, panelY + 10, VyroUiTheme.ORANGE);
                 draw(context, "CONTROL CENTER", panelX + 58, panelY + 10, VyroUiTheme.TEXT);
-                drawRight(context, cachedFpsValue > 0 ? cachedFpsValue + " FPS" : "FPS —",
-                    panelX + panelWidth - 12, panelY + 10, cachedFpsValue >= 50
-                        ? VyroUiTheme.GREEN : VyroUiTheme.ORANGE);
+                drawRight(context, "FX " + (VyroUiTheme.effectsEnabled() ? "ON" : "OFF"),
+                    panelX + panelWidth - 12, panelY + 10, VyroUiTheme.ORANGE);
+                draw(context, cachedFpsValue > 0 ? cachedFpsValue + " FPS" : "FPS —",
+                    panelX + 12, panelY + 25, cachedFpsValue >= 50 ? VyroUiTheme.GREEN : VyroUiTheme.MUTED);
                 int gap = 3;
                 int available = contentRight - contentLeft;
                 int buttonWidth = Math.max(1, (available - gap * (CATEGORIES.size() - 1)) / CATEGORIES.size());
@@ -1292,6 +1295,12 @@ public final class VyroClickGui implements ClientModInitializer {
         public boolean mouseClicked(Click click, boolean doubled) {
             double mouseX = click.x(), mouseY = click.y();
             int button = click.button();
+            if (compact && mouseX >= panelX + panelWidth - 55 && mouseX <= panelX + panelWidth - 8
+                && mouseY >= panelY + 5 && mouseY <= panelY + 24) {
+                VyroUiTheme.setEffectsEnabled(!VyroUiTheme.effectsEnabled());
+                saveConfig();
+                return true;
+            }
             if (compact) {
                 int gap = 3;
                 int available = contentRight - contentLeft;
