@@ -133,3 +133,9 @@ Correction commit:
 - A subsequent HUD audit found the food-status overlay used a fixed 116-pixel panel and 104-pixel bars. It now constrains the panel to the scaled screen width, derives bar width from the available panel width, and clips text so it cannot draw beyond narrow viewports. Commit: 9f368b3a731d4108b24741794b46c9ef3c6b663b.
 - The food HUD change is source-committed but requires its own CI run before it can be considered compiled.
 - Still outstanding: review overlap between independently enabled HUD overlays, validate very small GUI scales/aspect ratios, keyboard/touch/navigation regression, and test in Minecraft 1.21.11 on MojoLauncher/POCO X8. No in-game device test has been performed.
+## HUD collision pass — 2026-12-27
+
+- Build #603 completed successfully for commit 9f368b3a731d4108b24741794b46c9ef3c6b663b. The narrow-screen Food HUD width/text fix compiled and its JAR artifact was uploaded.
+- HUD review identified a default-position collision: the minimap and food/saturation panel both occupied the upper-right corner. The minimap default is now lower-right, leaving the food panel upper-right; user-saved normalized minimap positions remain respected. Commit: ac3e622f49ebe9ea8bcc95a4611e98f0103522ef.
+- This new minimap placement change is committed but awaits its own CI build.
+- Remaining checks: user-customized HUD overlap handling, small viewport edge cases, and in-game layout validation on Minecraft 1.21.11 / MojoLauncher. No device test has been claimed.
